@@ -12,6 +12,8 @@ export const metadata: Metadata = {
   },
 };
 
+import GoogleAuthProviderWrapper from '@/components/GoogleAuthProviderWrapper';
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -19,7 +21,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <GoogleAuthProviderWrapper>
+          {children}
+        </GoogleAuthProviderWrapper>
+      </body>
     </html>
   );
 }

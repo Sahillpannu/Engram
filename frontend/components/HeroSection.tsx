@@ -1,15 +1,16 @@
 'use client';
 
 import React from 'react';
+import { useRouter } from 'next/navigation';
 import GravitationalLens from './GravitationalLens';
 
 export default function HeroSection() {
+  const router = useRouter();
   return (
     <section
       id="hero"
       style={{
         minHeight: '100vh',
-        background: 'url("/hero-bg.png") center center / cover no-repeat',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -19,6 +20,25 @@ export default function HeroSection() {
         overflow: 'hidden',
       }}
     >
+      {/* Video Background */}
+      <video
+        autoPlay
+        loop
+        muted
+        playsInline
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          zIndex: 0,
+        }}
+      >
+        <source src="/background2.mp4" type="video/mp4" />
+      </video>
+
       {/* Background image overlay */}
       <div
         style={{
@@ -64,7 +84,8 @@ export default function HeroSection() {
         <p
           className="font-mono-custom reveal"
           style={{
-            fontSize: 11,
+            fontSize: 14,
+            fontWeight: 600,
             letterSpacing: '0.3em',
             color: '#c9a84c',
             marginBottom: 48,
@@ -137,7 +158,8 @@ export default function HeroSection() {
           }}
         >
           <button
-            id="hero-cta-early-access"
+            id="hero-cta-login"
+            onClick={() => router.push('/login')}
             style={{
               borderRadius: 999,
               border: '1px solid #c9a84c',
@@ -161,39 +183,37 @@ export default function HeroSection() {
               (e.target as HTMLButtonElement).style.transform = 'scale(1)';
             }}
           >
-            Request early access
+            Login
           </button>
 
           <button
-            id="hero-cta-watch"
+            id="hero-cta-pricing"
+            onClick={() => router.push('/pricing')}
             style={{
-              background: 'none',
-              border: 'none',
-              color: 'rgba(255,255,255,0.5)',
+              borderRadius: 999,
+              border: '1px solid rgba(255,255,255,0.15)',
+              color: 'rgba(255,255,255,0.80)',
+              background: 'rgba(255,255,255,0.06)',
+              padding: '12px 32px',
               fontSize: 15,
               fontFamily: 'Inter, sans-serif',
               cursor: 'pointer',
-              transition: 'color 200ms ease',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 4,
+              transition: 'all 200ms ease',
             }}
             onMouseEnter={(e) => {
-              const btn = e.currentTarget;
-              btn.style.color = 'rgba(255,255,255,0.9)';
-              const span = btn.querySelector('.arrow') as HTMLElement;
-              if (span) span.style.animation = 'arrowBounce 1.5s ease-in-out infinite';
+              (e.target as HTMLButtonElement).style.background = 'rgba(255,255,255,0.10)';
+              (e.target as HTMLButtonElement).style.borderColor = 'rgba(255,255,255,0.25)';
+              (e.target as HTMLButtonElement).style.color = 'white';
             }}
             onMouseLeave={(e) => {
-              const btn = e.currentTarget;
-              btn.style.color = 'rgba(255,255,255,0.5)';
-              const span = btn.querySelector('.arrow') as HTMLElement;
-              if (span) span.style.animation = 'none';
+              (e.target as HTMLButtonElement).style.background = 'rgba(255,255,255,0.06)';
+              (e.target as HTMLButtonElement).style.borderColor = 'rgba(255,255,255,0.15)';
+              (e.target as HTMLButtonElement).style.color = 'rgba(255,255,255,0.80)';
             }}
           >
-            Watch it work{' '}
-            <span className="arrow" style={{ display: 'inline-block' }}>↓</span>
+            Pricing
           </button>
+
         </div>
 
         {/* Scroll indicator */}

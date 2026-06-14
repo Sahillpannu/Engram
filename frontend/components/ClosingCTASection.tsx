@@ -78,10 +78,13 @@ export default function ClosingCTASection() {
 
       {/* Headline */}
       <h2
-        className="font-display reveal"
+        className="reveal"
         style={{
           fontSize: 'clamp(42px, 6vw, 72px)',
-          fontWeight: 300,
+          fontWeight: 900,
+          fontFamily: '"Arial Black", Impact, sans-serif',
+          textTransform: 'uppercase',
+          letterSpacing: '0.02em',
           textAlign: 'center',
           color: 'rgba(255,255,255,0.92)',
           lineHeight: 1.1,
@@ -90,25 +93,27 @@ export default function ClosingCTASection() {
           animationDelay: '100ms',
         }}
       >
-        Your company's brain<br />
-        is waiting.
+        Let ENGRAM work for you
       </h2>
 
       {/* Subtext */}
       <p
         className="reveal"
         style={{
-          fontSize: 17,
-          color: 'rgba(255,255,255,0.5)',
-          maxWidth: 440,
+          fontSize: 'clamp(24px, 4vw, 32px)',
+          fontWeight: 900,
+          fontFamily: '"Arial Black", Impact, sans-serif',
+          textTransform: 'uppercase',
+          letterSpacing: '0.02em',
+          color: 'rgba(255,255,255,0.8)',
+          maxWidth: 600,
           textAlign: 'center',
-          lineHeight: 1.7,
+          lineHeight: 1.4,
           marginBottom: 40,
           animationDelay: '200ms',
         }}
       >
-        We're onboarding teams of 5–50 first.
-        Join the early access list.
+        so you can go and slay that dragon.
       </p>
 
       {/* Email form */}
