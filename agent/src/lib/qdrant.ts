@@ -1,5 +1,16 @@
 import { QdrantClient } from "@qdrant/js-client-rest";
 
+// ── Domain types ──────────────────────────────────────────────────────────────
+
+export interface ContextChunk {
+  content: string;
+  source: string;
+  type: string;
+  date: string;
+  people: string[];
+  score: number;
+}
+
 // ── Singleton client ──────────────────────────────────────────────────────────
 
 export const qdrantClient = new QdrantClient({

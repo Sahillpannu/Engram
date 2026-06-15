@@ -1,10 +1,10 @@
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
-import { qdrantClient } from "../lib/qdrant.js";
+import { qdrantClient, ContextChunk } from "../lib/qdrant.js";
 import { embedText } from "../lib/embedder.js";
 
 export const queryKnowledgeBase = tool(
-  async ({ query, tenant_id, limit = 5 }) => {
+  async ({ query, tenant_id, limit = 5 }): Promise<ContextChunk[]> => {
     const vector = await embedText(query);
 
     const results = await qdrantClient.search(
@@ -20,13 +20,15 @@ export const queryKnowledgeBase = tool(
       }
     );
 
-    return results.map((r) => ({
-      content: r.payload?.content,
-      source: r.payload?.source,
-      type: r.payload?.type,
-      date: r.payload?.date,
-      people: r.payload?.people,
-      score: r.score,
+    return results.map((point) => ({
+      content: String(point.payload?.content ?? ""),
+      source: String(point.payload?.source ?? ""),
+      type:   String(point.payload?.type   ?? ""),
+      date:   String(point.payload?.date   ?? ""),
+      people: Array.isArray(point.payload?.people)
+        ? (point.payload.people as unknown[]).map(String)
+        : [],
+      score: point.score ?? 0,
     }));
   },
   {
@@ -35,9 +37,9 @@ export const queryKnowledgeBase = tool(
       "Search the company brain for context about meetings, emails, decisions, and documents. " +
       "Always call this first before answering questions about company activity.",
     schema: z.object({
-      query: z.string().describe("Natural language search query"),
+      query:     z.string().describe("Natural language search query"),
       tenant_id: z.string().describe("The tenant/user ID"),
-      limit: z.number().optional().describe("Max results, default 5"),
+      limit:     z.number().optional().describe("Max results, default 5"),
     }),
   }
 );

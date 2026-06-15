@@ -1,4 +1,6 @@
 import { Annotation, MessagesAnnotation } from "@langchain/langgraph";
+export { ContextChunk } from "./lib/qdrant.js";
+import type { ContextChunk } from "./lib/qdrant.js";
 
 // ── Domain types ──────────────────────────────────────────────────────────────
 
@@ -9,14 +11,7 @@ export interface ToolCall {
   timestamp: string;
 }
 
-export interface ContextChunk {
-  content: string;
-  source: string;
-  type: string;
-  date: string;
-  people: string[];
-  score: number;
-}
+// ContextChunk is defined in lib/qdrant.ts and re-exported above
 
 // ── LangGraph state definition ────────────────────────────────────────────────
 
