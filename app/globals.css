@@ -32,19 +32,25 @@ body {
   overflow-x: hidden;
 }
 
+/* Dashboard page overrides the body background */
+.dashboard-light-mode {
+  background-color: #FAFBFC !important;
+  color: #111827 !important;
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
+  width: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: #050508;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(201, 168, 76, 0.25);
-  border-radius: 3px;
+  background: rgba(150, 150, 160, 0.2);
+  border-radius: 99px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(201, 168, 76, 0.5);
+  background: rgba(150, 150, 160, 0.4);
 }
 
 /* Selection highlight */

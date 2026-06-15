@@ -4,9 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/main.ts",
-    "start": "tsx src/main.ts",
-    "litellm": "litellm --config src/litellm/config.yaml --port 4000",
-    "dev:all": "concurrently \"npm run litellm\" \"sleep 3 && npm run dev\""
+    "start": "tsx src/main.ts"
   },
   "dependencies": {
     "@langchain/core": "latest",

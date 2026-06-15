@@ -102,3 +102,29 @@ Registers an email address for early access.
       "error": "Invalid email address"
     }
     ```
+
+---
+
+## Corsair Setup
+
+1. Get your API key from app.corsair.dev/api-keys
+2. Get your Instance ID from the Engram_AI instance page
+3. Add both to .env.local:
+   CORSAIR_DEV_KEY=your_key_here
+   CORSAIR_INSTANCE_ID=your_instance_id_here
+
+4. Run the setup script:
+   npx tsx scripts/corsair-setup.ts
+
+5. Open the connect URL that is printed in your terminal
+6. Click Connect Gmail and sign in with Google
+7. Click Connect Google Calendar and sign in
+8. Click Connect Zoom if you want meeting booking
+9. Close the page when done
+
+Your agent can now read your emails and book meetings.
+
+Test it:
+curl "http://localhost:3000/api/corsair/gmail?userId=hitesh&limit=5"
+curl "http://localhost:3000/api/corsair/calendar?userId=hitesh"
+

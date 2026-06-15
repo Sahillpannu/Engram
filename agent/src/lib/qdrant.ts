@@ -47,8 +47,47 @@ export async function ensureCollection(): Promise<void> {
     } else {
       console.log(`[qdrant] Collection "${collectionName}" is ready`);
     }
+
+    // Always ensure the payload index exists — required for filtered searches.
+    await ensurePayloadIndex(collectionName, "tenant_id", "keyword");
   } catch (err) {
     console.error("[qdrant] Failed to ensure collection:", err);
     throw err;
+  }
+}
+
+// ── Payload index bootstrap ───────────────────────────────────────────────────
+
+/**
+ * Creates a payload index on `fieldName` if it does not already exist.
+ *
+ * Qdrant returns HTTP 400 with "already exists" in the message when you try
+ * to create a duplicate index, so we catch that specific case and log it as
+ * info instead of throwing.
+ */
+async function ensurePayloadIndex(
+  collectionName: string,
+  fieldName: string,
+  fieldSchema: "keyword" | "integer" | "float" | "bool" | "geo" | "text"
+): Promise<void> {
+  try {
+    await qdrantClient.createPayloadIndex(collectionName, {
+      field_name: fieldName,
+      field_schema: fieldSchema,
+    });
+    console.log(`[QDRANT] ${fieldName} index created`);
+  } catch (err) {
+    // Qdrant raises an error if the index already exists.
+    // Treat that as a no-op — everything else re-throws.
+    const msg = err instanceof Error ? err.message : String(err);
+    if (
+      msg.toLowerCase().includes("already exists") ||
+      msg.toLowerCase().includes("conflict")
+    ) {
+      console.log(`[QDRANT] ${fieldName} index already exists`);
+    } else {
+      console.error(`[QDRANT] Failed to create index for "${fieldName}":`, err);
+      throw err;
+    }
   }
 }

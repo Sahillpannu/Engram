@@ -12,18 +12,59 @@ import { searchWeb, saveResearchToNotion } from "../tools/research.js";
 import { createIssue, listIssues } from "../tools/linear.js";
 import { searchNotion, createNotionPage } from "../tools/notion.js";
 
-// ── LLM setup ─────────────────────────────────────────────────────────────────
+// ── LLM setup (direct provider, no proxy) ────────────────────────────────────
 
-const llm = new ChatOpenAI({
-  // Route through the LiteLLM proxy — it handles model selection
-  model: "primary",
-  temperature: 0,
-  streaming: true,
-  apiKey: process.env.LITELLM_MASTER_KEY!,
-  configuration: {
-    baseURL: process.env.LITELLM_PROXY_URL!,
-  },
-});
+function createLLM(): ChatOpenAI {
+  const openaiKey = process.env.OPENAI_API_KEY;
+  const groqKey   = process.env.GROQ_API_KEY;
+  const geminiKey = process.env.GEMINI_API_KEY;
+
+  if (openaiKey) {
+    console.log("[AGENT] Using provider: OpenAI");
+    console.log("[AGENT] Model: gpt-4.1-mini");
+    return new ChatOpenAI({
+      model: "gpt-4.1-mini",
+      apiKey: openaiKey,
+      temperature: 0.3,
+      streaming: true,
+    });
+  }
+
+  if (groqKey) {
+    console.log("[AGENT] Using provider: Groq");
+    console.log("[AGENT] Model: llama-3.3-70b-versatile");
+    return new ChatOpenAI({
+      model: "llama-3.3-70b-versatile",
+      apiKey: groqKey,
+      temperature: 0.3,
+      streaming: true,
+      configuration: {
+        baseURL: "https://api.groq.com/openai/v1",
+      },
+    });
+  }
+
+  if (geminiKey) {
+    console.log("[AGENT] Using provider: Gemini (via OpenAI-compat)");
+    console.log("[AGENT] Model: gemini-2.0-flash");
+    return new ChatOpenAI({
+      model: "gemini-2.0-flash",
+      apiKey: geminiKey,
+      temperature: 0.3,
+      streaming: true,
+      configuration: {
+        baseURL: "https://generativelanguage.googleapis.com/v1beta/openai",
+      },
+    });
+  }
+
+  throw new Error(
+    "[AGENT] No LLM provider API key configured. " +
+    "Set OPENAI_API_KEY, GROQ_API_KEY, or GEMINI_API_KEY in agent/.env"
+  );
+}
+
+const llm = createLLM();
 
 // ── Tool registry ─────────────────────────────────────────────────────────────
 

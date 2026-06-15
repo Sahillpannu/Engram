@@ -9,7 +9,6 @@ import { embedBatch } from "./lib/embedder.js";
 const app = new Hono();
 const PORT = Number(process.env.PORT ?? 8000);
 const QDRANT_COLLECTION = process.env.QDRANT_COLLECTION!;
-const LITELLM_PROXY_URL = process.env.LITELLM_PROXY_URL ?? "http://localhost:4000";
 
 // ── Middleware ────────────────────────────────────────────────────────────────
 
@@ -43,6 +42,8 @@ app.post("/chat", async (c) => {
 
   const safeHistory = Array.isArray(history) ? history : [];
 
+  console.log(`[CHAT API] Received message from tenant=${tenant_id}: "${message.slice(0, 80)}"`);
+
   const stream = new ReadableStream({
     async start(controller) {
       const encode = (obj: unknown) =>
@@ -70,6 +71,7 @@ app.post("/chat", async (c) => {
               );
             }
           } else if (eventName === "on_tool_start") {
+            console.log(`[AGENT] Tool starting: ${event.name}`);
             controller.enqueue(
               encode({
                 type: "tool_start",
@@ -78,6 +80,7 @@ app.post("/chat", async (c) => {
               })
             );
           } else if (eventName === "on_tool_end") {
+            console.log(`[AGENT] Tool completed: ${event.name}`);
             controller.enqueue(
               encode({
                 type: "tool_end",
@@ -101,13 +104,14 @@ app.post("/chat", async (c) => {
           }
         }
 
+        console.log(`[AGENT] Completed successfully for tenant=${tenant_id}`);
         controller.enqueue(encode({ type: "end" }));
         controller.close();
       } catch (err) {
-        const message =
+        const errMsg =
           err instanceof Error ? err.message : "Unknown error";
         console.error("[/chat] Stream error:", err);
-        controller.enqueue(encode({ type: "error", message }));
+        controller.enqueue(encode({ type: "error", message: errMsg }));
         controller.close();
       }
     },
@@ -120,6 +124,95 @@ app.post("/chat", async (c) => {
       Connection: "keep-alive",
     },
   });
+});
+
+// ── POST /chat/sync ───────────────────────────────────────────────────────────
+// Non-streaming version: awaits the full agent response and returns JSON.
+// Used by the Next.js dashboard frontend.
+
+app.post("/chat/sync", async (c) => {
+  const body = await c.req.json().catch(() => null);
+
+  if (!body) {
+    return c.json({ error: "Invalid JSON body" }, 400);
+  }
+
+  const { message, user_id, tenant_id, history } = body as {
+    message?: string;
+    user_id?: string;
+    tenant_id?: string;
+    history?: Array<{ role: string; content: string }>;
+  };
+
+  if (!message || !user_id || !tenant_id) {
+    return c.json(
+      { error: "Missing required fields: message, user_id, tenant_id" },
+      400
+    );
+  }
+
+  const safeHistory = Array.isArray(history) ? history : [];
+
+  console.log(`[CHAT API] Received message from tenant=${tenant_id}: "${message.slice(0, 80)}"`);
+  console.log(`[AGENT] Starting execution`);
+
+  try {
+    const generator = runAgent({
+      message,
+      user_id,
+      tenant_id,
+      history: safeHistory,
+    });
+
+    let finalResponse = "";
+    const toolsUsed: string[] = [];
+
+    for await (const event of generator) {
+      const eventName = event.event as string | undefined;
+
+      if (eventName === "on_tool_start") {
+        const toolName = String(event.name ?? "");
+        toolsUsed.push(toolName);
+        console.log(`[AGENT] Tool: ${toolName}`);
+      } else if (
+        eventName === "on_chain_end" &&
+        event.name === "responder"
+      ) {
+        const output = (event.data as Record<string, unknown>)
+          ?.output as Record<string, unknown> | undefined;
+        finalResponse = String(output?.final_response ?? "");
+      } else if (eventName === "on_chat_model_stream") {
+        // Accumulate streaming tokens as fallback
+        const chunk = (event.data as Record<string, unknown>)?.chunk;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const tokenContent = (chunk as any)?.content ?? "";
+        if (tokenContent && !finalResponse) {
+          finalResponse += tokenContent;
+        }
+      }
+    }
+
+    console.log(`[AGENT] Completed successfully — ${finalResponse.length} chars`);
+
+    return c.json({
+      response: finalResponse,
+      sources: toolsUsed,
+      thoughts: [],
+    });
+  } catch (err) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    console.error("[/chat/sync] Agent execution failed:", err);
+    return c.json(
+      {
+        error: "Agent execution failed",
+        detail: errMsg,
+        response: `I encountered an error processing your request: ${errMsg}`,
+        sources: [],
+        thoughts: [],
+      },
+      500
+    );
+  }
 });
 
 // ── POST /ingest ──────────────────────────────────────────────────────────────
@@ -212,16 +305,18 @@ app.get("/health", async (c) => {
     .then(() => "connected")
     .catch(() => "error");
 
-  const litellmStatus = await fetch(`${LITELLM_PROXY_URL}/health`)
-    .then((r) => (r.ok ? "connected" : "error"))
-    .catch(() => "error");
+  const llmProvider =
+    process.env.OPENAI_API_KEY  ? "openai"  :
+    process.env.GROQ_API_KEY    ? "groq"    :
+    process.env.GEMINI_API_KEY  ? "gemini"  :
+    "none";
 
   return c.json({
     status: "ok",
     service: "engram-agent",
     graph: "compiled",
+    llm: llmProvider,
     qdrant: qdrantStatus,
-    litellm: litellmStatus,
     tools: [
       "query_knowledge_base",
       "search_emails",

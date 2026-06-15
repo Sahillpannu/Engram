@@ -1,19 +1,20 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import { Mic, Paperclip, Send } from 'lucide-react';
+import { Plus, ArrowUp } from 'lucide-react';
 
 interface PromptInputProps {
   onSend: (message: string) => void;
   disabled: boolean;
   isDarkMode: boolean;
+  isMobile?: boolean;
 }
 
-export default function PromptInput({ onSend, disabled, isDarkMode }: PromptInputProps) {
+export default function PromptInput({ onSend, disabled, isDarkMode, isMobile = false }: PromptInputProps) {
   const [text, setText] = useState('');
   const [isFocused, setIsFocused] = useState(false);
-  const [isVoiceActive, setIsVoiceActive] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,46 +23,53 @@ export default function PromptInput({ onSend, disabled, isDarkMode }: PromptInpu
     setText('');
   };
 
-  const handleVoiceToggle = () => {
-    if (disabled) return;
-    setIsVoiceActive(!isVoiceActive);
-  };
-
   const handleAttachClick = () => {
     if (disabled) return;
-    alert('📎 Choose a document or image to connect to your neural workspace.');
+    fileInputRef.current?.click();
   };
 
-  const baseShadow = '0 4px 16px rgba(0, 0, 0, 0.03), 0 1px 3px rgba(0, 0, 0, 0.02)';
-  const focusShadow = '0 0 0 1px #B88E10, 0 6px 20px rgba(184, 142, 16, 0.08)';
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      alert(`📎 Connected file: "${file.name}" to your workspace.`);
+    }
+  };
 
   return (
     <form
       onSubmit={handleSubmit}
       style={{
         width: '100%',
-        maxWidth: '800px',
-        margin: '0 auto',
-        padding: '0 20px 24px',
-        backgroundColor: 'transparent',
+        padding: isMobile ? '12px 16px 16px' : '14px 20px 20px',
+        backgroundColor: isDarkMode ? '#0B131A' : '#FFFFFF',
+        borderTop: isDarkMode ? '1px solid #1E293B' : '1px solid #E8EAED',
       }}
     >
+      <input 
+        type="file" 
+        ref={fileInputRef} 
+        onChange={handleFileChange} 
+        style={{ display: 'none' }} 
+      />
+
       <div
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: '12px',
-          padding: '10px 16px',
-          borderRadius: '16px',
+          gap: '10px',
+          borderRadius: '999px',
           backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF',
-          boxShadow: isFocused ? '3px 3px 0px #000000' : '5px 5px 0px #000000',
-          border: '3px solid #000000',
-          transition: 'all 0.15s cubic-bezier(0.25, 0.8, 0.25, 1)',
-          position: 'relative',
-          transform: isFocused ? 'translate(2px, 2px)' : 'none',
+          border: isFocused
+            ? (isDarkMode ? '1.5px solid #6366F1' : '1.5px solid #4F46E5')
+            : (isDarkMode ? '1px solid #334155' : '1px solid #D1D5DB'),
+          boxShadow: isFocused
+            ? (isDarkMode ? '0 0 0 3px rgba(99,102,241,0.15)' : '0 0 0 3px rgba(79,70,229,0.08)')
+            : (isDarkMode ? 'none' : '0 1px 4px rgba(0,0,0,0.06)'),
+          transition: 'all 0.15s ease',
+          padding: '9px 12px 9px 18px',
         }}
       >
-        {/* Attach File Button */}
+        {/* Plus / Attach Button */}
         <button
           type="button"
           onClick={handleAttachClick}
@@ -69,34 +77,34 @@ export default function PromptInput({ onSend, disabled, isDarkMode }: PromptInpu
           style={{
             background: 'none',
             border: 'none',
-            color: isDarkMode ? '#94A3B8' : '#64748B',
+            color: isDarkMode ? '#475569' : '#9CA3AF',
             cursor: disabled ? 'not-allowed' : 'pointer',
-            padding: '8px',
-            borderRadius: '50%',
+            padding: '4px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            transition: 'all 0.2s ease',
+            borderRadius: '50%',
+            opacity: disabled ? 0.5 : 1,
+            transition: 'all 0.12s ease',
           }}
           onMouseEnter={(e) => {
             if (!disabled) {
-              e.currentTarget.style.color = isDarkMode ? '#F8FAFC' : '#1E293B';
-              e.currentTarget.style.backgroundColor = isDarkMode ? '#334155' : '#F1F5F9';
+              e.currentTarget.style.backgroundColor = isDarkMode ? '#334155' : '#F1F3F5';
+              e.currentTarget.style.color = isDarkMode ? '#F8FAFC' : '#374151';
             }
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.color = isDarkMode ? '#94A3B8' : '#64748B';
             e.currentTarget.style.backgroundColor = 'transparent';
+            e.currentTarget.style.color = isDarkMode ? '#475569' : '#9CA3AF';
           }}
         >
-          <Paperclip size={18} />
+          <Plus size={19} />
         </button>
 
-        {/* Input Text Box */}
+        {/* Input Field */}
         <input
-          ref={inputRef}
           type="text"
-          placeholder={disabled ? "Engram is scanning neural networks..." : "Ask Engram / Share what you are thinking..."}
+          placeholder={disabled ? 'Engram is thinking...' : 'Type your reply...'}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onFocus={() => setIsFocused(true)}
@@ -107,85 +115,37 @@ export default function PromptInput({ onSend, disabled, isDarkMode }: PromptInpu
             backgroundColor: 'transparent',
             border: 'none',
             outline: 'none',
-            color: isDarkMode ? '#F8FAFC' : '#1E293B',
-            fontSize: '16px',
-            fontWeight: 500,
+            color: isDarkMode ? '#F1F5F9' : '#111827',
+            fontSize: '15px',
             fontFamily: 'Inter, sans-serif',
-            padding: '12px 4px',
-            width: '100%',
+            padding: '6px 0',
             cursor: disabled ? 'not-allowed' : 'text',
           }}
         />
-
-        {/* Voice Dictation Button */}
-        <button
-          type="button"
-          onClick={handleVoiceToggle}
-          disabled={disabled}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: isVoiceActive ? (isDarkMode ? '#F5C038' : '#B88E10') : (isDarkMode ? '#94A3B8' : '#64748B'),
-            cursor: disabled ? 'not-allowed' : 'pointer',
-            padding: '8px',
-            borderRadius: '50%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            transition: 'all 0.2s ease',
-            backgroundColor: isVoiceActive ? (isDarkMode ? '#1E2019' : '#FEF9E6') : 'transparent',
-          }}
-          onMouseEnter={(e) => {
-            if (!disabled && !isVoiceActive) {
-              e.currentTarget.style.color = isDarkMode ? '#F8FAFC' : '#1E293B';
-              e.currentTarget.style.backgroundColor = isDarkMode ? '#334155' : '#F1F5F9';
-            }
-          }}
-          onMouseLeave={(e) => {
-            if (!isVoiceActive) {
-              e.currentTarget.style.color = isDarkMode ? '#94A3B8' : '#64748B';
-              e.currentTarget.style.backgroundColor = 'transparent';
-            }
-          }}
-        >
-          <Mic size={18} />
-        </button>
 
         {/* Send Button */}
         <button
           type="submit"
           disabled={!text.trim() || disabled}
           style={{
-            background: text.trim() && !disabled ? (isDarkMode ? '#1E2019' : '#FEF9E6') : 'none',
-            border: text.trim() && !disabled ? '2px solid #000000' : '2px solid transparent',
-            color: text.trim() && !disabled ? (isDarkMode ? '#F5C038' : '#000000') : '#94A3B8',
+            width: '36px',
+            height: '36px',
+            background: text.trim() && !disabled
+              ? (isDarkMode ? 'linear-gradient(135deg, #6366F1 0%, #4F46E5 100%)' : 'linear-gradient(135deg, #4F46E5 0%, #4338CA 100%)')
+              : (isDarkMode ? '#1E293B' : '#F1F3F5'),
+            border: 'none',
+            color: text.trim() && !disabled ? '#FFFFFF' : (isDarkMode ? '#334155' : '#CBD5E1'),
             cursor: !text.trim() || disabled ? 'not-allowed' : 'pointer',
-            padding: '8px',
             borderRadius: '50%',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             transition: 'all 0.15s ease',
-            boxShadow: text.trim() && !disabled ? '2px 2px 0px #000000' : 'none',
-          }}
-          onMouseEnter={(e) => {
-            if (text.trim() && !disabled) {
-              e.currentTarget.style.color = isDarkMode ? '#F5C038' : '#000000';
-              e.currentTarget.style.backgroundColor = isDarkMode ? '#2A2E24' : '#FEF9E6';
-              e.currentTarget.style.transform = 'translate(1px, 1px)';
-              e.currentTarget.style.boxShadow = '1px 1px 0px #000000';
-            }
-          }}
-          onMouseLeave={(e) => {
-            if (text.trim() && !disabled) {
-              e.currentTarget.style.color = isDarkMode ? '#F5C038' : '#000000';
-              e.currentTarget.style.backgroundColor = isDarkMode ? '#1E2019' : '#FEF9E6';
-              e.currentTarget.style.transform = 'none';
-              e.currentTarget.style.boxShadow = '2px 2px 0px #000000';
-            }
+            boxShadow: text.trim() && !disabled ? '0 2px 10px rgba(79,70,229,0.4)' : 'none',
+            flexShrink: 0,
           }}
         >
-          <Send size={18} />
+          <ArrowUp size={16} style={{ strokeWidth: 2.5 }} />
         </button>
       </div>
     </form>
