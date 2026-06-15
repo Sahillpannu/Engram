@@ -11,9 +11,10 @@ export interface ActivityItem {
 
 interface BrainActivityProps {
   activities: ActivityItem[];
+  isDarkMode: boolean;
 }
 
-export default function BrainActivity({ activities }: BrainActivityProps) {
+export default function BrainActivity({ activities, isDarkMode }: BrainActivityProps) {
   return (
     <div
       style={{
@@ -34,7 +35,7 @@ export default function BrainActivity({ activities }: BrainActivityProps) {
           style={{
             fontSize: '11px',
             fontWeight: 700,
-            color: '#64748B',
+            color: isDarkMode ? '#94A3B8' : '#64748B',
             letterSpacing: '1px',
           }}
         >
@@ -46,11 +47,11 @@ export default function BrainActivity({ activities }: BrainActivityProps) {
               width: '8px',
               height: '8px',
               borderRadius: '50%',
-              backgroundColor: '#B88E10',
+              backgroundColor: isDarkMode ? '#F5C038' : '#B88E10',
               display: 'inline-block',
             }}
           />
-          <span style={{ fontSize: '11px', color: '#B88E10', fontWeight: 600 }}>
+          <span style={{ fontSize: '11px', color: isDarkMode ? '#F5C038' : '#B88E10', fontWeight: 600 }}>
             Monitoring
           </span>
         </div>
@@ -75,16 +76,18 @@ export default function BrainActivity({ activities }: BrainActivityProps) {
             left: 0,
             right: 0,
             height: '40px',
-            background: 'linear-gradient(to top, #FFFFFF 0%, transparent 100%)',
+            background: isDarkMode 
+              ? 'linear-gradient(to top, #0F172A 0%, transparent 100%)' 
+              : 'linear-gradient(to top, #FFFFFF 0%, transparent 100%)',
             pointerEvents: 'none',
             zIndex: 1,
           }}
         />
 
         {activities.map((act) => {
-          let dotColor = '#B88E10'; // Default neural gold
+          let dotColor = isDarkMode ? '#F5C038' : '#B88E10'; // Default neural gold
           if (act.type === 'success') dotColor = '#16a34a';
-          if (act.type === 'alert') dotColor = '#B88E10'; // Gold
+          if (act.type === 'alert') dotColor = isDarkMode ? '#F5C038' : '#B88E10'; // Gold
 
           return (
             <div
@@ -94,11 +97,11 @@ export default function BrainActivity({ activities }: BrainActivityProps) {
                 gap: '8px',
                 padding: '8px 10px',
                 borderRadius: '8px',
-                backgroundColor: '#FFFFFF',
+                backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF',
                 border: '2px solid #000000',
                 boxShadow: '2px 2px 0px #000000',
                 fontSize: '12px',
-                color: '#000000',
+                color: isDarkMode ? '#F8FAFC' : '#000000',
                 fontWeight: 600,
                 alignItems: 'flex-start',
                 animation: 'fadeUp 0.4s ease-out forwards',
@@ -117,7 +120,7 @@ export default function BrainActivity({ activities }: BrainActivityProps) {
               />
               <div style={{ flex: 1 }}>
                 <div>{act.text}</div>
-                <div style={{ fontSize: '10px', color: '#64748B', marginTop: '2px' }}>
+                <div style={{ fontSize: '10px', color: isDarkMode ? '#94A3B8' : '#64748B', marginTop: '2px' }}>
                   {act.time}
                 </div>
               </div>

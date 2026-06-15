@@ -10,9 +10,10 @@ interface IntelligencePanelProps {
   activities: ActivityItem[];
   memories: Memory[];
   connectors: Connector[];
+  isDarkMode: boolean;
 }
 
-function getDynamicInsight(connectors: Connector[], memories: Memory[]): React.ReactNode {
+function getDynamicInsight(connectors: Connector[], memories: Memory[], isDarkMode: boolean): React.ReactNode {
   const connectedList = connectors.filter(c => c.status === 'connected');
   
   if (connectedList.length === 0 && memories.length === 0) {
@@ -63,7 +64,7 @@ function getDynamicInsight(connectors: Connector[], memories: Memory[]): React.R
     const last = memories[0];
     return (
       <span>
-        Mapped new memory node: <strong style={{ color: '#B88E10' }}>&quot;{last.title}&quot;</strong>. Context linked to core intelligence layer.
+        Mapped new memory node: <strong style={{ color: isDarkMode ? '#F5C038' : '#B88E10' }}>&quot;{last.title}&quot;</strong>. Context linked to core intelligence layer.
       </span>
     );
   }
@@ -75,13 +76,13 @@ function getDynamicInsight(connectors: Connector[], memories: Memory[]): React.R
   );
 }
 
-export default function IntelligencePanel({ activities, memories, connectors }: IntelligencePanelProps) {
+export default function IntelligencePanel({ activities, memories, connectors, isDarkMode }: IntelligencePanelProps) {
   return (
     <aside
       style={{
         width: '320px',
         height: '100vh',
-        backgroundColor: '#FFFFFF',
+        backgroundColor: isDarkMode ? '#0F172A' : '#FFFFFF',
         boxShadow: '-4px 0 0px #000000',
         display: 'flex',
         flexDirection: 'column',
@@ -108,7 +109,7 @@ export default function IntelligencePanel({ activities, memories, connectors }: 
         className="custom-scrollbar"
       >
         {/* Live Brain Activity */}
-        <BrainActivity activities={activities} />
+        <BrainActivity activities={activities} isDarkMode={isDarkMode} />
       </div>
 
       {/* 2. Fixed Bottom Quick Actions */}
@@ -116,11 +117,11 @@ export default function IntelligencePanel({ activities, memories, connectors }: 
         style={{
           padding: '16px 20px 24px',
           borderTop: '3px solid #000000',
-          backgroundColor: '#FFFFFF',
+          backgroundColor: isDarkMode ? '#0F172A' : '#FFFFFF',
         }}
       >
         {/* Quick Actions */}
-        <QuickActions />
+        <QuickActions isDarkMode={isDarkMode} />
       </div>
     </aside>
   );

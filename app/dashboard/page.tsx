@@ -100,8 +100,8 @@ const connectorUpdatesMap: Record<string, { text: string; time: string; type: 'i
 
 
 
-
 export default function DashboardPage() {
+  const [isDarkMode, setIsDarkMode] = useState(true);
   const [connectors, setConnectors] = useState<Connector[]>(initialConnectors);
   const [memories, setMemories] = useState<Memory[]>(initialMemories);
   const [selectedMemoryId, setSelectedMemoryId] = useState<string | null>(null);
@@ -414,17 +414,16 @@ export default function DashboardPage() {
       }, 180);
     }, 1000);
   };
-
   return (
     <div
       style={{
         display: 'flex',
         width: '100vw',
         height: '100vh',
-        backgroundColor: '#FAF9F6', // Alabaster Warm Beige background
+        backgroundColor: isDarkMode ? '#0B131A' : '#FAF9F6', // Dark/Light background
         fontFamily: 'Inter, system-ui, sans-serif',
         overflow: 'hidden',
-        color: '#1E293B',
+        color: isDarkMode ? '#F8FAFC' : '#1E293B',
       }}
     >
       {/* 1. Left Memory & Connectors Sidebar (350px) */}
@@ -436,6 +435,8 @@ export default function DashboardPage() {
         onNewThought={handleNewThought}
         onConnect={handleConnect}
         onDisconnect={handleDisconnect}
+        isDarkMode={isDarkMode}
+        onToggleTheme={() => setIsDarkMode(prev => !prev)}
       />
 
       {/* 2. Center AI Cortex (Main Area) */}
@@ -447,7 +448,7 @@ export default function DashboardPage() {
           height: '100vh',
           display: 'flex',
           flexDirection: 'column',
-          backgroundColor: '#FAF9F6',
+          backgroundColor: isDarkMode ? '#0B131A' : '#FAF9F6',
           position: 'relative',
         }}
       >
@@ -455,7 +456,10 @@ export default function DashboardPage() {
         <div style={{
           position: 'absolute',
           top: 0, left: 0, right: 0, bottom: 0,
-          backgroundImage: `
+          backgroundImage: isDarkMode ? `
+            radial-gradient(ellipse 60% 40% at 50% 10%, rgba(245, 192, 56, 0.08) 0%, transparent 60%),
+            radial-gradient(ellipse 50% 40% at 80% 80%, rgba(245, 192, 56, 0.05) 0%, transparent 60%)
+          ` : `
             radial-gradient(ellipse 60% 40% at 50% 10%, rgba(184, 142, 16, 0.05) 0%, transparent 60%),
             radial-gradient(ellipse 50% 40% at 80% 80%, rgba(184, 142, 16, 0.03) 0%, transparent 60%)
           `,
@@ -471,6 +475,7 @@ export default function DashboardPage() {
             thinkingState={thinkingState}
             onClickTemplate={startThinkingSimulation}
             onNewThought={handleNewThought}
+            isDarkMode={isDarkMode}
           />
         </div>
 
@@ -479,12 +484,18 @@ export default function DashboardPage() {
           <PromptInput
             onSend={startThinkingSimulation}
             disabled={thinkingState.isThinking}
+            isDarkMode={isDarkMode}
           />
         </div>
       </div>
 
       {/* 3. Right Intelligence Sidebar (320px) */}
-      <IntelligencePanel activities={activities} memories={memories} connectors={connectors} />
+      <IntelligencePanel 
+        activities={activities} 
+        memories={memories} 
+        connectors={connectors} 
+        isDarkMode={isDarkMode}
+      />
     </div>
   );
 }

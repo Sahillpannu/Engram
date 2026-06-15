@@ -1,0 +1,28 @@
+{
+  "name": "engram-agent",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "litellm": "litellm --config src/litellm/config.yaml --port 4000",
+    "dev:all": "concurrently \"npm run litellm\" \"sleep 3 && npm run dev\""
+  },
+  "dependencies": {
+    "@langchain/core": "latest",
+    "@langchain/langgraph": "latest",
+    "@langchain/openai": "latest",
+    "@qdrant/js-client-rest": "latest",
+    "hono": "latest",
+    "@hono/node-server": "latest",
+    "openai": "latest",
+    "zod": "latest",
+    "dotenv": "latest",
+    "concurrently": "latest"
+  },
+  "devDependencies": {
+    "tsx": "latest",
+    "typescript": "latest",
+    "@types/node": "latest"
+  }
+}

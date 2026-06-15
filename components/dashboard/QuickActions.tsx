@@ -9,9 +9,10 @@ interface QuickActionProps {
   color: string;
   glow: string;
   onClick: () => void;
+  isDarkMode: boolean;
 }
 
-function ActionButton({ label, icon: IconComponent, color, glow, onClick }: QuickActionProps) {
+function ActionButton({ label, icon: IconComponent, color, glow, onClick, isDarkMode }: QuickActionProps) {
   const [isHovered, setIsHovered] = useState(false);
 
   return (
@@ -26,10 +27,12 @@ function ActionButton({ label, icon: IconComponent, color, glow, onClick }: Quic
         width: '100%',
         padding: '12px 14px',
         borderRadius: '12px',
-        backgroundColor: isHovered ? '#FEF9E6' : '#FFFFFF',
+        backgroundColor: isHovered 
+          ? (isDarkMode ? '#2A2E24' : '#FEF9E6') 
+          : (isDarkMode ? '#1E293B' : '#FFFFFF'),
         border: '2px solid #000000',
         boxShadow: isHovered ? '2px 2px 0px #000000' : '3px 3px 0px #000000',
-        color: '#000000',
+        color: isDarkMode ? '#F8FAFC' : '#000000',
         fontSize: '15px',
         fontWeight: 700,
         cursor: 'pointer',
@@ -46,7 +49,7 @@ function ActionButton({ label, icon: IconComponent, color, glow, onClick }: Quic
           width: '32px',
           height: '32px',
           borderRadius: '8px',
-          backgroundColor: isHovered ? `${color}15` : '#F8FAFC',
+          backgroundColor: isHovered ? `${color}15` : (isDarkMode ? '#0F172A' : '#F8FAFC'),
           border: '2px solid #000000',
           color: color,
           transition: 'all 0.2s ease',
@@ -59,27 +62,27 @@ function ActionButton({ label, icon: IconComponent, color, glow, onClick }: Quic
   );
 }
 
-export default function QuickActions() {
+export default function QuickActions({ isDarkMode }: { isDarkMode: boolean }) {
   const actions = [
     {
       label: 'Capture voice',
       icon: Mic,
-      color: '#B88E10', // Warm Gold
-      glow: 'rgba(184, 142, 16, 0.06)',
+      color: isDarkMode ? '#F5C038' : '#B88E10', // Warm Gold
+      glow: isDarkMode ? 'rgba(245, 192, 56, 0.06)' : 'rgba(184, 142, 16, 0.06)',
       onClick: () => alert('🎙 Recording voice thought... Listening for audio second brain nodes.'),
     },
     {
       label: 'Upload document',
       icon: Upload,
-      color: '#8B5CF6', // Purple
-      glow: 'rgba(139, 92, 246, 0.06)',
+      color: isDarkMode ? '#A78BFA' : '#8B5CF6', // Purple
+      glow: isDarkMode ? 'rgba(167, 139, 250, 0.06)' : 'rgba(139, 92, 246, 0.06)',
       onClick: () => alert('📄 Opening file upload... Supported formats: PDF, Markdown, JSON.'),
     },
     {
       label: 'Import article',
       icon: Link2,
-      color: '#16a34a', // Green
-      glow: 'rgba(22, 163, 74, 0.06)',
+      color: isDarkMode ? '#34D399' : '#16a34a', // Green
+      glow: isDarkMode ? 'rgba(52, 211, 153, 0.06)' : 'rgba(22, 163, 74, 0.06)',
       onClick: () => {
         const url = prompt('Enter website URL to scrape into Engram memory network:');
         if (url) alert(`🔗 Importing memory from ${url}...`);
@@ -88,8 +91,8 @@ export default function QuickActions() {
     {
       label: 'Generate insight',
       icon: Sparkles,
-      color: '#B88E10', // Warm Gold
-      glow: 'rgba(184, 142, 16, 0.06)',
+      color: isDarkMode ? '#F5C038' : '#B88E10', // Warm Gold
+      glow: isDarkMode ? 'rgba(245, 192, 56, 0.06)' : 'rgba(184, 142, 16, 0.06)',
       onClick: () => alert('✨ Compiling recent notes... Synthesizing cross-concept intelligence report.'),
     },
   ];
@@ -106,7 +109,7 @@ export default function QuickActions() {
         style={{
           fontSize: '11px',
           fontWeight: 700,
-          color: '#64748B',
+          color: isDarkMode ? '#94A3B8' : '#64748B',
           letterSpacing: '1px',
         }}
       >
@@ -120,7 +123,7 @@ export default function QuickActions() {
         }}
       >
         {actions.map((act, idx) => (
-          <ActionButton key={idx} {...act} />
+          <ActionButton key={idx} {...act} isDarkMode={isDarkMode} />
         ))}
       </div>
     </div>

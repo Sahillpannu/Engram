@@ -6,9 +6,10 @@ import { Mic, Paperclip, Send } from 'lucide-react';
 interface PromptInputProps {
   onSend: (message: string) => void;
   disabled: boolean;
+  isDarkMode: boolean;
 }
 
-export default function PromptInput({ onSend, disabled }: PromptInputProps) {
+export default function PromptInput({ onSend, disabled, isDarkMode }: PromptInputProps) {
   const [text, setText] = useState('');
   const [isFocused, setIsFocused] = useState(false);
   const [isVoiceActive, setIsVoiceActive] = useState(false);
@@ -52,7 +53,7 @@ export default function PromptInput({ onSend, disabled }: PromptInputProps) {
           gap: '12px',
           padding: '10px 16px',
           borderRadius: '16px',
-          backgroundColor: '#FFFFFF',
+          backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF',
           boxShadow: isFocused ? '3px 3px 0px #000000' : '5px 5px 0px #000000',
           border: '3px solid #000000',
           transition: 'all 0.15s cubic-bezier(0.25, 0.8, 0.25, 1)',
@@ -68,7 +69,7 @@ export default function PromptInput({ onSend, disabled }: PromptInputProps) {
           style={{
             background: 'none',
             border: 'none',
-            color: '#64748B',
+            color: isDarkMode ? '#94A3B8' : '#64748B',
             cursor: disabled ? 'not-allowed' : 'pointer',
             padding: '8px',
             borderRadius: '50%',
@@ -79,12 +80,12 @@ export default function PromptInput({ onSend, disabled }: PromptInputProps) {
           }}
           onMouseEnter={(e) => {
             if (!disabled) {
-              e.currentTarget.style.color = '#1E293B';
-              e.currentTarget.style.backgroundColor = '#F1F5F9';
+              e.currentTarget.style.color = isDarkMode ? '#F8FAFC' : '#1E293B';
+              e.currentTarget.style.backgroundColor = isDarkMode ? '#334155' : '#F1F5F9';
             }
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.color = '#64748B';
+            e.currentTarget.style.color = isDarkMode ? '#94A3B8' : '#64748B';
             e.currentTarget.style.backgroundColor = 'transparent';
           }}
         >
@@ -106,7 +107,7 @@ export default function PromptInput({ onSend, disabled }: PromptInputProps) {
             backgroundColor: 'transparent',
             border: 'none',
             outline: 'none',
-            color: '#1E293B',
+            color: isDarkMode ? '#F8FAFC' : '#1E293B',
             fontSize: '16px',
             fontWeight: 500,
             fontFamily: 'Inter, sans-serif',
@@ -124,7 +125,7 @@ export default function PromptInput({ onSend, disabled }: PromptInputProps) {
           style={{
             background: 'none',
             border: 'none',
-            color: isVoiceActive ? '#B88E10' : '#64748B',
+            color: isVoiceActive ? (isDarkMode ? '#F5C038' : '#B88E10') : (isDarkMode ? '#94A3B8' : '#64748B'),
             cursor: disabled ? 'not-allowed' : 'pointer',
             padding: '8px',
             borderRadius: '50%',
@@ -132,17 +133,17 @@ export default function PromptInput({ onSend, disabled }: PromptInputProps) {
             alignItems: 'center',
             justifyContent: 'center',
             transition: 'all 0.2s ease',
-            backgroundColor: isVoiceActive ? '#FEF9E6' : 'transparent',
+            backgroundColor: isVoiceActive ? (isDarkMode ? '#1E2019' : '#FEF9E6') : 'transparent',
           }}
           onMouseEnter={(e) => {
             if (!disabled && !isVoiceActive) {
-              e.currentTarget.style.color = '#1E293B';
-              e.currentTarget.style.backgroundColor = '#F1F5F9';
+              e.currentTarget.style.color = isDarkMode ? '#F8FAFC' : '#1E293B';
+              e.currentTarget.style.backgroundColor = isDarkMode ? '#334155' : '#F1F5F9';
             }
           }}
           onMouseLeave={(e) => {
             if (!isVoiceActive) {
-              e.currentTarget.style.color = '#64748B';
+              e.currentTarget.style.color = isDarkMode ? '#94A3B8' : '#64748B';
               e.currentTarget.style.backgroundColor = 'transparent';
             }
           }}
@@ -155,9 +156,9 @@ export default function PromptInput({ onSend, disabled }: PromptInputProps) {
           type="submit"
           disabled={!text.trim() || disabled}
           style={{
-            background: text.trim() && !disabled ? '#FEF9E6' : 'none',
+            background: text.trim() && !disabled ? (isDarkMode ? '#1E2019' : '#FEF9E6') : 'none',
             border: text.trim() && !disabled ? '2px solid #000000' : '2px solid transparent',
-            color: text.trim() && !disabled ? '#000000' : '#94A3B8',
+            color: text.trim() && !disabled ? (isDarkMode ? '#F5C038' : '#000000') : '#94A3B8',
             cursor: !text.trim() || disabled ? 'not-allowed' : 'pointer',
             padding: '8px',
             borderRadius: '50%',
@@ -169,16 +170,16 @@ export default function PromptInput({ onSend, disabled }: PromptInputProps) {
           }}
           onMouseEnter={(e) => {
             if (text.trim() && !disabled) {
-              e.currentTarget.style.color = '#000000';
-              e.currentTarget.style.backgroundColor = '#FEF9E6';
+              e.currentTarget.style.color = isDarkMode ? '#F5C038' : '#000000';
+              e.currentTarget.style.backgroundColor = isDarkMode ? '#2A2E24' : '#FEF9E6';
               e.currentTarget.style.transform = 'translate(1px, 1px)';
               e.currentTarget.style.boxShadow = '1px 1px 0px #000000';
             }
           }}
           onMouseLeave={(e) => {
             if (text.trim() && !disabled) {
-              e.currentTarget.style.color = '#000000';
-              e.currentTarget.style.backgroundColor = '#FEF9E6';
+              e.currentTarget.style.color = isDarkMode ? '#F5C038' : '#000000';
+              e.currentTarget.style.backgroundColor = isDarkMode ? '#1E2019' : '#FEF9E6';
               e.currentTarget.style.transform = 'none';
               e.currentTarget.style.boxShadow = '2px 2px 0px #000000';
             }
