@@ -1,5 +1,6 @@
 import { HumanMessage } from "@langchain/core/messages";
 import { AgentStateType } from "../state.js";
+import { ContextChunk } from "../lib/qdrant.js";
 import { queryKnowledgeBase } from "../tools/memory.js";
 
 /**
@@ -31,11 +32,17 @@ export async function retriever(
       limit: 5,
     });
 
-    // queryKnowledgeBase returns an array directly
-    const chunks = Array.isArray(results) ? results : [];
+    const chunks = Array.isArray(results)
+      ? (results as ContextChunk[])
+      : [];
+
     return { context_chunks: chunks };
   } catch (err) {
-    console.error("[retriever] Qdrant search failed — continuing without context:", err);
+    console.error(
+      "[retriever] Qdrant search failed — continuing without context:",
+      err
+    );
+
     return { context_chunks: [] };
   }
 }
