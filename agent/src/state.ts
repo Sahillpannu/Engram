@@ -1,5 +1,5 @@
 import { Annotation, MessagesAnnotation } from "@langchain/langgraph";
-export { ContextChunk } from "./lib/qdrant.js";
+export type { ContextChunk } from "./lib/qdrant.js";
 import type { ContextChunk } from "./lib/qdrant.js";
 
 // ── Domain types ──────────────────────────────────────────────────────────────
