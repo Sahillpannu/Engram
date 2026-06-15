@@ -18,7 +18,7 @@ export async function ensureCollection(): Promise<void> {
   const collectionName = process.env.QDRANT_COLLECTION!;
 
   try {
-    const { result: collections } =
+    const { collections } =
       await qdrantClient.getCollections();
 
     const exists = collections.some((c) => c.name === collectionName);
