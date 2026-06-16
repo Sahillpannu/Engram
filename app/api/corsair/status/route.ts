@@ -21,8 +21,8 @@ export async function GET(req: NextRequest) {
 
     const gmailConnected = result.success === true
 
-    const calResult = await t.run("googlecalendar.db.events.list", {
-      limit: 1
+    const calResult = await t.run("googlecalendar.api.events.getMany", {
+      maxResults: 1
     })
 
     const calendarConnected = calResult.success === true

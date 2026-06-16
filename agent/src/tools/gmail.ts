@@ -6,10 +6,35 @@ import { corsairRun } from "../lib/corsair.js";
 
 export const searchEmails = tool(
   async ({ query, tenant_id, limit = 10 }) => {
-    return corsairRun(tenant_id, "gmail.db.messages.search", {
-      query,
+    const result = await corsairRun(tenant_id, "gmail.db.messages.search", {
+      where: query ? {
+        OR: [
+          { snippet: { contains: query } },
+          { subject: { contains: query } },
+          { body: { contains: query } }
+        ]
+      } : undefined,
       limit,
     });
+
+    const anyResult = result as any;
+    console.log(
+      "[GMAIL RAW RESPONSE]",
+      JSON.stringify(anyResult, null, 2)
+    );
+    console.log("Type:", typeof anyResult);
+    console.log("Is Array:", Array.isArray(anyResult));
+    console.log("Count:", anyResult?.length);
+    if (anyResult && typeof anyResult === "object") {
+      console.log("Keys:", Object.keys(anyResult));
+      if ("data" in anyResult) {
+        console.log("Data type:", typeof anyResult.data);
+        console.log("Data is Array:", Array.isArray(anyResult.data));
+        console.log("Data count:", anyResult.data?.length);
+      }
+    }
+
+    return result;
   },
   {
     name: "search_emails",

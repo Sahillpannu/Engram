@@ -170,7 +170,7 @@ export default function AgentDemoSection() {
               <div style={toolCallStyle}>
                 {'>'} fireflies.db.transcripts.search {'{'} last_7_days: true {'}'}<br />
                 {'>'} gmail.api.drafts.create × 3<br />
-                {'>'} googlecalendar.db.events.list {'{'} this_week: true {'}'}
+                {'>'} googlecalendar.api.events.getMany {'{'} this_week: true {'}'}
               </div>
               <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)', lineHeight: 1.4 }}>
                 Done. 3 draft emails created. 2 follow-ups flagged. Opening drafts now →

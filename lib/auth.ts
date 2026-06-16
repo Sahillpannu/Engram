@@ -1,13 +1,12 @@
 // lib/auth.ts
-// Auth service — TypeScript port of:
-//   backend/controllers/authController.js
-//   backend/middleware/authMiddleware.js
-//
-// All business logic lives here. API route handlers call these functions.
+// Auth service — fully migrated to Neon Postgres via Drizzle ORM.
+// JWT structure and token generation are unchanged.
 
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { users, type User } from './db';
+import { eq } from 'drizzle-orm';
+import { db } from './db';
+import { users } from './schema';
 
 const JWT_SECRET = process.env.JWT_SECRET ?? 'fallback_super_secret_key_for_hackathon';
 
@@ -18,12 +17,13 @@ const JWT_SECRET = process.env.JWT_SECRET ?? 'fallback_super_secret_key_for_hack
 export interface AuthResult {
   success: boolean;
   token: string;
-  user: { id: string; email: string };
+  user: { id: string; email: string; name?: string };
 }
 
 export interface JwtPayload {
   id: string;
   email: string;
+  name?: string;
   iat?: number;
   exp?: number;
 }
@@ -32,30 +32,45 @@ export interface JwtPayload {
 // signup
 // ─────────────────────────────────────────────
 
-export async function signup(email: string, password: string): Promise<AuthResult> {
+export async function signup(email: string, password: string, name?: string): Promise<AuthResult> {
   if (!email || !password) {
     throw new Error('Email and password are required');
   }
 
-  const existingUser = users.find((u) => u.email === email);
-  if (existingUser) {
+  console.log(`[AUTH] Creating user in Neon: email=${email}`);
+
+  // Check for existing user
+  const existing = await db.select().from(users).where(eq(users.email, email)).limit(1);
+  if (existing.length > 0) {
     throw new Error('User already exists');
   }
 
-  const hashedPassword = await bcrypt.hash(password, 10);
-  const newUser: User = {
-    id: Date.now().toString(),
-    email,
-    password: hashedPassword,
+  const passwordHash = await bcrypt.hash(password, 10);
+
+  const inserted = await db
+    .insert(users)
+    .values({
+      email,
+      passwordHash,
+      name: name ?? null,
+      authProvider: 'credentials',
+    })
+    .returning();
+
+  const newUser = inserted[0];
+  console.log(`[AUTH] User created successfully: id=${newUser.id}`);
+
+  const token = jwt.sign(
+    { id: newUser.id, email: newUser.email, name: newUser.name ?? undefined },
+    JWT_SECRET,
+    { expiresIn: '24h' }
+  );
+
+  return {
+    success: true,
+    token,
+    user: { id: newUser.id, email: newUser.email, name: newUser.name ?? undefined },
   };
-
-  users.push(newUser);
-
-  const token = jwt.sign({ id: newUser.id, email: newUser.email }, JWT_SECRET, {
-    expiresIn: '24h',
-  });
-
-  return { success: true, token, user: { id: newUser.id, email: newUser.email } };
 }
 
 // ─────────────────────────────────────────────
@@ -67,21 +82,33 @@ export async function login(email: string, password: string): Promise<AuthResult
     throw new Error('Email and password are required');
   }
 
-  const user = users.find((u) => u.email === email);
-  if (!user || !user.password) {
+  console.log(`[AUTH] Login attempt: email=${email}`);
+
+  const rows = await db.select().from(users).where(eq(users.email, email)).limit(1);
+  const user = rows[0];
+
+  if (!user || !user.passwordHash) {
     throw new Error('Invalid credentials');
   }
 
-  const isMatch = await bcrypt.compare(password, user.password);
+  const isMatch = await bcrypt.compare(password, user.passwordHash);
   if (!isMatch) {
     throw new Error('Invalid credentials');
   }
 
-  const token = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, {
-    expiresIn: '24h',
-  });
+  console.log(`[AUTH] User loaded from Neon: id=${user.id}`);
 
-  return { success: true, token, user: { id: user.id, email: user.email } };
+  const token = jwt.sign(
+    { id: user.id, email: user.email, name: user.name ?? undefined },
+    JWT_SECRET,
+    { expiresIn: '24h' }
+  );
+
+  return {
+    success: true,
+    token,
+    user: { id: user.id, email: user.email, name: user.name ?? undefined },
+  };
 }
 
 // ─────────────────────────────────────────────
@@ -104,26 +131,53 @@ export async function googleLogin(accessToken: string): Promise<AuthResult> {
 
   const payload = await userInfoRes.json();
   const email: string = payload.email;
+  const name: string = payload.name;
 
   if (!email) {
     throw new Error('Google account does not have an email');
   }
 
-  let user = users.find((u) => u.email === email);
+  // Check if user already exists
+  const rows = await db.select().from(users).where(eq(users.email, email)).limit(1);
+  let user = rows[0];
+
   if (!user) {
-    user = {
-      id: Date.now().toString(),
-      email,
-      authProvider: 'google',
-    };
-    users.push(user);
+    // Create new Google user
+    console.log(`[AUTH] Google user not found — creating in Neon: email=${email}`);
+    const inserted = await db
+      .insert(users)
+      .values({
+        email,
+        name: name ?? null,
+        authProvider: 'google',
+        passwordHash: null,
+      })
+      .returning();
+    user = inserted[0];
+  } else {
+    // Optionally backfill name if missing
+    if (name && !user.name) {
+      await db
+        .update(users)
+        .set({ name })
+        .where(eq(users.id, user.id));
+      user = { ...user, name };
+    }
   }
 
-  const jwtToken = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, {
-    expiresIn: '24h',
-  });
+  console.log(`[AUTH] Google user found/created in Neon: email=${user.email}`);
 
-  return { success: true, token: jwtToken, user: { id: user.id, email: user.email } };
+  const jwtToken = jwt.sign(
+    { id: user.id, email: user.email, name: user.name ?? undefined },
+    JWT_SECRET,
+    { expiresIn: '24h' }
+  );
+
+  return {
+    success: true,
+    token: jwtToken,
+    user: { id: user.id, email: user.email, name: user.name ?? undefined },
+  };
 }
 
 // ─────────────────────────────────────────────

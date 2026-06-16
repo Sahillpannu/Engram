@@ -19,6 +19,8 @@ export interface IntegrationApp {
   popularity?: number;
   connectedAt?: Date;
   recommended?: boolean;
+  /** true when no Corsair plugin is available yet for this integration */
+  comingSoon?: boolean;
 }
 
 interface IntegrationCardProps {
@@ -59,6 +61,47 @@ export default function IntegrationCard({
   const isConnected = app.status === 'connected';
   const isConnecting = app.status === 'connecting';
   const isError = app.status === 'error';
+  const isComingSoon = app.comingSoon === true;
+
+  const colors = isDarkMode ? {
+    cardBg: '#202124',
+    cardBorder: '#2A2B2E',
+    cardBorderHover: '#6366F1',
+    logoBg: '#252629',
+    logoBorder: '#2A2B2E',
+    titleText: '#F9FAFB',
+    descriptionText: '#94A3B8',
+    footerText: '#64748B',
+    buttonBg: '#252629',
+    buttonBorder: '#2A2B2E',
+    buttonText: '#CBD5E1',
+    buttonHoverBg: '#2D2F34',
+    buttonHoverBorder: '#3E4045',
+    buttonHoverText: '#E2E8F0',
+    menuBg: '#1F2937',
+    menuBorder: '#2A2B2E',
+    menuText: '#D1D5DB',
+    menuHoverBg: '#374151',
+  } : {
+    cardBg: '#FFFFFF',
+    cardBorder: '#DFDAD0',
+    cardBorderHover: '#B5B0A5',
+    logoBg: '#F7F5F0',
+    logoBorder: '#DFDAD0',
+    titleText: '#2D2B26',
+    descriptionText: '#615E56',
+    footerText: '#8E8A80',
+    buttonBg: '#F7F5F0',
+    buttonBorder: '#DFDAD0',
+    buttonText: '#615E56',
+    buttonHoverBg: '#EFECE6',
+    buttonHoverBorder: '#B5B0A5',
+    buttonHoverText: '#2D2B26',
+    menuBg: '#FFFFFF',
+    menuBorder: '#DFDAD0',
+    menuText: '#2D2B26',
+    menuHoverBg: '#F7F5F0',
+  };
 
   return (
     <motion.div
@@ -69,8 +112,8 @@ export default function IntegrationCard({
         flexDirection: 'column',
         padding: '16px',
         borderRadius: '12px',
-        border: `1px solid ${isDarkMode ? '#1E2A38' : '#E8EAED'}`,
-        backgroundColor: isDarkMode ? '#111827' : '#FFFFFF',
+        border: `1px solid ${colors.cardBorder}`,
+        backgroundColor: colors.cardBg,
         cursor: 'pointer',
         minHeight: '148px',
         transition: 'box-shadow 0.18s ease, border-color 0.18s ease, transform 0.18s ease',
@@ -79,8 +122,8 @@ export default function IntegrationCard({
         y: -2,
         boxShadow: isDarkMode
           ? '0 8px 24px rgba(0,0,0,0.4)'
-          : '0 6px 20px rgba(0,0,0,0.08)',
-        borderColor: isDarkMode ? '#2D3F55' : '#D1D5DB',
+          : '0 6px 20px rgba(0,0,0,0.06)',
+        borderColor: colors.cardBorderHover,
       }}
     >
       {/* ── Top Row: Logo + Status Badge ── */}
@@ -91,8 +134,8 @@ export default function IntegrationCard({
             width: '38px',
             height: '38px',
             borderRadius: '9px',
-            border: `1px solid ${isDarkMode ? '#1E2A38' : '#E8EAED'}`,
-            backgroundColor: isDarkMode ? '#1A2332' : '#F8F9FA',
+            border: `1px solid ${colors.logoBorder}`,
+            backgroundColor: colors.logoBg,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -179,10 +222,10 @@ export default function IntegrationCard({
                   border: 'none',
                   backgroundColor: 'transparent',
                   cursor: 'pointer',
-                  color: isDarkMode ? '#6B7280' : '#9CA3AF',
+                  color: colors.footerText,
                   transition: 'background-color 0.15s',
                 }}
-                onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = isDarkMode ? '#1F2937' : '#F3F4F6'; }}
+                onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = colors.logoBg; }}
                 onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = 'transparent'; }}
               >
                 <MoreHorizontal size={14} />
@@ -205,8 +248,8 @@ export default function IntegrationCard({
                         right: 0,
                         top: '28px',
                         width: '140px',
-                        backgroundColor: isDarkMode ? '#1F2937' : '#FFFFFF',
-                        border: `1px solid ${isDarkMode ? '#374151' : '#E5E7EB'}`,
+                        backgroundColor: colors.menuBg,
+                        border: `1px solid ${colors.menuBorder}`,
                         borderRadius: '10px',
                         boxShadow: isDarkMode ? '0 8px 24px rgba(0,0,0,0.5)' : '0 6px 20px rgba(0,0,0,0.12)',
                         zIndex: 50,
@@ -224,7 +267,7 @@ export default function IntegrationCard({
                           padding: '7px 10px',
                           fontSize: '12px',
                           fontWeight: 500,
-                          color: isDarkMode ? '#D1D5DB' : '#374151',
+                          color: colors.menuText,
                           backgroundColor: 'transparent',
                           border: 'none',
                           borderRadius: '7px',
@@ -232,7 +275,7 @@ export default function IntegrationCard({
                           textAlign: 'left',
                           transition: 'background-color 0.12s',
                         }}
-                        onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = isDarkMode ? '#374151' : '#F3F4F6'; }}
+                        onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = colors.menuHoverBg; }}
                         onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = 'transparent'; }}
                       >
                         <RefreshCw size={12} />
@@ -278,7 +321,7 @@ export default function IntegrationCard({
           fontWeight: 600,
           letterSpacing: '-0.01em',
           lineHeight: 1.3,
-          color: isDarkMode ? '#F9FAFB' : '#111827',
+          color: colors.titleText,
           margin: 0,
           marginBottom: '4px',
         }}
@@ -292,7 +335,7 @@ export default function IntegrationCard({
           fontSize: '12px',
           fontWeight: 400,
           lineHeight: 1.5,
-          color: isDarkMode ? '#6B7280' : '#9CA3AF',
+          color: colors.descriptionText,
           margin: 0,
           display: '-webkit-box',
           WebkitLineClamp: 2,
@@ -306,19 +349,41 @@ export default function IntegrationCard({
 
       {/* ── Footer: Last synced + Connect button ── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '14px' }}>
-        {/* Sync time */}
+        {/* Sync time / label */}
         <span
           style={{
             fontSize: '10.5px',
             fontWeight: 400,
-            color: isDarkMode ? '#4B5563' : '#D1D5DB',
+            color: colors.footerText,
           }}
         >
           {isConnected ? `Synced ${formatLastSynced(app.lastSynced)}` : app.recommended ? '⭐ Recommended' : app.category}
         </span>
 
-        {/* Action button */}
-        {!isConnected && !isConnecting && (
+        {/* Coming soon badge — shown instead of Connect when plugin is unavailable */}
+        {isComingSoon && (
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+              padding: '4px 10px',
+              fontSize: '11px',
+              fontWeight: 500,
+              borderRadius: '8px',
+              color: colors.footerText,
+              backgroundColor: colors.logoBg,
+              border: `1px solid ${colors.logoBorder}`,
+              letterSpacing: '0.01em',
+              fontStyle: 'italic',
+            }}
+          >
+            Coming soon
+          </span>
+        )}
+
+        {/* Action button — only shown when plugin is available and not connecting */}
+        {!isComingSoon && !isConnected && !isConnecting && (
           <button
             onClick={(e) => { e.stopPropagation(); onConnect(app.id); }}
             style={{
@@ -330,23 +395,23 @@ export default function IntegrationCard({
               fontWeight: 600,
               borderRadius: '8px',
               cursor: 'pointer',
-              border: `1px solid ${isDarkMode ? '#2D3F55' : '#E5E7EB'}`,
-              backgroundColor: isDarkMode ? '#1A2332' : '#F9FAFB',
-              color: isError ? '#EF4444' : (isDarkMode ? '#94A3B8' : '#374151'),
+              border: `1px solid ${colors.buttonBorder}`,
+              backgroundColor: colors.buttonBg,
+              color: isError ? '#EF4444' : colors.buttonText,
               transition: 'all 0.15s',
               letterSpacing: '0.01em',
             }}
             onMouseEnter={(e) => {
               const btn = e.currentTarget as HTMLButtonElement;
-              btn.style.backgroundColor = isDarkMode ? '#1E2A38' : '#F3F4F6';
-              btn.style.borderColor = isDarkMode ? '#374151' : '#D1D5DB';
-              btn.style.color = isDarkMode ? '#E2E8F0' : '#111827';
+              btn.style.backgroundColor = colors.buttonHoverBg;
+              btn.style.borderColor = colors.buttonHoverBorder;
+              btn.style.color = isError ? '#EF4444' : colors.buttonHoverText;
             }}
             onMouseLeave={(e) => {
               const btn = e.currentTarget as HTMLButtonElement;
-              btn.style.backgroundColor = isDarkMode ? '#1A2332' : '#F9FAFB';
-              btn.style.borderColor = isDarkMode ? '#2D3F55' : '#E5E7EB';
-              btn.style.color = isError ? '#EF4444' : (isDarkMode ? '#94A3B8' : '#374151');
+              btn.style.backgroundColor = colors.buttonBg;
+              btn.style.borderColor = colors.buttonBorder;
+              btn.style.color = isError ? '#EF4444' : colors.buttonText;
             }}
           >
             {isError ? (
@@ -365,7 +430,7 @@ export default function IntegrationCard({
               gap: '5px',
               fontSize: '11px',
               fontWeight: 500,
-              color: isDarkMode ? '#6B7280' : '#9CA3AF',
+              color: colors.footerText,
             }}
           >
             <RefreshCw size={10} className="animate-spin" />

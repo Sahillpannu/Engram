@@ -15,6 +15,8 @@ interface IntegrationGridProps {
   searchQuery: string;
   setSearchQuery: (query: string) => void;
   selectedCategories: string[];
+  userName?: string;
+  userInitials?: string;
 }
 
 const getSidebarCategory = (category: string): string => {
@@ -47,6 +49,8 @@ export default function IntegrationGrid({
   searchQuery,
   setSearchQuery,
   selectedCategories,
+  userName = 'User',
+  userInitials = 'U',
 }: IntegrationGridProps) {
   const [displayCount, setDisplayCount] = useState(12);
   const [searchFocused, setSearchFocused] = useState(false);
@@ -95,6 +99,38 @@ export default function IntegrationGrid({
 
   const connectedCount = apps.filter(a => a.status === 'connected').length;
 
+  const colors = isDarkMode ? {
+    bg: '#141517',            // Darker grey background
+    headerBg: '#1A1B1E',      // Soft dark grey header
+    border: '#2A2B2E',
+    innerBorder: '#252629',
+    cardBg: '#202124',
+    text: '#E2E8F0',
+    titleText: '#F8FAFC',
+    subtitleText: '#94A3B8',
+    searchBg: '#202124',
+    searchBorder: '#2A2B2E',
+    searchFocusBorder: '#6366F1',
+    badgeBg: '#252629',
+    badgeText: '#60A5FA',
+    profileText: '#94A3B8',
+  } : {
+    bg: '#EFECE6',            // Warm light beige background
+    headerBg: '#F7F5F0',      // Soft beige header/nav panel background
+    border: '#DFDAD0',        // Warm border
+    innerBorder: '#EAE5DB',
+    cardBg: '#FFFFFF',
+    text: '#2D2B26',
+    titleText: '#2D2B26',
+    subtitleText: '#615E56',
+    searchBg: '#FFFFFF',
+    searchBorder: '#DFDAD0',
+    searchFocusBorder: '#635BFF',
+    badgeBg: '#EAE5DB',
+    badgeText: '#3B82F6',
+    profileText: '#6B7280',
+  };
+
   return (
     <div
       style={{
@@ -103,7 +139,7 @@ export default function IntegrationGrid({
         flexDirection: 'column',
         height: '100%',
         overflow: 'hidden',
-        backgroundColor: isDarkMode ? '#0B131A' : '#F7F8FA',
+        backgroundColor: colors.bg,
       }}
     >
       {/* ── Top Navigation Bar (Linear-style) ── */}
@@ -114,8 +150,8 @@ export default function IntegrationGrid({
           justifyContent: 'space-between',
           padding: '0 28px',
           height: '52px',
-          borderBottom: `1px solid ${isDarkMode ? '#1A2332' : '#EAECF0'}`,
-          backgroundColor: isDarkMode ? '#0F1923' : '#FFFFFF',
+          borderBottom: `1px solid ${colors.border}`,
+          backgroundColor: colors.headerBg,
           flexShrink: 0,
         }}
       >
@@ -124,7 +160,7 @@ export default function IntegrationGrid({
             style={{
               fontSize: '14px',
               fontWeight: 600,
-              color: isDarkMode ? '#F1F5F9' : '#111827',
+              color: colors.titleText,
               margin: 0,
               letterSpacing: '-0.01em',
             }}
@@ -138,8 +174,8 @@ export default function IntegrationGrid({
                 fontWeight: 600,
                 padding: '2px 7px',
                 borderRadius: '99px',
-                backgroundColor: isDarkMode ? '#1E2A38' : '#F0F4FF',
-                color: isDarkMode ? '#60A5FA' : '#3B82F6',
+                backgroundColor: colors.badgeBg,
+                color: colors.badgeText,
               }}
             >
               {connectedCount} connected
@@ -163,11 +199,11 @@ export default function IntegrationGrid({
               color: 'white',
             }}
           >
-            J
+            {userInitials.charAt(0)}
           </div>
           {!isMobile && (
-            <span style={{ fontSize: '12px', fontWeight: 500, color: isDarkMode ? '#94A3B8' : '#6B7280' }}>
-              John Ab.
+            <span style={{ fontSize: '12px', fontWeight: 500, color: colors.profileText }}>
+              {userName.split(' ')[0]}{userName.split(' ')[1] ? ' ' + userName.split(' ')[1].charAt(0) + '.' : ''}
             </span>
           )}
         </div>
@@ -189,7 +225,7 @@ export default function IntegrationGrid({
               fontSize: isMobile ? '20px' : '22px',
               fontWeight: 700,
               letterSpacing: '-0.03em',
-              color: isDarkMode ? '#F1F5F9' : '#111827',
+              color: colors.titleText,
               margin: 0,
               marginBottom: '6px',
             }}
@@ -199,7 +235,7 @@ export default function IntegrationGrid({
           <p
             style={{
               fontSize: '13px',
-              color: isDarkMode ? '#64748B' : '#9CA3AF',
+              color: colors.subtitleText,
               margin: 0,
               fontWeight: 400,
             }}
@@ -224,8 +260,8 @@ export default function IntegrationGrid({
               top: '50%',
               transform: 'translateY(-50%)',
               color: searchFocused
-                ? (isDarkMode ? '#60A5FA' : '#3B82F6')
-                : (isDarkMode ? '#4B5563' : '#9CA3AF'),
+                ? colors.searchFocusBorder
+                : colors.subtitleText,
               transition: 'color 0.15s',
               pointerEvents: 'none',
             }}
@@ -244,16 +280,14 @@ export default function IntegrationGrid({
               paddingRight: searchQuery ? '36px' : '14px',
               fontSize: '13px',
               fontWeight: 400,
-              color: isDarkMode ? '#E2E8F0' : '#111827',
-              backgroundColor: isDarkMode ? '#111827' : '#FFFFFF',
-              border: `1px solid ${searchFocused
-                ? (isDarkMode ? '#3B82F6' : '#93C5FD')
-                : (isDarkMode ? '#1E2A38' : '#E5E7EB')}`,
+              color: colors.text,
+              backgroundColor: colors.searchBg,
+              border: `1px solid ${searchFocused ? colors.searchFocusBorder : colors.searchBorder}`,
               borderRadius: '10px',
               outline: 'none',
               transition: 'border-color 0.15s, box-shadow 0.15s',
               boxShadow: searchFocused
-                ? (isDarkMode ? '0 0 0 3px rgba(59,130,246,0.15)' : '0 0 0 3px rgba(59,130,246,0.1)')
+                ? `0 0 0 3px ${isDarkMode ? 'rgba(99,102,241,0.15)' : 'rgba(99,91,255,0.1)'}`
                 : 'none',
               boxSizing: 'border-box',
             }}
@@ -272,10 +306,10 @@ export default function IntegrationGrid({
                 width: '18px',
                 height: '18px',
                 borderRadius: '4px',
-                backgroundColor: isDarkMode ? '#374151' : '#E5E7EB',
+                backgroundColor: colors.badgeBg,
                 border: 'none',
                 cursor: 'pointer',
-                color: isDarkMode ? '#9CA3AF' : '#6B7280',
+                color: colors.subtitleText,
               }}
             >
               <X size={10} />
@@ -295,8 +329,8 @@ export default function IntegrationGrid({
               gap: '12px',
             }}
           >
-            <Search size={32} style={{ color: isDarkMode ? '#374151' : '#D1D5DB' }} />
-            <p style={{ fontSize: '14px', fontWeight: 500, color: isDarkMode ? '#4B5563' : '#9CA3AF', margin: 0 }}>
+            <Search size={32} style={{ color: colors.border }} />
+            <p style={{ fontSize: '14px', fontWeight: 500, color: colors.subtitleText, margin: 0 }}>
               No integrations match your search
             </p>
             <button
@@ -304,7 +338,7 @@ export default function IntegrationGrid({
               style={{
                 fontSize: '12px',
                 fontWeight: 500,
-                color: isDarkMode ? '#60A5FA' : '#3B82F6',
+                color: colors.badgeText,
                 background: 'none',
                 border: 'none',
                 cursor: 'pointer',
@@ -351,22 +385,22 @@ export default function IntegrationGrid({
                     fontSize: '12.5px',
                     fontWeight: 600,
                     borderRadius: '99px',
-                    border: `1px solid ${isDarkMode ? '#1E2A38' : '#E5E7EB'}`,
-                    backgroundColor: isDarkMode ? '#111827' : '#FFFFFF',
-                    color: isDarkMode ? '#94A3B8' : '#6B7280',
+                    border: `1px solid ${colors.border}`,
+                    backgroundColor: colors.cardBg,
+                    color: colors.subtitleText,
                     cursor: 'pointer',
                     transition: 'all 0.15s',
                     letterSpacing: '0.01em',
                   }}
                   onMouseEnter={(e) => {
                     const btn = e.currentTarget as HTMLButtonElement;
-                    btn.style.backgroundColor = isDarkMode ? '#1A2332' : '#F9FAFB';
-                    btn.style.color = isDarkMode ? '#E2E8F0' : '#111827';
+                    btn.style.backgroundColor = colors.badgeBg;
+                    btn.style.color = colors.titleText;
                   }}
                   onMouseLeave={(e) => {
                     const btn = e.currentTarget as HTMLButtonElement;
-                    btn.style.backgroundColor = isDarkMode ? '#111827' : '#FFFFFF';
-                    btn.style.color = isDarkMode ? '#94A3B8' : '#6B7280';
+                    btn.style.backgroundColor = colors.cardBg;
+                    btn.style.color = colors.subtitleText;
                   }}
                 >
                   Show {Math.min(12, sortedApps.length - displayCount)} more

@@ -38,6 +38,8 @@ interface ChatWindowProps {
   isDarkMode: boolean;
   onToggleSidebar?: () => void;
   isMobile?: boolean;
+  userName?: string;
+  userInitials?: string;
 }
 
 export default function ChatWindow({
@@ -49,27 +51,63 @@ export default function ChatWindow({
   isDarkMode,
   onToggleSidebar,
   isMobile,
+  userName = 'Sarah Mitchell',
+  userInitials = 'SM',
 }: ChatWindowProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const colors = isDarkMode ? {
+    bg: '#141517',            // Darker grey background
+    headerBg: '#1A1B1E',      // Soft dark grey header
+    border: '#2A2B2E',
+    badgeBg: '#252629',
+    userBubbleBg: '#202124',
+    userBubbleBorder: '#2A2B2E',
+    aiBubbleBg: '#252629',
+    aiBubbleBorder: '#6366F1',
+    text: '#E2E8F0',
+    titleText: '#F8FAFC',
+    subtitleText: '#94A3B8',
+    templateBg: '#252629',
+    templateBorder: '#2A2B2E',
+    labelText: '#CBD5E1',
+    inactiveIcon: '#94A3B8',
+  } : {
+    bg: '#EFECE6',            // Warm light beige background
+    headerBg: '#F7F5F0',      // Soft beige header
+    border: '#DFDAD0',
+    badgeBg: '#EAE5DB',
+    userBubbleBg: '#FFFFFF',
+    userBubbleBorder: '#DDD9D0',
+    aiBubbleBg: '#ECE8E1',    // Soft warm beige
+    aiBubbleBorder: '#C7D2FE',
+    text: '#2D2B26',
+    titleText: '#2D2B26',
+    subtitleText: '#615E56',
+    templateBg: '#FFFFFF',
+    templateBorder: '#DDD9D0',
+    labelText: '#374151',
+    inactiveIcon: '#9CA3AF',
+  };
 
   const dynamicTemplates = [
     {
       title: 'Gmail context scan',
       text: 'What did the investor say about our pricing strategy?',
       color: '#3B82F6',
-      bg: isDarkMode ? '#1E293B' : '#FFFFFF',
+      bg: colors.templateBg,
     },
     {
       title: 'Zoom meeting transcripts',
       text: 'Extract action items from my last Zoom call',
       color: '#8B5CF6',
-      bg: isDarkMode ? '#1E293B' : '#FFFFFF',
+      bg: colors.templateBg,
     },
     {
       title: 'Notion workspace roadmaps',
       text: 'Summarize updates in Notion project roadmap',
       color: '#F97316',
-      bg: isDarkMode ? '#1E293B' : '#FFFFFF',
+      bg: colors.templateBg,
     },
   ];
 
@@ -99,8 +137,8 @@ export default function ChatWindow({
       );
     } else {
       return (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: isDarkMode ? '#475569' : '#9CA3AF', fontSize: '12px' }}>
-          <span style={{ width: '4px', height: '4px', borderRadius: '50%', backgroundColor: isDarkMode ? '#475569' : '#D1D5DB', marginLeft: '4px' }} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: colors.subtitleText, fontSize: '12px' }}>
+          <span style={{ width: '4px', height: '4px', borderRadius: '50%', backgroundColor: colors.border, marginLeft: '4px' }} />
           <span>{sourceName} standby</span>
         </div>
       );
@@ -114,7 +152,7 @@ export default function ChatWindow({
         display: 'flex',
         flexDirection: 'column',
         height: '100%',
-        backgroundColor: isDarkMode ? '#0B131A' : '#FFFFFF',
+        backgroundColor: colors.bg,
         position: 'relative',
         overflow: 'hidden',
       }}
@@ -123,14 +161,14 @@ export default function ChatWindow({
       <div
         style={{
           height: '64px',
-          borderBottom: isDarkMode ? '1px solid #1E293B' : '1px solid #E8EAED',
+          borderBottom: `1px solid ${colors.border}`,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           padding: '0 24px',
-          backgroundColor: isDarkMode ? '#0F172A' : '#FFFFFF',
+          backgroundColor: colors.headerBg,
           zIndex: 5,
-          boxShadow: isDarkMode ? 'none' : '0 1px 0 #E8EAED',
+          boxShadow: isDarkMode ? 'none' : `0 1px 0 ${colors.border}`,
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -141,7 +179,7 @@ export default function ChatWindow({
                 background: 'none',
                 border: 'none',
                 cursor: 'pointer',
-                color: isDarkMode ? '#F8FAFC' : '#111827',
+                color: colors.titleText,
                 padding: '4px',
                 display: 'flex',
                 alignItems: 'center',
@@ -169,14 +207,14 @@ export default function ChatWindow({
               boxShadow: '0 1px 3px rgba(0,0,0,0.15)',
             }}
           >
-            SM
+            {userInitials}
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '15px', fontWeight: 600, color: isDarkMode ? '#F8FAFC' : '#111827', letterSpacing: '-0.1px' }}>
-              Sarah Mitchell
+            <span style={{ fontSize: '15px', fontWeight: 600, color: colors.titleText, letterSpacing: '-0.1px' }}>
+              {userName}
             </span>
-            <span style={{ fontSize: '12px', color: isDarkMode ? '#475569' : '#9CA3AF', fontWeight: 500 }}>18m ago</span>
+            <span style={{ fontSize: '12px', color: colors.subtitleText, fontWeight: 500 }}>18m ago</span>
           </div>
         </div>
 
@@ -190,8 +228,8 @@ export default function ChatWindow({
               gap: '7px',
               padding: '6px 12px',
               borderRadius: '7px',
-              border: isDarkMode ? '1px solid #334155' : '1px solid #E8EAED',
-              backgroundColor: isDarkMode ? '#1E293B' : '#F8FAFC',
+              border: `1px solid ${colors.border}`,
+              backgroundColor: colors.badgeBg,
               cursor: 'pointer',
               transition: 'all 0.12s ease',
             }}
@@ -214,8 +252,8 @@ export default function ChatWindow({
             </span>
             {!isMobile && (
               <>
-                <span style={{ fontSize: '13px', fontWeight: 600, color: isDarkMode ? '#CBD5E1' : '#374151' }}>John Ab.</span>
-                <ChevronDown size={12} style={{ color: isDarkMode ? '#475569' : '#9CA3AF' }} />
+                <span style={{ fontSize: '13px', fontWeight: 600, color: colors.labelText }}>John Ab.</span>
+                <ChevronDown size={12} style={{ color: colors.inactiveIcon }} />
               </>
             )}
           </div>
@@ -244,15 +282,15 @@ export default function ChatWindow({
             onClick={onNewThought}
             style={{
               background: 'none',
-              border: isDarkMode ? '1px solid #334155' : '1px solid #E8EAED',
+              border: `1px solid ${colors.border}`,
               borderRadius: '7px',
               padding: '7px',
               cursor: 'pointer',
-              color: isDarkMode ? '#94A3B8' : '#9CA3AF',
+              color: colors.inactiveIcon,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: isDarkMode ? 'transparent' : '#F8FAFC',
+              backgroundColor: 'transparent',
               transition: 'all 0.12s ease',
             }}
             title="Start New Thread"
@@ -263,15 +301,15 @@ export default function ChatWindow({
           <button
             style={{
               background: 'none',
-              border: isDarkMode ? '1px solid #334155' : '1px solid #E8EAED',
+              border: `1px solid ${colors.border}`,
               borderRadius: '7px',
               padding: '7px',
               cursor: 'pointer',
-              color: isDarkMode ? '#94A3B8' : '#9CA3AF',
+              color: colors.inactiveIcon,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: isDarkMode ? 'transparent' : '#F8FAFC',
+              backgroundColor: 'transparent',
               transition: 'all 0.12s ease',
             }}
           >
@@ -290,7 +328,7 @@ export default function ChatWindow({
           display: 'flex',
           flexDirection: 'column',
           gap: '24px',
-          backgroundColor: isDarkMode ? '#0B131A' : '#FAFBFC',
+          backgroundColor: colors.bg,
         }}
         className="custom-scrollbar"
       >
@@ -315,9 +353,9 @@ export default function ChatWindow({
                 gap: '6px',
                 padding: '4px 12px',
                 borderRadius: '20px',
-                backgroundColor: isDarkMode ? '#1E293B' : '#EEF2FF',
+                backgroundColor: colors.badgeBg,
                 marginBottom: '24px',
-                border: isDarkMode ? '1px solid #334155' : '1px solid #C7D2FE',
+                border: `1px solid ${colors.border}`,
               }}
             >
               <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: '#4F46E5' }} />
@@ -330,7 +368,7 @@ export default function ChatWindow({
               style={{
                 fontSize: '34px',
                 fontWeight: 700,
-                color: isDarkMode ? '#F8FAFC' : '#0F172A',
+                color: colors.titleText,
                 letterSpacing: '-0.8px',
                 marginBottom: '10px',
                 lineHeight: '1.2',
@@ -341,7 +379,7 @@ export default function ChatWindow({
             <p
               style={{
                 fontSize: '16px',
-                color: isDarkMode ? '#94A3B8' : '#64748B',
+                color: colors.subtitleText,
                 marginBottom: '40px',
                 fontWeight: 400,
                 lineHeight: '1.6',
@@ -366,9 +404,9 @@ export default function ChatWindow({
                   style={{
                     padding: '22px 24px',
                     borderRadius: '14px',
-                    backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF',
-                    border: isDarkMode ? '1px solid #334155' : '1px solid #E8EAED',
-                    boxShadow: isDarkMode ? 'none' : '0 1px 4px rgba(0,0,0,0.05)',
+                    backgroundColor: colors.templateBg,
+                    border: `1px solid ${colors.templateBorder}`,
+                    boxShadow: 'none',
                     cursor: 'pointer',
                     transition: 'all 0.15s ease',
                     textAlign: 'left',
@@ -379,13 +417,11 @@ export default function ChatWindow({
                   }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.transform = 'translateY(-2px)';
-                    e.currentTarget.style.boxShadow = isDarkMode ? '0 4px 12px rgba(0,0,0,0.3)' : '0 6px 20px rgba(0,0,0,0.08)';
                     e.currentTarget.style.borderColor = tpl.color;
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.transform = 'none';
-                    e.currentTarget.style.boxShadow = isDarkMode ? 'none' : '0 1px 4px rgba(0,0,0,0.05)';
-                    e.currentTarget.style.borderColor = isDarkMode ? '#334155' : '#E8EAED';
+                    e.currentTarget.style.borderColor = colors.templateBorder;
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -403,14 +439,14 @@ export default function ChatWindow({
                     >
                       <MessageSquare size={15} style={{ color: tpl.color }} />
                     </div>
-                    <ArrowUpRight size={16} style={{ color: isDarkMode ? '#475569' : '#CBD5E1' }} />
+                    <ArrowUpRight size={16} style={{ color: colors.inactiveIcon }} />
                   </div>
 
                   <div>
                     <div style={{ fontSize: '11px', fontWeight: 700, color: tpl.color, textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: '6px' }}>
                       {tpl.title}
                     </div>
-                    <div style={{ fontSize: '13px', fontWeight: 500, color: isDarkMode ? '#CBD5E1' : '#374151', lineHeight: '1.55' }}>
+                    <div style={{ fontSize: '13px', fontWeight: 500, color: colors.labelText, lineHeight: '1.55' }}>
                       {tpl.text}
                     </div>
                   </div>
@@ -435,8 +471,8 @@ export default function ChatWindow({
               <span style={{
                 fontSize: '11px',
                 fontWeight: 600,
-                color: isDarkMode ? '#475569' : '#9CA3AF',
-                backgroundColor: isDarkMode ? '#1E293B' : '#F1F3F5',
+                color: colors.subtitleText,
+                backgroundColor: colors.badgeBg,
                 padding: '3px 12px',
                 borderRadius: '20px',
                 letterSpacing: '0.2px',
@@ -455,7 +491,7 @@ export default function ChatWindow({
                     alignItems: 'flex-start',
                     gap: '12px',
                     width: '100%',
-                    flexDirection: 'row',
+                    flexDirection: isUser ? 'row-reverse' : 'row',
                   }}
                 >
                   {/* Circular Avatar */}
@@ -466,7 +502,7 @@ export default function ChatWindow({
                       borderRadius: '50%',
                       background: isUser
                         ? (isDarkMode ? '#374151' : 'linear-gradient(135deg, #374151 0%, #1F2937 100%)')
-                        : (isDarkMode ? '#B45309' : 'linear-gradient(135deg, #D97706 0%, #B45309 100%)'),
+                        : 'linear-gradient(135deg, #8B5CF6 0%, #4F46E5 100%)',
                       border: isDarkMode ? '1px solid #334155' : '2px solid #FFFFFF',
                       boxShadow: '0 1px 4px rgba(0,0,0,0.12)',
                       display: 'flex',
@@ -476,24 +512,24 @@ export default function ChatWindow({
                     }}
                   >
                     <span style={{ fontSize: '12px', fontWeight: 700, color: '#FFFFFF' }}>
-                      {isUser ? 'SM' : 'J'}
+                      {isUser ? userInitials : 'E'}
                     </span>
                   </div>
 
                   {/* Name + time */}
-                  <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', flex: 1, alignItems: isUser ? 'flex-end' : 'flex-start' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexDirection: isUser ? 'row-reverse' : 'row' }}>
                       <span
                         style={{
                           fontSize: '13px',
                           fontWeight: 700,
-                          color: isDarkMode ? '#F8FAFC' : '#111827',
+                          color: colors.titleText,
                           letterSpacing: '-0.1px',
                         }}
                       >
-                        {isUser ? 'Sarah Mitchell' : 'John Ab.'}
+                        {isUser ? userName : 'ENGRAM'}
                       </span>
-                      <span style={{ fontSize: '11px', color: isDarkMode ? '#475569' : '#9CA3AF' }}>
+                      <span style={{ fontSize: '11px', color: colors.subtitleText }}>
                         {idx === 0 ? '22m ago' : 'Just now'}
                       </span>
                     </div>
@@ -504,15 +540,15 @@ export default function ChatWindow({
                         padding: '14px 18px',
                         borderRadius: '12px',
                         backgroundColor: isUser
-                          ? (isDarkMode ? '#1A2234' : '#FFFFFF')
-                          : (isDarkMode ? '#1E293B' : '#EEF2FF'),
-                        color: isDarkMode ? '#E2E8F0' : '#1E293B',
+                          ? colors.userBubbleBg
+                          : colors.aiBubbleBg,
+                        color: colors.text,
                         fontSize: '14px',
                         fontWeight: 400,
                         lineHeight: '1.65',
                         border: isUser
-                          ? (isDarkMode ? '1px solid #334155' : '1px solid #E8EAED')
-                          : (isDarkMode ? '1px solid #1D4ED8' : '1px solid #C7D2FE'),
+                          ? `1px solid ${colors.userBubbleBorder}`
+                          : `1px solid ${colors.aiBubbleBorder}`,
                         boxShadow: isDarkMode ? 'none' : '0 1px 3px rgba(0,0,0,0.04)',
                         whiteSpace: 'pre-wrap',
                         width: 'fit-content',
@@ -540,9 +576,9 @@ export default function ChatWindow({
                           </div>
                           {msg.connections.map((conn, idx_conn) => (
                             <div key={idx_conn} style={{ display: 'flex', alignItems: 'center', gap: '4px', margin: '2px 0' }}>
-                              <strong style={{ color: isDarkMode ? '#F8FAFC' : '#1F2937' }}>&quot;{conn.from}&quot;</strong>
+                              <strong style={{ color: colors.titleText }}>&quot;{conn.from}&quot;</strong>
                               <ArrowUpDown size={10} style={{ color: '#D97706' }} />
-                              <strong style={{ color: isDarkMode ? '#F8FAFC' : '#1F2937' }}>&quot;{conn.to}&quot;</strong>
+                              <strong style={{ color: colors.titleText }}>&quot;{conn.to}&quot;</strong>
                             </div>
                           ))}
                         </div>
@@ -568,7 +604,7 @@ export default function ChatWindow({
                     width: '32px',
                     height: '32px',
                     borderRadius: '50%',
-                    backgroundColor: '#D97706',
+                    background: 'linear-gradient(135deg, #8B5CF6 0%, #4F46E5 100%)',
                     border: isDarkMode ? '1px solid #334155' : '1px solid #E5E7EB',
                     display: 'flex',
                     alignItems: 'center',
@@ -576,13 +612,13 @@ export default function ChatWindow({
                     flexShrink: 0,
                   }}
                 >
-                  <span style={{ fontSize: '12px', fontWeight: 600, color: '#FFFFFF' }}>J</span>
+                  <span style={{ fontSize: '12px', fontWeight: 600, color: '#FFFFFF' }}>E</span>
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                    <span style={{ fontSize: '12px', fontWeight: 700, color: isDarkMode ? '#F8FAFC' : '#111827' }}>
-                      John Ab.
+                    <span style={{ fontSize: '12px', fontWeight: 700, color: colors.titleText }}>
+                      ENGRAM
                     </span>
                     <span style={{ fontSize: '10px', color: '#9CA3AF' }}>Thinking...</span>
                   </div>
@@ -642,7 +678,7 @@ export default function ChatWindow({
                         }}
                       >
                         <div style={{ color: '#9CA3AF', fontSize: '9px', textTransform: 'uppercase', fontWeight: 600 }}>Connecting context:</div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: isDarkMode ? '#F8FAFC' : '#111827', fontWeight: 500 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: colors.titleText, fontWeight: 500 }}>
                           <span>&quot;{thinkingState.query}&quot;</span>
                           <ArrowUpDown size={10} style={{ color: '#D97706' }} />
                           <span>&quot;Gmail Inbox (Latest)&quot;</span>

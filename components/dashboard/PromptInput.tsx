@@ -41,8 +41,8 @@ export default function PromptInput({ onSend, disabled, isDarkMode, isMobile = f
       style={{
         width: '100%',
         padding: isMobile ? '12px 16px 16px' : '14px 20px 20px',
-        backgroundColor: isDarkMode ? '#0B131A' : '#FFFFFF',
-        borderTop: isDarkMode ? '1px solid #1E293B' : '1px solid #E8EAED',
+        backgroundColor: isDarkMode ? '#141517' : '#EFECE6',
+        borderTop: isDarkMode ? '1px solid #2A2B2E' : '1px solid #DFDAD0',
       }}
     >
       <input 
@@ -58,10 +58,10 @@ export default function PromptInput({ onSend, disabled, isDarkMode, isMobile = f
           alignItems: 'center',
           gap: '10px',
           borderRadius: '999px',
-          backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF',
+          backgroundColor: isDarkMode ? '#202124' : '#FFFFFF',
           border: isFocused
             ? (isDarkMode ? '1.5px solid #6366F1' : '1.5px solid #4F46E5')
-            : (isDarkMode ? '1px solid #334155' : '1px solid #D1D5DB'),
+            : (isDarkMode ? '1px solid #2A2B2E' : '1px solid #DDD9D0'),
           boxShadow: isFocused
             ? (isDarkMode ? '0 0 0 3px rgba(99,102,241,0.15)' : '0 0 0 3px rgba(79,70,229,0.08)')
             : (isDarkMode ? 'none' : '0 1px 4px rgba(0,0,0,0.06)'),

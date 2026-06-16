@@ -6,6 +6,7 @@ import Link from 'next/link';
 
 export default function SignupPage() {
   const router = useRouter();
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -20,7 +21,7 @@ export default function SignupPage() {
       const res = await fetch('/api/auth/signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, name }),
       });
 
       const data = await res.json();
@@ -102,6 +103,28 @@ export default function SignupPage() {
         )}
 
         <form onSubmit={handleSignup} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div>
+            <label style={{ display: 'block', color: 'rgba(255, 255, 255, 0.8)', fontSize: '13px', marginBottom: '8px' }}>Name</label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              style={{
+                width: '100%',
+                background: 'rgba(0, 0, 0, 0.2)',
+                border: '1px solid rgba(255, 255, 255, 0.1)',
+                padding: '12px 16px',
+                borderRadius: '8px',
+                color: 'white',
+                outline: 'none',
+                transition: 'border-color 0.2s',
+              }}
+              onFocus={(e) => (e.target.style.borderColor = '#c9a84c')}
+              onBlur={(e) => (e.target.style.borderColor = 'rgba(255, 255, 255, 0.1)')}
+            />
+          </div>
+
           <div>
             <label style={{ display: 'block', color: 'rgba(255, 255, 255, 0.8)', fontSize: '13px', marginBottom: '8px' }}>Email</label>
             <input

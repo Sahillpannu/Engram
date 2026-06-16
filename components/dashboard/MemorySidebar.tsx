@@ -96,30 +96,54 @@ export default function MemorySidebar({
     }
   };
 
-  // Light mode palette
-  const lm = {
-    col1Bg: '#FFFFFF',
-    col2Bg: '#F8FAFC',
-    border: '#E8EAED',
-    innerBorder: '#E8EAED',
-    switcherBg: '#F1F3F5',
-    switcherBorder: '#E8EAED',
-    activeBg: '#EEF2FF',
+  // Dynamic theme palette (Greyish dark mode and warm beige light mode)
+  const colors = isDarkMode ? {
+    col1Bg: '#1A1B1E',        // Soft dark grey
+    col2Bg: '#141517',        // Darker grey for subpanel
+    border: '#2A2B2E',
+    innerBorder: '#252629',
+    switcherBg: '#252629',
+    switcherBorder: '#2A2B2E',
+    activeBg: 'rgba(99, 102, 241, 0.15)',
+    activeIcon: '#818CF8',
+    activeText: '#C7D2FE',
+    inactiveIcon: '#64748B',
+    inactiveText: '#94A3B8',
+    headingText: '#F1F5F9',
+    labelText: '#CBD5E1',
+    sectionLabel: '#475569',
+    searchBg: '#202124',
+    searchBorder: '#2A2B2E',
+    dmBg: '#202124',
+    dmBorder: '#2A2B2E',
+    dmHoverBg: '#2B2D31',
+    countBg: '#252629',
+    countText: '#94A3B8',
+    upgradeBg: 'linear-gradient(135deg, #252629 0%, #1A1B1E 100%)',
+    upgradeBtn: '#6366F1',
+  } : {
+    col1Bg: '#F7F5F0',        // Soft eye-friendly beige
+    col2Bg: '#EFECE6',        // Darker beige for subpanel
+    border: '#DDD9D0',
+    innerBorder: '#E5E1D8',
+    switcherBg: '#EAE5DB',
+    switcherBorder: '#DFDAD0',
+    activeBg: '#E6E1D6',
     activeIcon: '#4F46E5',
     activeText: '#3730A3',
-    inactiveIcon: '#9CA3AF',
-    inactiveText: '#6B7280',
-    headingText: '#111827',
-    labelText: '#374151',
-    sectionLabel: '#9CA3AF',
-    searchBg: '#F1F3F5',
-    searchBorder: '#E8EAED',
-    dmBg: '#FFFFFF',
-    dmBorder: '#E8EAED',
-    dmHoverBg: '#F8FAFC',
-    countBg: '#F1F3F5',
-    countText: '#6B7280',
-    upgradeBg: 'linear-gradient(135deg, #312E81 0%, #4338CA 100%)',
+    inactiveIcon: '#928E85',
+    inactiveText: '#615E56',
+    headingText: '#2D2B26',
+    labelText: '#43403A',
+    sectionLabel: '#9A958C',
+    searchBg: '#EAE5DB',
+    searchBorder: '#DDD9D0',
+    dmBg: '#F7F5F0',
+    dmBorder: '#DFDAD0',
+    dmHoverBg: '#EFECE6',
+    countBg: '#EAE5DB',
+    countText: '#615E56',
+    upgradeBg: 'linear-gradient(135deg, #EAE5DB 0%, #DFDAD0 100%)',
     upgradeBtn: '#4F46E5',
   };
 
@@ -165,8 +189,8 @@ export default function MemorySidebar({
         display: 'flex',
         height: '100%',
         width: '100%',
-        backgroundColor: isDarkMode ? '#0F172A' : lm.col1Bg,
-        borderRight: isDarkMode ? '1px solid #1E293B' : `1px solid ${lm.border}`,
+        backgroundColor: colors.col1Bg,
+        borderRight: `1px solid ${colors.border}`,
         fontFamily: 'Inter, sans-serif',
       }}
     >
@@ -174,12 +198,12 @@ export default function MemorySidebar({
       <div
         style={{
           width: isMobile ? '60px' : '200px',
-          borderRight: (activeNav === 'inbox' || activeNav === 'integrations') ? (isDarkMode ? '1px solid #1E293B' : `1px solid ${lm.innerBorder}`) : 'none',
+          borderRight: (activeNav === 'inbox' || activeNav === 'integrations') ? `1px solid ${colors.innerBorder}` : 'none',
           display: 'flex',
           flexDirection: 'column',
           padding: isMobile ? '16px 6px 20px' : '20px 12px 20px',
-          justifyContent: 'flex-start',
-          backgroundColor: isDarkMode ? '#0F172A' : lm.col1Bg,
+          justifyContent: 'space-between',
+          backgroundColor: colors.col1Bg,
           transition: 'width 0.2s ease, padding 0.2s ease',
         }}
       >
@@ -189,8 +213,8 @@ export default function MemorySidebar({
             style={{
               padding: isMobile ? '8px 0' : '7px 10px',
               borderRadius: '8px',
-              backgroundColor: isDarkMode ? '#1E293B' : lm.switcherBg,
-              border: isDarkMode ? '1px solid #334155' : `1px solid ${lm.switcherBorder}`,
+              backgroundColor: colors.switcherBg,
+              border: `1px solid ${colors.switcherBorder}`,
               display: 'flex',
               alignItems: 'center',
               justifyContent: isMobile ? 'center' : 'space-between',
@@ -213,12 +237,12 @@ export default function MemorySidebar({
                 flexShrink: 0,
               }}>A</div>
               {!isMobile && (
-                <span style={{ fontSize: '12px', fontWeight: 600, color: isDarkMode ? '#F8FAFC' : '#111827', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '90px' }}>
+                <span style={{ fontSize: '12px', fontWeight: 600, color: colors.headingText, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '90px' }}>
                   Agento Works...
                 </span>
               )}
             </div>
-            {!isMobile && <ChevronDown size={11} style={{ color: isDarkMode ? '#64748B' : '#9CA3AF', flexShrink: 0 }} />}
+            {!isMobile && <ChevronDown size={11} style={{ color: colors.inactiveIcon, flexShrink: 0 }} />}
           </div>
 
           {/* Navigation Group */}
@@ -234,12 +258,8 @@ export default function MemorySidebar({
                     height: '46px',
                     padding: isMobile ? '0' : '0 16px',
                     borderRadius: '10px',
-                    backgroundColor: isActive
-                      ? (isDarkMode ? 'rgba(99, 102, 241, 0.15)' : '#EEF2FF')
-                      : (isDarkMode ? 'rgba(99, 102, 241, 0.05)' : '#F5F7FF'),
-                    border: isActive
-                      ? (isDarkMode ? '1px solid #818CF8' : '1px solid #C7D2FE')
-                      : (isDarkMode ? '1px solid rgba(129, 140, 248, 0.2)' : '1px solid #E0E7FF'),
+                    backgroundColor: isActive ? colors.activeBg : 'transparent',
+                    border: isActive ? `1px solid ${colors.border}` : 'none',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: isMobile ? 'center' : 'flex-start',
@@ -248,27 +268,12 @@ export default function MemorySidebar({
                     width: '100%',
                     textAlign: 'left',
                     transition: 'all 0.15s ease',
-                    boxShadow: isActive ? (isDarkMode ? 'none' : '0 2px 4px rgba(79, 70, 229, 0.05)') : 'none',
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!isActive) {
-                      e.currentTarget.style.backgroundColor = isDarkMode ? 'rgba(99, 102, 241, 0.12)' : '#EBF0FF';
-                      e.currentTarget.style.borderColor = isDarkMode ? '#818CF8' : '#C7D2FE';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!isActive) {
-                      e.currentTarget.style.backgroundColor = isDarkMode ? 'rgba(99, 102, 241, 0.05)' : '#F5F7FF';
-                      e.currentTarget.style.borderColor = isDarkMode ? 'rgba(129, 140, 248, 0.2)' : '#E0E7FF';
-                    }
                   }}
                 >
                   <IconComp
                     size={20}
                     style={{
-                      color: isActive
-                        ? (isDarkMode ? '#818CF8' : '#4F46E5')
-                        : (isDarkMode ? '#A5B4FC' : '#6366F1'),
+                      color: isActive ? colors.activeIcon : colors.inactiveIcon,
                       transition: 'color 0.15s ease',
                     }}
                   />
@@ -276,9 +281,7 @@ export default function MemorySidebar({
                     <span style={{
                       fontSize: '16px',
                       fontWeight: 600,
-                      color: isActive
-                        ? (isDarkMode ? '#E2E8F0' : '#3730A3')
-                        : (isDarkMode ? '#A5B4FC' : '#4F46E5'),
+                      color: isActive ? colors.activeText : colors.inactiveText,
                       transition: 'color 0.15s ease',
                     }}>
                       {item.label}
@@ -293,7 +296,7 @@ export default function MemorySidebar({
               <div style={{
                 fontSize: '11px',
                 fontWeight: 700,
-                color: isDarkMode ? '#475569' : lm.sectionLabel,
+                color: colors.sectionLabel,
                 textTransform: 'uppercase',
                 letterSpacing: '0.7px',
                 margin: '16px 0 6px 12px',
@@ -313,9 +316,7 @@ export default function MemorySidebar({
                     height: '38px',
                     padding: isMobile ? '0' : '0 12px',
                     borderRadius: '8px',
-                    backgroundColor: isActive
-                      ? (isDarkMode ? '#1E293B' : lm.activeBg)
-                      : 'transparent',
+                    backgroundColor: isActive ? colors.activeBg : 'transparent',
                     border: 'none',
                     display: 'flex',
                     alignItems: 'center',
@@ -329,13 +330,13 @@ export default function MemorySidebar({
                 >
                   <IconComp
                     size={16}
-                    style={{ color: isActive ? (isDarkMode ? '#818CF8' : lm.activeIcon) : (isDarkMode ? '#64748B' : lm.inactiveIcon) }}
+                    style={{ color: isActive ? colors.activeIcon : colors.inactiveIcon }}
                   />
                   {!isMobile && (
                     <span style={{
                       fontSize: '14px',
                       fontWeight: isActive ? 600 : 500,
-                      color: isActive ? (isDarkMode ? '#E2E8F0' : lm.activeText) : (isDarkMode ? '#94A3B8' : lm.inactiveText),
+                      color: isActive ? colors.activeText : colors.inactiveText,
                     }}>
                       {item.label}
                     </span>
@@ -345,6 +346,48 @@ export default function MemorySidebar({
             })}
           </div>
         </div>
+
+        {/* Bottom items (Theme toggle) */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <button
+            onClick={onToggleTheme}
+            style={{
+              height: '38px',
+              padding: isMobile ? '0' : '0 12px',
+              borderRadius: '8px',
+              backgroundColor: 'transparent',
+              border: 'none',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: isMobile ? 'center' : 'flex-start',
+              gap: isMobile ? '0' : '9px',
+              cursor: 'pointer',
+              width: '100%',
+              textAlign: 'left',
+              transition: 'background 0.12s ease',
+            }}
+            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = colors.switcherBg; }}
+            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
+            title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          >
+            {isDarkMode ? (
+              <>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: '#F59E0B' }}>
+                  <circle cx="12" cy="12" r="4"/>
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+                </svg>
+                {!isMobile && <span style={{ fontSize: '14px', fontWeight: 500, color: colors.labelText }}>Light Mode</span>}
+              </>
+            ) : (
+              <>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: '#4F46E5' }}>
+                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                </svg>
+                {!isMobile && <span style={{ fontSize: '14px', fontWeight: 500, color: colors.labelText }}>Dark Mode</span>}
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* COLUMN 2: SUB-LIST PANEL */}
@@ -352,213 +395,7 @@ export default function MemorySidebar({
         <div
           style={{
             width: isMobile ? '220px' : '240px',
-            backgroundColor: isDarkMode ? '#0D1526' : lm.col2Bg,
-            display: 'flex',
-            flexDirection: 'column',
-          overflowY: 'auto',
-          padding: '16px 12px',
-          transition: 'width 0.2s ease',
-        }}
-        className="custom-scrollbar"
-      >
-        {/* Search box */}
-        <div style={{ position: 'relative', marginBottom: '18px' }}>
-          <Search size={14} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: isDarkMode ? '#475569' : '#9CA3AF' }} />
-          <input
-            type="text"
-            placeholder="Search here"
-            style={{
-              width: '100%',
-              height: '38px',
-              borderRadius: '8px',
-              border: isDarkMode ? '1px solid #1E293B' : `1px solid ${lm.searchBorder}`,
-              backgroundColor: isDarkMode ? '#1A2234' : lm.searchBg,
-              paddingLeft: '32px',
-              fontSize: '13px',
-              outline: 'none',
-              color: isDarkMode ? '#CBD5E1' : '#374151',
-              boxSizing: 'border-box',
-            }}
-          />
-        </div>
-
-        {/* Inbox Heading with plus */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', padding: '0 4px' }}>
-          <span style={{ fontSize: '14px', fontWeight: 700, color: isDarkMode ? '#F1F5F9' : lm.headingText }}>Inbox</span>
-          <Plus size={16} style={{ color: isDarkMode ? '#475569' : '#9CA3AF', cursor: 'pointer' }} />
-        </div>
-
-        {/* Categories List */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', marginBottom: '18px' }}>
-          {inboxCategories.map(cat => {
-            const IconComp = cat.icon;
-            const isActive = activeCategory === cat.id;
-            return (
-              <div
-                key={cat.id}
-                onClick={() => setActiveCategory(cat.id)}
-                style={{
-                  height: '32px',
-                  padding: '0 8px',
-                  borderRadius: '6px',
-                  backgroundColor: isActive ? (isDarkMode ? '#1E293B' : '#EEF2FF') : 'transparent',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  cursor: 'pointer',
-                  transition: 'background 0.1s ease',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
-                  <IconComp size={14} style={{ color: isActive ? (isDarkMode ? '#818CF8' : '#4F46E5') : (isDarkMode ? '#475569' : '#9CA3AF') }} />
-                  <span style={{
-                    fontSize: '13px',
-                    fontWeight: isActive ? 600 : 500,
-                    color: isActive ? (isDarkMode ? '#E2E8F0' : '#3730A3') : (isDarkMode ? '#94A3B8' : lm.labelText),
-                  }}>{cat.label}</span>
-                </div>
-                {cat.count !== null && (
-                  <span style={{
-                    fontSize: '10px',
-                    color: isDarkMode ? '#475569' : '#9CA3AF',
-                    fontWeight: 600,
-                    backgroundColor: isDarkMode ? '#0F172A' : lm.countBg,
-                    padding: '1px 6px',
-                    borderRadius: '99px',
-                  }}>{cat.count}</span>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Section title: Channels */}
-        <div style={{
-          fontSize: '11px',
-          fontWeight: 700,
-          color: isDarkMode ? '#334155' : lm.sectionLabel,
-          textTransform: 'uppercase',
-          letterSpacing: '0.7px',
-          paddingLeft: '4px',
-          marginBottom: '8px',
-        }}>
-          Channels
-        </div>
-
-        {/* Channels List */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', marginBottom: '18px' }}>
-          {channels.map((chan, idx) => {
-            const IconComp = chan.icon;
-            return (
-              <div
-                key={idx}
-                style={{
-                  height: '36px',
-                  padding: '0 10px',
-                  borderRadius: '6px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  cursor: 'pointer',
-                  transition: 'background 0.1s ease',
-                }}
-                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = isDarkMode ? '#1E293B' : '#F1F5F9'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
-                  <IconComp size={14} style={{ color: chan.color }} />
-                  <span style={{ fontSize: '13px', fontWeight: 500, color: isDarkMode ? '#94A3B8' : lm.labelText }}>{chan.label}</span>
-                </div>
-                {chan.count && (
-                  <span style={{
-                    fontSize: '10px',
-                    color: isDarkMode ? '#475569' : '#9CA3AF',
-                    fontWeight: 600,
-                    backgroundColor: isDarkMode ? '#1E293B' : lm.countBg,
-                    padding: '1px 6px',
-                    borderRadius: '99px',
-                  }}>{chan.count}</span>
-                )}
-                {chan.isDot && (
-                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#10B981', flexShrink: 0 }} />
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Section title: Direct Messages */}
-        <div style={{
-          fontSize: '11px',
-          fontWeight: 700,
-          color: isDarkMode ? '#334155' : lm.sectionLabel,
-          textTransform: 'uppercase',
-          letterSpacing: '0.7px',
-          paddingLeft: '4px',
-          marginBottom: '12px',
-        }}>
-          Direct Messages
-        </div>
-
-        {/* Direct Messages List */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          {directMessages.map((dm, idx) => (
-            <div
-              key={idx}
-              style={{
-                padding: '12px 14px',
-                borderRadius: '10px',
-                backgroundColor: isDarkMode ? '#111827' : lm.dmBg,
-                border: isDarkMode ? '1px solid #1E293B' : `1px solid ${lm.dmBorder}`,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '4px',
-                cursor: 'pointer',
-                transition: 'all 0.12s ease',
-                boxShadow: isDarkMode ? 'none' : '0 1px 3px rgba(0,0,0,0.04)',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = isDarkMode ? '#1E293B' : lm.dmHoverBg;
-                e.currentTarget.style.boxShadow = isDarkMode ? 'none' : '0 2px 8px rgba(0,0,0,0.06)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = isDarkMode ? '#111827' : lm.dmBg;
-                e.currentTarget.style.boxShadow = isDarkMode ? 'none' : '0 1px 3px rgba(0,0,0,0.04)';
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '13px', fontWeight: 600, color: isDarkMode ? '#F1F5F9' : lm.headingText }}>{dm.name}</span>
-                <span style={{ fontSize: '10px', color: isDarkMode ? '#475569' : '#9CA3AF' }}>{dm.time}</span>
-              </div>
-              <p style={{ fontSize: '12px', color: isDarkMode ? '#64748B' : '#6B7280', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: '1.5' }}>
-                {dm.text}
-              </p>
-              <div style={{ display: 'flex', gap: '4px', marginTop: '3px' }}>
-                <span
-                  style={{
-                    fontSize: '10px',
-                    fontWeight: 600,
-                    padding: '2px 7px',
-                    borderRadius: '4px',
-                    backgroundColor: dm.tagColor,
-                    color: dm.tagTextColor,
-                    letterSpacing: '0.1px',
-                  }}
-                >
-                  {dm.tag}
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-      )}
-
-      {activeNav === 'integrations' && (
-        <div
-          style={{
-            width: isMobile ? '220px' : '240px',
-            backgroundColor: isDarkMode ? '#0D1526' : lm.col2Bg,
+            backgroundColor: colors.col2Bg,
             display: 'flex',
             flexDirection: 'column',
             overflowY: 'auto',
@@ -569,7 +406,213 @@ export default function MemorySidebar({
         >
           {/* Search box */}
           <div style={{ position: 'relative', marginBottom: '18px' }}>
-            <Search size={14} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: isDarkMode ? '#475569' : '#9CA3AF' }} />
+            <Search size={14} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: colors.inactiveIcon }} />
+            <input
+              type="text"
+              placeholder="Search here"
+              style={{
+                width: '100%',
+                height: '38px',
+                borderRadius: '8px',
+                border: `1px solid ${colors.searchBorder}`,
+                backgroundColor: colors.searchBg,
+                paddingLeft: '32px',
+                fontSize: '13px',
+                outline: 'none',
+                color: colors.labelText,
+                boxSizing: 'border-box',
+              }}
+            />
+          </div>
+
+          {/* Inbox Heading with plus */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', padding: '0 4px' }}>
+            <span style={{ fontSize: '14px', fontWeight: 700, color: colors.headingText }}>Inbox</span>
+            <Plus size={16} style={{ color: colors.inactiveIcon, cursor: 'pointer' }} />
+          </div>
+
+          {/* Categories List */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', marginBottom: '18px' }}>
+            {inboxCategories.map(cat => {
+              const IconComp = cat.icon;
+              const isActive = activeCategory === cat.id;
+              return (
+                <div
+                  key={cat.id}
+                  onClick={() => setActiveCategory(cat.id)}
+                  style={{
+                    height: '32px',
+                    padding: '0 8px',
+                    borderRadius: '6px',
+                    backgroundColor: isActive ? colors.activeBg : 'transparent',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    cursor: 'pointer',
+                    transition: 'background 0.1s ease',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
+                    <IconComp size={14} style={{ color: isActive ? colors.activeIcon : colors.inactiveIcon }} />
+                    <span style={{
+                      fontSize: '13px',
+                      fontWeight: isActive ? 600 : 500,
+                      color: isActive ? colors.activeText : colors.labelText,
+                    }}>{cat.label}</span>
+                  </div>
+                  {cat.count !== null && (
+                    <span style={{
+                      fontSize: '10px',
+                      color: colors.countText,
+                      fontWeight: 600,
+                      backgroundColor: colors.countBg,
+                      padding: '1px 6px',
+                      borderRadius: '99px',
+                    }}>{cat.count}</span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Section title: Channels */}
+          <div style={{
+            fontSize: '11px',
+            fontWeight: 700,
+            color: colors.sectionLabel,
+            textTransform: 'uppercase',
+            letterSpacing: '0.7px',
+            paddingLeft: '4px',
+            marginBottom: '8px',
+          }}>
+            Channels
+          </div>
+
+          {/* Channels List */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', marginBottom: '18px' }}>
+            {channels.map((chan, idx) => {
+              const IconComp = chan.icon;
+              return (
+                <div
+                  key={idx}
+                  style={{
+                    height: '36px',
+                    padding: '0 10px',
+                    borderRadius: '6px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    cursor: 'pointer',
+                    transition: 'background 0.1s ease',
+                  }}
+                  onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = colors.switcherBg; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
+                    <IconComp size={14} style={{ color: chan.color }} />
+                    <span style={{ fontSize: '13px', fontWeight: 500, color: colors.labelText }}>{chan.label}</span>
+                  </div>
+                  {chan.count && (
+                    <span style={{
+                      fontSize: '10px',
+                      color: colors.countText,
+                      fontWeight: 600,
+                      backgroundColor: colors.countBg,
+                      padding: '1px 6px',
+                      borderRadius: '99px',
+                    }}>{chan.count}</span>
+                  )}
+                  {chan.isDot && (
+                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#10B981', flexShrink: 0 }} />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Section title: Direct Messages */}
+          <div style={{
+            fontSize: '11px',
+            fontWeight: 700,
+            color: colors.sectionLabel,
+            textTransform: 'uppercase',
+            letterSpacing: '0.7px',
+            paddingLeft: '4px',
+            marginBottom: '12px',
+          }}>
+            Direct Messages
+          </div>
+
+          {/* Direct Messages List */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {directMessages.map((dm, idx) => (
+              <div
+                key={idx}
+                style={{
+                  padding: '12px 14px',
+                  borderRadius: '10px',
+                  backgroundColor: colors.dmBg,
+                  border: `1px solid ${colors.dmBorder}`,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '4px',
+                  cursor: 'pointer',
+                  transition: 'all 0.12s ease',
+                  boxShadow: isDarkMode ? 'none' : '0 1px 3px rgba(0,0,0,0.04)',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = colors.dmHoverBg;
+                  e.currentTarget.style.boxShadow = isDarkMode ? 'none' : '0 2px 8px rgba(0,0,0,0.06)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = colors.dmBg;
+                  e.currentTarget.style.boxShadow = isDarkMode ? 'none' : '0 1px 3px rgba(0,0,0,0.04)';
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '13px', fontWeight: 600, color: colors.headingText }}>{dm.name}</span>
+                  <span style={{ fontSize: '10px', color: colors.inactiveIcon }}>{dm.time}</span>
+                </div>
+                <p style={{ fontSize: '12px', color: colors.inactiveText, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: '1.5' }}>
+                  {dm.text}
+                </p>
+                <div style={{ display: 'flex', gap: '4px', marginTop: '3px' }}>
+                  <span
+                    style={{
+                      fontSize: '10px',
+                      fontWeight: 600,
+                      padding: '2px 7px',
+                      borderRadius: '4px',
+                      backgroundColor: dm.tagColor,
+                      color: dm.tagTextColor,
+                      letterSpacing: '0.1px',
+                    }}
+                  >
+                    {dm.tag}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {activeNav === 'integrations' && (
+        <div
+          style={{
+            width: isMobile ? '220px' : '240px',
+            backgroundColor: colors.col2Bg,
+            display: 'flex',
+            flexDirection: 'column',
+            overflowY: 'auto',
+            padding: '16px 12px',
+            transition: 'width 0.2s ease',
+          }}
+          className="custom-scrollbar"
+        >
+          {/* Search box */}
+          <div style={{ position: 'relative', marginBottom: '18px' }}>
+            <Search size={14} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: colors.inactiveIcon }} />
             <input
               type="text"
               placeholder="Search here"
@@ -579,12 +622,12 @@ export default function MemorySidebar({
                 width: '100%',
                 height: '38px',
                 borderRadius: '8px',
-                border: isDarkMode ? '1px solid #1E293B' : `1px solid ${lm.searchBorder}`,
-                backgroundColor: isDarkMode ? '#1A2234' : lm.searchBg,
+                border: `1px solid ${colors.searchBorder}`,
+                backgroundColor: colors.searchBg,
                 paddingLeft: '32px',
                 fontSize: '13px',
                 outline: 'none',
-                color: isDarkMode ? '#CBD5E1' : '#374151',
+                color: colors.labelText,
                 boxSizing: 'border-box',
               }}
             />
@@ -592,7 +635,7 @@ export default function MemorySidebar({
 
           {/* Overview Section */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', padding: '0 4px' }}>
-            <span style={{ fontSize: '14px', fontWeight: 700, color: isDarkMode ? '#F1F5F9' : lm.headingText }}>Overview</span>
+            <span style={{ fontSize: '14px', fontWeight: 700, color: colors.headingText }}>Overview</span>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', marginBottom: '24px' }}>
@@ -610,7 +653,7 @@ export default function MemorySidebar({
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
                 <Check size={14} style={{ color: isDarkMode ? '#818CF8' : '#4F46E5' }} />
-                <span style={{ fontSize: '13px', fontWeight: 500, color: isDarkMode ? '#94A3B8' : lm.labelText }}>Connected</span>
+                <span style={{ fontSize: '13px', fontWeight: 500, color: colors.labelText }}>Connected</span>
               </div>
               <span style={{
                 fontSize: '10px',
@@ -638,7 +681,7 @@ export default function MemorySidebar({
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
                 <AlertCircle size={14} style={{ color: '#EF4444' }} />
-                <span style={{ fontSize: '13px', fontWeight: 500, color: isDarkMode ? '#94A3B8' : lm.labelText }}>Error</span>
+                <span style={{ fontSize: '13px', fontWeight: 500, color: colors.labelText }}>Error</span>
               </div>
               <span style={{
                 fontSize: '10px',
@@ -666,7 +709,7 @@ export default function MemorySidebar({
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
                 <Sparkles size={14} style={{ color: '#F59E0B' }} />
-                <span style={{ fontSize: '13px', fontWeight: 500, color: isDarkMode ? '#94A3B8' : lm.labelText }}>Recommended</span>
+                <span style={{ fontSize: '13px', fontWeight: 500, color: colors.labelText }}>Recommended</span>
               </div>
               <span style={{
                 fontSize: '10px',
@@ -685,7 +728,7 @@ export default function MemorySidebar({
           <div style={{
             fontSize: '11px',
             fontWeight: 700,
-            color: isDarkMode ? '#475569' : lm.sectionLabel,
+            color: colors.sectionLabel,
             textTransform: 'uppercase',
             letterSpacing: '0.7px',
             paddingLeft: '4px',

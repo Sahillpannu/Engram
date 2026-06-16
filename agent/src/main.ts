@@ -339,6 +339,17 @@ app.get("/health", async (c) => {
 
 // ── Startup ───────────────────────────────────────────────────────────────────
 
+const instId = process.env.CORSAIR_INSTANCE_ID;
+if (instId && instId.includes("app.corsair.dev")) {
+  throw new Error(
+    "Invalid CORSAIR_INSTANCE_ID. Use the instance ID, not the dashboard URL."
+  );
+}
+
+console.log("[CORSAIR]");
+console.log(`Instance: ${instId}`);
+console.log("Tenant: hitesh");
+
 await ensureCollection();
 console.log(`[engram] Agent ready on port ${PORT}`);
 

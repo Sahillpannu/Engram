@@ -14,13 +14,33 @@ export default function IntelligencePanel({
 }: IntelligencePanelProps) {
   const [activeTab, setActiveTab] = useState<'profile' | 'tickets'>('profile');
 
+  const colors = isDarkMode ? {
+    bg: '#141517',            // Darker grey background
+    panelBg: '#1A1B1E',       // Soft dark grey panel
+    border: '#2A2B2E',
+    innerBorder: '#252629',
+    cardBg: '#202124',
+    tabActiveBg: '#252629',
+    tabInactiveBg: 'transparent',
+    text: '#E2E8F0',
+  } : {
+    bg: '#EFECE6',            // Warm light beige background
+    panelBg: '#F7F5F0',       // Soft beige panel
+    border: '#DFDAD0',
+    innerBorder: '#EAE5DB',
+    cardBg: '#FFFFFF',
+    tabActiveBg: '#FFFFFF',
+    tabInactiveBg: 'transparent',
+    text: '#2D2B26',
+  };
+
   return (
     <aside
       style={{
         width: '320px',
         height: '100vh',
-        backgroundColor: isDarkMode ? '#0F172A' : '#FAFBFC',
-        borderLeft: isDarkMode ? '1px solid #1E293B' : '1px solid #E8EAED',
+        backgroundColor: colors.panelBg,
+        borderLeft: `1px solid ${colors.border}`,
         display: 'flex',
         flexDirection: 'column',
         position: 'fixed',
@@ -37,8 +57,8 @@ export default function IntelligencePanel({
           padding: '14px 16px 12px',
           display: 'flex',
           gap: '6px',
-          borderBottom: isDarkMode ? '1px solid #1E293B' : '1px solid #E8EAED',
-          backgroundColor: isDarkMode ? '#0F172A' : '#FFFFFF',
+          borderBottom: `1px solid ${colors.border}`,
+          backgroundColor: colors.panelBg,
         }}
       >
         <button
@@ -48,11 +68,11 @@ export default function IntelligencePanel({
             height: '38px',
             borderRadius: '8px',
             border: activeTab === 'profile'
-              ? (isDarkMode ? '1px solid #334155' : '1px solid #E8EAED')
+              ? `1px solid ${colors.border}`
               : '1px solid transparent',
             backgroundColor: activeTab === 'profile'
-              ? (isDarkMode ? '#1E293B' : '#FFFFFF')
-              : 'transparent',
+              ? colors.tabActiveBg
+              : colors.tabInactiveBg,
             boxShadow: activeTab === 'profile' ? (isDarkMode ? 'none' : '0 1px 3px rgba(0,0,0,0.06)') : 'none',
             fontSize: '13px',
             fontWeight: 600,
@@ -72,11 +92,11 @@ export default function IntelligencePanel({
             height: '38px',
             borderRadius: '8px',
             border: activeTab === 'tickets'
-              ? (isDarkMode ? '1px solid #334155' : '1px solid #E8EAED')
+              ? `1px solid ${colors.border}`
               : '1px solid transparent',
             backgroundColor: activeTab === 'tickets'
-              ? (isDarkMode ? '#1E293B' : '#FFFFFF')
-              : 'transparent',
+              ? colors.tabActiveBg
+              : colors.tabInactiveBg,
             boxShadow: activeTab === 'tickets' ? (isDarkMode ? 'none' : '0 1px 3px rgba(0,0,0,0.06)') : 'none',
             fontSize: '13px',
             fontWeight: 600,
@@ -100,7 +120,7 @@ export default function IntelligencePanel({
           display: 'flex',
           flexDirection: 'column',
           gap: '24px',
-          backgroundColor: isDarkMode ? '#0F172A' : '#FAFBFC',
+          backgroundColor: isDarkMode ? colors.panelBg : colors.bg,
         }}
         className="custom-scrollbar"
       >
@@ -118,40 +138,40 @@ export default function IntelligencePanel({
                 flexDirection: 'column',
                 gap: '0',
                 fontSize: '13px',
-                backgroundColor: isDarkMode ? '#111827' : '#FFFFFF',
+                backgroundColor: colors.cardBg,
                 borderRadius: '10px',
-                border: isDarkMode ? '1px solid #1E293B' : '1px solid #E8EAED',
+                border: `1px solid ${colors.border}`,
                 overflow: 'hidden',
                 boxShadow: isDarkMode ? 'none' : '0 1px 3px rgba(0,0,0,0.04)',
               }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', borderBottom: isDarkMode ? '1px solid #1E293B' : '1px solid #F1F3F5' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', borderBottom: `1px solid ${colors.innerBorder}` }}>
                   <span style={{ color: isDarkMode ? '#64748B' : '#9CA3AF', fontWeight: 500 }}>Assignee</span>
                   <span style={{ fontWeight: 600, color: isDarkMode ? '#E2E8F0' : '#111827' }}>John Ab.</span>
                 </div>
                 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', borderBottom: isDarkMode ? '1px solid #1E293B' : '1px solid #F1F3F5' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', borderBottom: `1px solid ${colors.innerBorder}` }}>
                   <span style={{ color: isDarkMode ? '#64748B' : '#9CA3AF', fontWeight: 500 }}>Email</span>
                   <a href="mailto:sarah.mitchell@gmail.com" style={{ fontWeight: 600, color: '#4F46E5', textDecoration: 'none', fontSize: '12px' }}>
                     sarah.mitchell@gmail.com
                   </a>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', borderBottom: isDarkMode ? '1px solid #1E293B' : '1px solid #F1F3F5' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', borderBottom: `1px solid ${colors.innerBorder}` }}>
                   <span style={{ color: isDarkMode ? '#64748B' : '#9CA3AF', fontWeight: 500 }}>Plan</span>
                   <span style={{ fontWeight: 600, color: isDarkMode ? '#E2E8F0' : '#111827' }}>Premium ($29/mo)</span>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', borderBottom: isDarkMode ? '1px solid #1E293B' : '1px solid #F1F3F5' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', borderBottom: `1px solid ${colors.innerBorder}` }}>
                   <span style={{ color: isDarkMode ? '#64748B' : '#9CA3AF', fontWeight: 500 }}>LTV</span>
                   <span style={{ fontWeight: 600, color: isDarkMode ? '#E2E8F0' : '#111827' }}>$1,450</span>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', borderBottom: isDarkMode ? '1px solid #1E293B' : '1px solid #F1F3F5' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', borderBottom: `1px solid ${colors.innerBorder}` }}>
                   <span style={{ color: isDarkMode ? '#64748B' : '#9CA3AF', fontWeight: 500 }}>Joined</span>
                   <span style={{ fontWeight: 600, color: isDarkMode ? '#E2E8F0' : '#111827' }}>Mar 2021</span>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', borderBottom: isDarkMode ? '1px solid #1E293B' : '1px solid #F1F3F5' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', borderBottom: `1px solid ${colors.innerBorder}` }}>
                   <span style={{ color: isDarkMode ? '#64748B' : '#9CA3AF', fontWeight: 500 }}>Priority</span>
                   <span
                     style={{
@@ -168,7 +188,7 @@ export default function IntelligencePanel({
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', borderBottom: isDarkMode ? '1px solid #1E293B' : '1px solid #F1F3F5' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', borderBottom: `1px solid ${colors.innerBorder}` }}>
                   <span style={{ color: isDarkMode ? '#64748B' : '#9CA3AF', fontWeight: 500 }}>Segment</span>
                   <span style={{ fontWeight: 600, color: isDarkMode ? '#E2E8F0' : '#111827' }}>North America</span>
                 </div>
@@ -190,8 +210,8 @@ export default function IntelligencePanel({
                 style={{
                   padding: '16px',
                   borderRadius: '10px',
-                  backgroundColor: isDarkMode ? '#111827' : '#FFFFFF',
-                  border: isDarkMode ? '1px solid #1E293B' : '1px solid #E8EAED',
+                  backgroundColor: colors.cardBg,
+                  border: `1px solid ${colors.border}`,
                   boxShadow: isDarkMode ? 'none' : '0 1px 4px rgba(0,0,0,0.05)',
                   display: 'flex',
                   alignItems: 'center',
@@ -240,8 +260,8 @@ export default function IntelligencePanel({
                 style={{
                   padding: '14px',
                   borderRadius: '10px',
-                  backgroundColor: isDarkMode ? '#111827' : '#FFFFFF',
-                  border: isDarkMode ? '1px solid #1E293B' : '1px solid #E8EAED',
+                  backgroundColor: colors.cardBg,
+                  border: `1px solid ${colors.border}`,
                   boxShadow: isDarkMode ? 'none' : '0 1px 4px rgba(0,0,0,0.05)',
                   display: 'flex',
                   flexDirection: 'column',
@@ -252,7 +272,7 @@ export default function IntelligencePanel({
                   Summary: Double charge detected on today&apos;s payment. Refund already initiated. Customer is frustrated but polite.
                 </p>
 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: isDarkMode ? '1px solid #1E293B' : '1px solid #F1F3F5', paddingTop: '10px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: `1px solid ${colors.innerBorder}`, paddingTop: '10px' }}>
                   <span style={{ fontSize: '12px', color: isDarkMode ? '#64748B' : '#9CA3AF', fontWeight: 500 }}>Status</span>
                   <span
                     style={{

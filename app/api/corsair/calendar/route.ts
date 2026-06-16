@@ -15,8 +15,9 @@ export async function GET(req: NextRequest) {
 
     const t = corsairInstance.tenant(userId)
 
-    const result = await t.run("googlecalendar.db.events.list", {
-      limit: 50
+    const result = await t.run("googlecalendar.api.events.getMany", {
+      maxResults: 50,
+      singleEvents: true
     })
 
     if (!result.success) {

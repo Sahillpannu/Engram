@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import MemorySidebar, { Connector } from '@/components/dashboard/MemorySidebar';
 import IntelligencePanel from '@/components/dashboard/IntelligencePanel';
 import ChatWindow, { ChatMessage } from '@/components/dashboard/ChatWindow';
@@ -9,6 +10,7 @@ import { Memory } from '@/components/dashboard/MemoryCard';
 import { ActivityItem } from '@/components/dashboard/BrainActivity';
 import IntegrationGrid from '@/components/integrations/IntegrationGrid';
 import { IntegrationApp } from '@/components/integrations/IntegrationCard';
+import { INTEGRATIONS_REGISTRY } from '@/lib/integrations/registry';
 
 // ─── Initial Mock Connectors ─────────────────
 const initialConnectors: Connector[] = [
@@ -16,20 +18,20 @@ const initialConnectors: Connector[] = [
     id: 'conn-gmail',
     name: 'Gmail',
     icon: 'gmail',
-    status: 'connected',
-    progress: 100,
+    status: 'disconnected',
+    progress: 0,
     details: 'Connect to sync emails',
-    syncTime: 'Just now',
+    syncTime: 'Never',
     capabilities: ['Index emails', 'Extract contacts', 'Map relationships']
   },
   {
     id: 'conn-calendar',
     name: 'Google Calendar',
     icon: 'calendar',
-    status: 'connected',
-    progress: 100,
+    status: 'disconnected',
+    progress: 0,
     details: 'Connect to sync calendar events',
-    syncTime: 'Just now',
+    syncTime: 'Never',
     capabilities: ['Index meetings', 'Map context timeline']
   },
   {
@@ -46,10 +48,10 @@ const initialConnectors: Connector[] = [
     id: 'conn-notion',
     name: 'Notion',
     icon: 'notion',
-    status: 'connected',
-    progress: 100,
+    status: 'disconnected',
+    progress: 0,
     details: 'Connect to index workspace pages',
-    syncTime: 'Just now',
+    syncTime: 'Never',
     capabilities: ['Parse databases', 'Import research papers', 'Index roadmaps']
   },
   {
@@ -66,51 +68,30 @@ const initialConnectors: Connector[] = [
     id: 'conn-slack',
     name: 'Slack / Discord',
     icon: 'slack',
-    status: 'connected',
-    progress: 100,
+    status: 'disconnected',
+    progress: 0,
     details: 'Connect to sync conversations',
-    syncTime: 'Just now',
+    syncTime: 'Never',
     capabilities: ['Index channels', 'Map organizational knowledge']
   }
 ];
 
-// ─── Initial 34 Marketplace Integrations ─────
-const initialIntegrationApps: IntegrationApp[] = [
-  { id: 'gmail', name: 'Gmail', icon: 'gmail', category: 'Communication', categories: ['communication'], description: 'Read emails, summarize support threads, draft replies, and query inbox using AI.', status: 'connected', lastSynced: new Date(Date.now() - 120000), isFavorite: true, popularity: 98, keywords: ['gmail', 'email', 'google', 'communication', 'inbox'], connectedAt: new Date(Date.now() - 86400000), recommended: true },
-  { id: 'outlook', name: 'Outlook', icon: 'outlook', category: 'Communication', categories: ['communication'], description: 'Sync your Microsoft Outlook emails, parse support requests, and generate replies.', status: 'not_connected', popularity: 82, keywords: ['outlook', 'email', 'microsoft', 'communication', 'inbox'] },
-  { id: 'google_calendar', name: 'Google Calendar', icon: 'google_calendar', category: 'Calendar', categories: ['calendar'], description: 'Index your calendar events, map your meeting context, and look up availability.', status: 'connected', lastSynced: new Date(Date.now() - 300000), popularity: 95, keywords: ['google calendar', 'calendar', 'scheduling', 'events'], connectedAt: new Date(Date.now() - 4800000) },
-  { id: 'outlook_calendar', name: 'Outlook Calendar', icon: 'outlook_calendar', category: 'Calendar', categories: ['calendar'], description: 'Sync Microsoft Outlook calendars, coordinate schedules, and index meeting details.', status: 'error', popularity: 70, keywords: ['outlook calendar', 'calendar', 'scheduling', 'events', 'microsoft'] },
-  { id: 'cal_com', name: 'Cal.com', icon: 'cal_com', category: 'Calendar', categories: ['calendar'], description: 'Sync booking details, capture availability, and manage appointment events.', status: 'not_connected', popularity: 65, keywords: ['cal.com', 'cal', 'calendar', 'scheduling'] },
-  { id: 'calendly', name: 'Calendly', icon: 'calendly', category: 'Calendar', categories: ['calendar'], description: 'Sync meetings scheduled via Calendly and capture customer discovery records.', status: 'not_connected', popularity: 88, keywords: ['calendly', 'calendar', 'scheduling'] },
-  { id: 'teams', name: 'Microsoft Teams', icon: 'teams', category: 'Meetings', categories: ['communication'], description: 'Sync chat histories, meeting transcripts, and project notes across Teams channels.', status: 'not_connected', popularity: 87, keywords: ['microsoft teams', 'teams', 'meetings', 'communication', 'chat'] },
-  { id: 'zoom', name: 'Zoom', icon: 'zoom', category: 'Meetings', categories: ['communication'], description: 'Ingest Zoom transcripts, analyze key takeaways, and extract action items.', status: 'not_connected', popularity: 92, keywords: ['zoom', 'meetings', 'communication', 'video', 'calls'] },
-  { id: 'slack', name: 'Slack', icon: 'slack', category: 'Meetings', categories: ['communication', 'engineering'], description: 'Sync Slack channels and direct messages to index team knowledge.', status: 'connected', lastSynced: new Date(Date.now() - 600000), isFavorite: true, popularity: 99, keywords: ['slack', 'meetings', 'communication', 'chat', 'messaging'], connectedAt: new Date(Date.now() - 3600000), recommended: true },
-  { id: 'discord', name: 'Discord', icon: 'discord', category: 'Meetings', categories: ['communication'], description: 'Index community conversations, support logs, and announcements from Discord.', status: 'not_connected', popularity: 78, keywords: ['discord', 'meetings', 'communication', 'chat', 'messaging', 'community'] },
-  { id: 'notion', name: 'Notion', icon: 'notion', category: 'Documents', categories: ['documents'], description: 'Parse team wikis, project documentation, roadmaps, and research databases.', status: 'connected', lastSynced: new Date(Date.now() - 420000), popularity: 97, keywords: ['notion', 'documents', 'knowledge', 'wiki', 'notes'], connectedAt: new Date(Date.now() - 7200000), recommended: true },
-  { id: 'google_drive', name: 'Google Drive', icon: 'google_drive', category: 'Documents', categories: ['documents'], description: 'Search and read PDFs, text documents, slide decks, and spreadsheets in Drive.', status: 'not_connected', popularity: 94, keywords: ['google drive', 'drive', 'documents', 'files', 'storage', 'pdf'] },
-  { id: 'onedrive', name: 'OneDrive', icon: 'onedrive', category: 'Documents', categories: ['documents'], description: 'Parse OneDrive files, office documents, and team spreadsheets.', status: 'not_connected', popularity: 76, keywords: ['onedrive', 'documents', 'files', 'storage', 'microsoft'] },
-  { id: 'airtable', name: 'Airtable', icon: 'airtable', category: 'Documents', categories: ['documents'], description: 'Sync Airtable bases, index spreadsheets, and search data records.', status: 'not_connected', popularity: 84, keywords: ['airtable', 'documents', 'database', 'spreadsheet', 'data'] },
-  { id: 'jira', name: 'Jira', icon: 'jira', category: 'Project Management', categories: ['engineering'], description: 'Index engineering backlogs, track ticket statuses, and summarize sprint cycles.', status: 'not_connected', popularity: 89, keywords: ['jira', 'project management', 'developer tools', 'engineering', 'tickets', 'bugs'], recommended: true },
-  { id: 'linear', name: 'Linear', icon: 'linear', category: 'Project Management', categories: ['engineering'], description: 'Sync Linear issues, track development logs, and coordinate sprint updates.', status: 'not_connected', popularity: 91, keywords: ['linear', 'project management', 'developer tools', 'engineering', 'tickets', 'issues'] },
-  { id: 'todoist', name: 'Todoist', icon: 'todoist', category: 'Project Management', categories: ['calendar', 'engineering'], description: 'Sync personal task lists, track action items, and complete items via chat.', status: 'not_connected', popularity: 80, keywords: ['todoist', 'project management', 'calendar', 'tasks', 'todo', 'scheduling'] },
-  { id: 'exa', name: 'Exa', icon: 'exa', category: 'AI Search', categories: ['all'], description: 'Use neural search API to retrieve crawled answers from the web.', status: 'not_connected', popularity: 58, keywords: ['exa', 'ai search', 'search', 'crawling', 'neural'] },
-  { id: 'firecrawl', name: 'Firecrawl', icon: 'firecrawl', category: 'AI Crawling', categories: ['all'], description: 'Crawl websites and convert pages to structured markdown for AI training.', status: 'not_connected', popularity: 72, keywords: ['firecrawl', 'ai crawling', 'crawler', 'scraping', 'markdown'] },
-  { id: 'hubspot', name: 'HubSpot', icon: 'hubspot', category: 'CRM', categories: ['sales'], description: 'Sync customer accounts, deals records, pipeline stages, and contact info, and track customer support tickets.', status: 'not_connected', popularity: 90, keywords: ['hubspot', 'crm', 'sales', 'support', 'tickets', 'customer support', 'hubspot tickets'], recommended: true },
-  { id: 'intercom', name: 'Intercom', icon: 'intercom', category: 'CRM', categories: ['communication', 'sales'], description: 'Sync support ticket histories and customer messages from Intercom.', status: 'not_connected', popularity: 83, keywords: ['intercom', 'crm', 'sales', 'support', 'tickets', 'chat', 'customer support'] },
-  { id: 'zendesk', name: 'Zendesk', icon: 'zendesk', category: 'CRM', categories: ['communication', 'sales'], description: 'Sync help desk tickets, track support SLAs, and map user requests.', status: 'not_connected', popularity: 85, keywords: ['zendesk', 'crm', 'sales', 'support', 'tickets', 'helpdesk', 'customer support'] },
-  { id: 'typeform', name: 'Typeform', icon: 'typeform', category: 'Forms', categories: ['sales'], description: 'Index form responses, parse feedback sheets, and map survey data.', status: 'not_connected', popularity: 81, keywords: ['typeform', 'forms', 'surveys', 'feedback'] },
-  { id: 'tally', name: 'Tally.so', icon: 'tally', category: 'Forms', categories: ['sales'], description: 'Import Tally form submissions and parse customer inquiries.', status: 'not_connected', popularity: 75, keywords: ['tally', 'tally.so', 'forms', 'surveys', 'feedback'] },
-  { id: 'grafana', name: 'Grafana', icon: 'grafana', category: 'Analytics', categories: ['analytics'], description: 'Ingest analytics data logs, monitor server health, and alert AI of metric errors.', status: 'not_connected', popularity: 68, keywords: ['grafana', 'analytics', 'monitoring', 'metrics', 'dashboards'] },
-  { id: 'pagerduty', name: 'PagerDuty', icon: 'pagerduty', category: 'Analytics', categories: ['analytics'], description: 'Sync incident alerts, summarize pager rotations, and automate escalation steps.', status: 'not_connected', popularity: 74, keywords: ['pagerduty', 'analytics', 'monitoring', 'incidents', 'alerts', 'escalation'] },
-  { id: 'posthog', name: 'PostHog', icon: 'posthog', category: 'Analytics', categories: ['analytics'], description: 'Index web analytics logs, query conversion funnels, and list user sessions.', status: 'not_connected', popularity: 79, keywords: ['posthog', 'analytics', 'product', 'user tracking', 'funnels'] },
-  { id: 'amplitude', name: 'Amplitude', icon: 'amplitude', category: 'Analytics', categories: ['analytics'], description: 'Sync product analytics reports and track user behaviors.', status: 'not_connected', popularity: 77, keywords: ['amplitude', 'analytics', 'product', 'user tracking'] },
-  { id: 'github', name: 'GitHub', icon: 'github', category: 'Developer Tools', categories: ['engineering'], description: 'Index repository code, search pull requests, and track codebase modifications.', status: 'not_connected', popularity: 96, keywords: ['github', 'developer tools', 'git', 'code', 'repository', 'engineering'] },
-  { id: 'resend', name: 'Resend', icon: 'resend', category: 'Developer Tools', categories: ['engineering'], description: 'Automate email notification workflows and track delivery logs.', status: 'not_connected', popularity: 69, keywords: ['resend', 'developer tools', 'email', 'api', 'engineering'] },
-  { id: 'stripe', name: 'Stripe', icon: 'stripe', category: 'Payments', categories: ['payments'], description: 'Sync payouts, lookup subscription invoices, and trace transaction records.', status: 'not_connected', popularity: 96, keywords: ['stripe', 'payments', 'billing', 'invoices', 'subscriptions'] },
-  { id: 'razorpay', name: 'Razorpay', icon: 'razorpay', category: 'Payments', categories: ['payments'], description: 'Index razorpay subscription logs, sync transactions, and track payments.', status: 'not_connected', popularity: 73, keywords: ['razorpay', 'payments', 'billing', 'invoices', 'subscriptions'] },
-  { id: 'bluesky', name: 'Bluesky', icon: 'bluesky', category: 'Social', categories: ['all'], description: 'Index corporate updates and monitor social mentions on Bluesky.', status: 'not_connected', popularity: 60, keywords: ['bluesky', 'social', 'microblogging', 'feed'] },
-  { id: 'fireflies', name: 'Fireflies', icon: 'fireflies', category: 'Meetings', categories: ['communication'], description: 'Transcribe meeting calls, index recordings, and summarize task items.', status: 'not_connected', popularity: 86, keywords: ['fireflies', 'meetings', 'transcripts', 'recording', 'calls'] },
-];
+// ─── Integration Apps — derived from the centralized registry ────────────
+// comingSoon is automatically set for entries whose corsairPluginId is null.
+const initialIntegrationApps: IntegrationApp[] = INTEGRATIONS_REGISTRY.map((reg) => ({
+  id: reg.id,
+  name: reg.name,
+  icon: reg.icon,
+  category: reg.category,
+  categories: reg.categories,
+  description: reg.description,
+  status: 'not_connected' as const,
+  isFavorite: reg.isFavorite,
+  popularity: reg.popularity,
+  keywords: reg.keywords,
+  recommended: reg.recommended,
+  comingSoon: reg.corsairPluginId === null,
+}));
 
 // ─── Initial Mock Memories ───────────────────
 const initialMemories: Memory[] = [];
@@ -138,9 +119,40 @@ const connectorUpdatesMap: Record<string, { text: string; time: string; type: 'i
   ]
 };
 
+const getNameFromEmail = (email: string): string => {
+  const prefix = email.split('@')[0];
+  return prefix
+    .split(/[\._-]/)
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+};
 
+const getInitials = (name: string): string => {
+  if (!name) return 'SM';
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+  return name.slice(0, 2).toUpperCase();
+};
+
+const getTenantId = (name: string, email: string): string => {
+  if (name) {
+    const firstWord = name.trim().split(/\s+/)[0].toLowerCase();
+    if (firstWord) return firstWord;
+  }
+  if (email) {
+    const prefix = email.split('@')[0].toLowerCase();
+    if (prefix) return prefix;
+  }
+  return 'default';
+};
 
 export default function DashboardPage() {
+  const router = useRouter();
+  const [userName, setUserName] = useState('Sarah Mitchell');
+  const [userInitials, setUserInitials] = useState('SM');
+  const [userEmail, setUserEmail] = useState('');
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [connectors, setConnectors] = useState<Connector[]>(initialConnectors);
   const [integrationApps, setIntegrationApps] = useState<IntegrationApp[]>(initialIntegrationApps);
@@ -167,6 +179,45 @@ export default function DashboardPage() {
       return () => window.removeEventListener('resize', handleResize);
     }
   }, []);
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        router.push('/login');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/auth/me', {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+
+        if (!res.ok) {
+          throw new Error('Token verification failed');
+        }
+
+        const data = await res.json();
+        if (data.user) {
+          const name = data.user.name || getNameFromEmail(data.user.email);
+          setUserName(name);
+          setUserInitials(getInitials(name));
+          setUserEmail(data.user.email);
+
+          // Load real integration statuses now that we have the auth token.
+          loadIntegrationStatuses(token);
+        }
+      } catch (err) {
+        console.error('Failed to authenticate:', err);
+        localStorage.removeItem('token');
+        router.push('/login');
+      }
+    };
+
+    fetchProfile();
+  }, [router]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const isMobile = windowWidth < 768;
   const isTablet = windowWidth >= 768 && windowWidth < 1024;
@@ -356,101 +407,241 @@ export default function DashboardPage() {
     }
   };
 
-  const handleConnectIntegration = (id: string) => {
-    const app = integrationApps.find(a => a.id === id);
-    if (!app || app.status === 'connecting' || app.status === 'connected') return;
+  /**
+   * Fetch real connection status from Corsair for all integrations that have
+   * a corsairPluginId.  Runs concurrently to minimise load time.
+   */
+  const loadIntegrationStatuses = async (token: string) => {
+    const checkable = INTEGRATIONS_REGISTRY.filter((r) => r.corsairPluginId !== null);
 
-    // 1. Set status to connecting
-    setIntegrationApps(prev =>
-      prev.map(a => (a.id === id ? { ...a, status: 'connecting' } : a))
+    const results = await Promise.allSettled(
+      checkable.map(async (reg) => {
+        try {
+          const res = await fetch(`/api/integrations/${reg.id}/status`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (!res.ok) return { id: reg.id, connected: false };
+          const data = await res.json() as { connected: boolean; lastSynced?: string };
+          return { id: reg.id, connected: data.connected, lastSynced: data.lastSynced };
+        } catch {
+          return { id: reg.id, connected: false, lastSynced: undefined };
+        }
+      })
     );
 
-    // Sync knowledge graph connector status if applicable
-    const connId = mapAppToConnectorId(id);
-    if (connId) {
-      setConnectors(prev =>
-        prev.map(c => (c.id === connId ? { ...c, status: 'connecting', progress: 0 } : c))
-      );
-    }
-
-    // Add activity log
-    const startLog: ActivityItem = {
-      id: `log-start-${id}-${Date.now()}`,
-      text: `🔌 Initiating connection to ${app.name}...`,
-      time: 'Just now',
-      type: 'info',
-    };
-    setActivities(prev => [startLog, ...prev.slice(0, 4)]);
-
-    // Simulate progress
-    let currentProgress = 0;
-    const interval = setInterval(() => {
-      currentProgress += 10;
-      
-      // Update knowledge graph progress in sync
-      if (connId) {
-        setConnectors(prev =>
-          prev.map(c => (c.id === connId ? { ...c, progress: currentProgress } : c))
-        );
+    const statusMap = new Map<string, { connected: boolean; lastSynced?: string }>();
+    results.forEach((result) => {
+      if (result.status === 'fulfilled') {
+        statusMap.set(result.value.id, {
+          connected: result.value.connected,
+          lastSynced: result.value.lastSynced,
+        });
       }
+    });
 
-      if (currentProgress >= 100) {
-        clearInterval(interval);
-
-        // Update integration status to connected
-        setIntegrationApps(prev =>
-          prev.map(a =>
-            a.id === id
-              ? {
-                  ...a,
-                  status: 'connected',
-                  lastSynced: new Date(),
-                  connectedAt: new Date(),
-                }
-              : a
-          )
-        );
-
-        if (connId) {
-          setConnectors(prev =>
-            prev.map(c => (c.id === connId ? { ...c, status: 'connected', progress: 100, syncTime: 'Just now' } : c))
-          );
+    setIntegrationApps((prev) =>
+      prev.map((app) => {
+        const s = statusMap.get(app.id);
+        if (!s) return app;
+        if (s.connected) {
+          return {
+            ...app,
+            status: 'connected' as const,
+            lastSynced: s.lastSynced ? new Date(s.lastSynced) : new Date(),
+            connectedAt: app.connectedAt ?? new Date(),
+          };
         }
+        return { ...app, status: 'not_connected' as const, lastSynced: undefined };
+      })
+    );
 
-        // Add success activity log
-        const completionLog: ActivityItem = {
-          id: `log-done-${id}-${Date.now()}`,
-          text: `🟢 ${app.name} is now connected. Context sync completed successfully.`,
-          time: 'Just now',
-          type: 'success',
-        };
-        setActivities(prev => [completionLog, ...prev.filter(item => !item.text.includes(app.name)).slice(0, 4)]);
-      }
-    }, 200);
+    // Mirror connector sidebar state for the apps that map to a connector.
+    setConnectors((prev) =>
+      prev.map((conn) => {
+        const appId = Object.entries({
+          gmail: 'conn-gmail',
+          google_calendar: 'conn-calendar',
+          zoom: 'conn-zoom',
+          notion: 'conn-notion',
+          google_drive: 'conn-drive',
+          slack: 'conn-slack',
+        }).find(([, cid]) => cid === conn.id)?.[0];
+
+        if (!appId) return conn;
+        const s = statusMap.get(appId);
+        if (!s) return conn;
+        return s.connected
+          ? { ...conn, status: 'connected' as const, progress: 100, syncTime: 'Synced' }
+          : { ...conn, status: 'disconnected' as const, progress: 0, syncTime: 'Never' };
+      })
+    );
   };
 
-  const handleDisconnectIntegration = (id: string) => {
-    const app = integrationApps.find(a => a.id === id);
-    if (!app) return;
+  /**
+   * Connect an integration — calls /api/integrations/[id]/connect to get a
+   * Corsair OAuth URL, opens it in a popup, then polls /api/integrations/[id]/status
+   * every 3 s until the connection is confirmed (or 5 min timeout).
+   */
+  const handleConnectIntegration = async (id: string) => {
+    const app = integrationApps.find((a) => a.id === id);
+    if (!app || app.status === 'connecting' || app.status === 'connected' || app.comingSoon) return;
 
-    setIntegrationApps(prev =>
-      prev.map(a => (a.id === id ? { ...a, status: 'not_connected', lastSynced: undefined } : a))
+    const token = localStorage.getItem('token');
+    if (!token) return;
+
+    // Optimistic: show connecting spinner.
+    setIntegrationApps((prev) =>
+      prev.map((a) => (a.id === id ? { ...a, status: 'connecting' } : a))
     );
 
     const connId = mapAppToConnectorId(id);
     if (connId) {
-      setConnectors(prev =>
-        prev.map(c => (c.id === connId ? { ...c, status: 'disconnected', progress: 0, syncTime: 'Never' } : c))
+      setConnectors((prev) =>
+        prev.map((c) => (c.id === connId ? { ...c, status: 'connecting', progress: 0 } : c))
       );
     }
 
-    const disconnectLog: ActivityItem = {
-      id: `log-disconnect-${id}-${Date.now()}`,
-      text: `🛑 Disconnected from ${app.name}`,
-      time: 'Just now',
-      type: 'info',
-    };
-    setActivities(prev => [disconnectLog, ...prev.filter(item => !item.text.includes(app.name)).slice(0, 4)]);
+    setActivities((prev) => [
+      {
+        id: `log-start-${id}-${Date.now()}`,
+        text: `🔌 Initiating connection to ${app.name}…`,
+        time: 'Just now',
+        type: 'info' as const,
+      },
+      ...prev.slice(0, 4),
+    ]);
+
+    try {
+      const res = await fetch(`/api/integrations/${id}/connect`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json() as { connectUrl?: string; comingSoon?: boolean; error?: string };
+
+      if (data.comingSoon || !data.connectUrl) {
+        // Should not happen (button is hidden for coming-soon), but handle gracefully.
+        setIntegrationApps((prev) =>
+          prev.map((a) => (a.id === id ? { ...a, status: 'not_connected' } : a))
+        );
+        return;
+      }
+
+      // Open Corsair's OAuth page in a small popup.
+      const popup = window.open(data.connectUrl, `corsair-oauth-${id}`, 'width=620,height=720,left=200,top=100');
+
+      // Poll the status endpoint every 3 s until connected or timed out.
+      let elapsed = 0;
+      const POLL_INTERVAL = 3000;
+      const MAX_WAIT = 5 * 60 * 1000; // 5 minutes
+
+      const pollInterval = setInterval(async () => {
+        elapsed += POLL_INTERVAL;
+
+        try {
+          const statusRes = await fetch(`/api/integrations/${id}/status`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const statusData = await statusRes.json() as { connected: boolean; lastSynced?: string };
+
+          if (statusData.connected) {
+            clearInterval(pollInterval);
+            popup?.close();
+
+            setIntegrationApps((prev) =>
+              prev.map((a) =>
+                a.id === id
+                  ? {
+                      ...a,
+                      status: 'connected' as const,
+                      connectedAt: new Date(),
+                      lastSynced: statusData.lastSynced ? new Date(statusData.lastSynced) : new Date(),
+                    }
+                  : a
+              )
+            );
+
+            if (connId) {
+              setConnectors((prev) =>
+                prev.map((c) =>
+                  c.id === connId ? { ...c, status: 'connected', progress: 100, syncTime: 'Just now' } : c
+                )
+              );
+            }
+
+            setActivities((prev) => [
+              {
+                id: `log-done-${id}-${Date.now()}`,
+                text: `🟢 ${app.name} is now connected. Context sync completed.`,
+                time: 'Just now',
+                type: 'success' as const,
+              },
+              ...prev.filter((item) => !item.text.includes(app.name)).slice(0, 4),
+            ]);
+          }
+        } catch {
+          // Polling errors are transient — ignore and retry.
+        }
+
+        // Give up after MAX_WAIT.
+        if (elapsed >= MAX_WAIT) {
+          clearInterval(pollInterval);
+          setIntegrationApps((prev) =>
+            prev.map((a) =>
+              a.id === id && a.status === 'connecting' ? { ...a, status: 'not_connected' } : a
+            )
+          );
+        }
+      }, POLL_INTERVAL);
+    } catch (err) {
+      console.error(`[Connect ${id}] Failed:`, err);
+      setIntegrationApps((prev) =>
+        prev.map((a) => (a.id === id ? { ...a, status: 'not_connected' } : a))
+      );
+    }
+  };
+
+  /**
+   * Disconnect an integration — optimistic UI update first, then confirms with
+   * the backend.  The Corsair tenant credential is NOT revoked programmatically
+   * (Corsair doesn't expose a revoke API yet); it can be done via the Corsair
+   * dashboard if required.
+   */
+  const handleDisconnectIntegration = async (id: string) => {
+    const app = integrationApps.find((a) => a.id === id);
+    if (!app) return;
+
+    const token = localStorage.getItem('token');
+    if (!token) return;
+
+    // Optimistic: remove connected status immediately for a snappy UX.
+    setIntegrationApps((prev) =>
+      prev.map((a) => (a.id === id ? { ...a, status: 'not_connected', lastSynced: undefined } : a))
+    );
+
+    const connId = mapAppToConnectorId(id);
+    if (connId) {
+      setConnectors((prev) =>
+        prev.map((c) =>
+          c.id === connId ? { ...c, status: 'disconnected', progress: 0, syncTime: 'Never' } : c
+        )
+      );
+    }
+
+    setActivities((prev) => [
+      {
+        id: `log-disconnect-${id}-${Date.now()}`,
+        text: `🛑 Disconnected from ${app.name}`,
+        time: 'Just now',
+        type: 'info' as const,
+      },
+      ...prev.filter((item) => !item.text.includes(app.name)).slice(0, 4),
+    ]);
+
+    // Fire-and-forget the server call — UI is already updated.
+    fetch(`/api/integrations/${id}/disconnect`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    }).catch((err) => console.error(`[Disconnect ${id}]`, err));
   };
 
   const handleToggleFavoriteIntegration = (id: string) => {
@@ -499,8 +690,8 @@ export default function DashboardPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: queryText,
-          user_id: 'dashboard-user',
-          tenant_id: 'default',
+          user_id: userEmail || 'dashboard-user',
+          tenant_id: getTenantId(userName, userEmail),
           history,
         }),
       });
@@ -559,7 +750,7 @@ export default function DashboardPage() {
         display: 'flex',
         width: '100vw',
         height: '100vh',
-        backgroundColor: isDarkMode ? '#0B131A' : '#FAFBFC',
+        backgroundColor: isDarkMode ? '#1A1B1E' : '#F7F5F0',
         fontFamily: 'Inter, system-ui, sans-serif',
         overflow: 'hidden',
         color: isDarkMode ? '#F8FAFC' : '#111827',
@@ -627,7 +818,7 @@ export default function DashboardPage() {
           height: '100vh',
           display: 'flex',
           flexDirection: 'column',
-          backgroundColor: isDarkMode ? '#0B131A' : '#F6F6F3',
+          backgroundColor: isDarkMode ? '#141517' : '#EFECE6',
           position: 'relative',
           transition: 'margin 0.2s ease',
         }}
@@ -660,6 +851,8 @@ export default function DashboardPage() {
             searchQuery={searchQuery}
             setSearchQuery={setSearchQuery}
             selectedCategories={selectedCategories}
+            userName={userName}
+            userInitials={userInitials}
           />
         ) : (
           <>
@@ -674,6 +867,8 @@ export default function DashboardPage() {
                 isDarkMode={isDarkMode}
                 isMobile={isMobile}
                 onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
+                userName={userName}
+                userInitials={userInitials}
               />
             </div>
 

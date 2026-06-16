@@ -6,9 +6,10 @@ import { corsairRun } from "../lib/corsair.js";
 
 export const getEvents = tool(
   async ({ date_from, date_to, tenant_id }) => {
-    return corsairRun(tenant_id, "googlecalendar.db.events.list", {
-      date_from,
-      date_to,
+    return corsairRun(tenant_id, "googlecalendar.api.events.getMany", {
+      timeMin: date_from,
+      timeMax: date_to,
+      singleEvents: true,
     });
   },
   {
@@ -63,10 +64,11 @@ export const findFreeSlots = tool(
 
     const eventsRaw = await corsairRun(
       tenant_id,
-      "googlecalendar.db.events.list",
+      "googlecalendar.api.events.getMany",
       {
-        date_from: now.toISOString(),
-        date_to: until.toISOString(),
+        timeMin: now.toISOString(),
+        timeMax: until.toISOString(),
+        singleEvents: true,
       }
     );
 
