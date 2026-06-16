@@ -6,43 +6,109 @@ import { corsairRun } from "../lib/corsair.js";
 
 export const searchEmails = tool(
   async ({ query, tenant_id, limit = 10 }) => {
-    const result = await corsairRun(tenant_id, "gmail.db.messages.search", {
-      where: query ? {
-        OR: [
-          { snippet: { contains: query } },
-          { subject: { contains: query } },
-          { body: { contains: query } }
-        ]
-      } : undefined,
-      limit,
-    });
+    const qClean = query ? query.trim() : "";
+    const qLower = qClean.toLowerCase();
 
-    const anyResult = result as any;
-    console.log(
-      "[GMAIL RAW RESPONSE]",
-      JSON.stringify(anyResult, null, 2)
-    );
-    console.log("Type:", typeof anyResult);
-    console.log("Is Array:", Array.isArray(anyResult));
-    console.log("Count:", anyResult?.length);
-    if (anyResult && typeof anyResult === "object") {
-      console.log("Keys:", Object.keys(anyResult));
-      if ("data" in anyResult) {
-        console.log("Data type:", typeof anyResult.data);
-        console.log("Data is Array:", Array.isArray(anyResult.data));
-        console.log("Data count:", anyResult.data?.length);
+    let params: Record<string, any> = { limit };
+
+    // Rule 1: Latest email requests
+    const latestKeywords = [
+      "latest email",
+      "newest email",
+      "most recent email",
+      "last email",
+      "show my inbox"
+    ];
+    const isLatest = latestKeywords.some(kw => qLower.includes(kw));
+
+    if (isLatest) {
+      params = {
+        limit: 1,
+        orderBy: { internalDate: "desc" }
+      };
+    } else if (!qClean) {
+      // Rule 2: Empty search
+      params = {
+        limit
+      };
+    } else {
+      // Rule 3 & 4: Parsing operators and text search
+      const operatorRegex = /\b(from|to|subject|has|label|is):("[^"]+"|[^\s]+)/gi;
+      let match;
+      const parsedOperators: Record<string, string> = {};
+
+      while ((match = operatorRegex.exec(qClean)) !== null) {
+        const key = match[1].toLowerCase();
+        let val = match[2];
+        if (val.startsWith('"') && val.endsWith('"')) {
+          val = val.substring(1, val.length - 1);
+        }
+        parsedOperators[key] = val;
+      }
+
+      const remainingText = qClean.replace(operatorRegex, "").replace(/\s+/g, " ").trim();
+
+      const where: Record<string, any> = {};
+      let hasConditions = false;
+
+      // Supported operators
+      if (parsedOperators.from) {
+        where.from = { contains: parsedOperators.from };
+        hasConditions = true;
+      }
+      if (parsedOperators.to) {
+        where.to = { contains: parsedOperators.to };
+        hasConditions = true;
+      }
+      if (parsedOperators.subject) {
+        where.subject = { contains: parsedOperators.subject };
+        hasConditions = true;
+      }
+
+      // Rule 4: Text search only / remaining text search
+      if (remainingText) {
+        const textFilter = {
+          OR: [
+            { subject: { contains: remainingText } },
+            { snippet: { contains: remainingText } },
+            { body: { contains: remainingText } }
+          ]
+        };
+
+        if (hasConditions) {
+          where.OR = textFilter.OR;
+        } else {
+          params.where = textFilter;
+        }
+      }
+
+      if (hasConditions) {
+        params.where = where;
       }
     }
+
+    console.log(
+      "[GMAIL QUERY]",
+      JSON.stringify(params, null, 2)
+    );
+
+    const result = await corsairRun(tenant_id, "gmail.db.messages.search", params);
+
+    console.log(
+      "[GMAIL RESULT]",
+      JSON.stringify(result, null, 2)
+    );
 
     return result;
   },
   {
     name: "search_emails",
     description:
-      "Search Gmail inbox for emails matching a query. " +
-      "Returns subject, from, date, snippet for each email.",
+      "Search Gmail inbox for emails. " +
+      "For general requests like 'latest email', 'newest email', 'recent emails', or 'show my inbox', set query to 'latest email'. " +
+      "Do not use Gmail operators (like from:me, label:inbox) unless specifically searching for sent/labeled emails.",
     schema: z.object({
-      query: z.string().describe("Search query string"),
+      query: z.string().describe("Search query string or keywords (e.g., 'invoice', 'latest email')"),
       tenant_id: z.string().describe("The tenant/user ID"),
       limit: z
         .number()
