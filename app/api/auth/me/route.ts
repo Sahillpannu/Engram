@@ -13,6 +13,18 @@ export async function GET(request: NextRequest) {
     const token = extractBearerToken(authHeader);
     const decoded = verifyJwt(token);
 
+    if (decoded.id === 'demo-user' || decoded.isDemoUser) {
+      return NextResponse.json({
+        user: {
+          id: 'demo-user',
+          email: 'demo@engram.ai',
+          name: 'Chaicode Demo',
+          isDemoUser: true,
+          subscriptionStatus: 'active',
+        },
+      });
+    }
+
     console.log(`[AUTH] Fetching profile from Neon: userId=${decoded.id}`);
 
     const rows = await db.select().from(users).where(eq(users.id, decoded.id)).limit(1);
@@ -22,11 +34,14 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
+    const isHitesh = user.email.toLowerCase() === 'hiteshdhayal@gmail.com';
     return NextResponse.json({
       user: {
         id: user.id,
         email: user.email,
         name: user.name || decoded.name || '',
+        isDemoUser: false,
+        subscriptionStatus: isHitesh ? 'active' : (user.subscriptionStatus || 'inactive'),
       },
     });
   } catch (error: unknown) {

@@ -5,6 +5,7 @@
  * The operation string uses dot-notation: "gmail.db.messages.search", etc.
  */
 
+import "dotenv/config";
 import { createClient } from "@corsair-dev/app";
 
 const CORSAIR_API_KEY = process.env.CORSAIR_API_KEY!;
@@ -17,11 +18,11 @@ if (!CORSAIR_INSTANCE_ID) {
   throw new Error("CORSAIR_INSTANCE_ID is not set");
 }
 
-const corsair = createClient({
+export const corsair = createClient({
   apiKey: CORSAIR_API_KEY,
 });
 
-const inst = corsair.instance(CORSAIR_INSTANCE_ID);
+export const corsairInstance = corsair.instance(CORSAIR_INSTANCE_ID);
 
 export async function corsairRun(
   tenantId: string,
@@ -37,7 +38,7 @@ export async function corsairRun(
   console.log(`Instance: ${CORSAIR_INSTANCE_ID}`);
   console.log(`SDK Method: tenant.run("${operation}", ${JSON.stringify(params)})`);
 
-  const t = inst.tenant(resolvedTenantId);
+  const t = corsairInstance.tenant(resolvedTenantId);
   const result = await t.run(operation, params);
 
   if (!result.success) {

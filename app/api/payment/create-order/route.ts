@@ -3,9 +3,14 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { createOrder } from '@/lib/razorpay';
+import { extractBearerToken, verifyJwt } from '@/lib/auth';
 
 export async function POST(request: NextRequest) {
   try {
+    const authHeader = request.headers.get('Authorization');
+    const token = extractBearerToken(authHeader);
+    verifyJwt(token);
+
     const { amount, currency, planName } = await request.json();
     const order = await createOrder(amount, currency, planName);
     return NextResponse.json({ success: true, order }, { status: 201 });

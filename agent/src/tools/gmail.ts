@@ -6,100 +6,27 @@ import { corsairRun } from "../lib/corsair.js";
 
 export const searchEmails = tool(
   async ({ query, tenant_id, limit = 10 }) => {
-    const qClean = query ? query.trim() : "";
-    const qLower = qClean.toLowerCase();
+    // Step 1: Get list of message IDs
+    const listResult = await corsairRun(tenant_id, "gmail.api.messages.list", {
+      userId: "me",
+      maxResults: limit,
+      q: query && query !== "latest email" ? query : undefined,
+    }) as any;
 
-    let params: Record<string, any> = { limit };
+    if (!listResult?.messages?.length) return [];
 
-    // Rule 1: Latest email requests
-    const latestKeywords = [
-      "latest email",
-      "newest email",
-      "most recent email",
-      "last email",
-      "show my inbox"
-    ];
-    const isLatest = latestKeywords.some(kw => qLower.includes(kw));
-
-    if (isLatest) {
-      params = {
-        limit: 1,
-        orderBy: { internalDate: "desc" }
-      };
-    } else if (!qClean) {
-      // Rule 2: Empty search
-      params = {
-        limit
-      };
-    } else {
-      // Rule 3 & 4: Parsing operators and text search
-      const operatorRegex = /\b(from|to|subject|has|label|is):("[^"]+"|[^\s]+)/gi;
-      let match;
-      const parsedOperators: Record<string, string> = {};
-
-      while ((match = operatorRegex.exec(qClean)) !== null) {
-        const key = match[1].toLowerCase();
-        let val = match[2];
-        if (val.startsWith('"') && val.endsWith('"')) {
-          val = val.substring(1, val.length - 1);
-        }
-        parsedOperators[key] = val;
-      }
-
-      const remainingText = qClean.replace(operatorRegex, "").replace(/\s+/g, " ").trim();
-
-      const where: Record<string, any> = {};
-      let hasConditions = false;
-
-      // Supported operators
-      if (parsedOperators.from) {
-        where.from = { contains: parsedOperators.from };
-        hasConditions = true;
-      }
-      if (parsedOperators.to) {
-        where.to = { contains: parsedOperators.to };
-        hasConditions = true;
-      }
-      if (parsedOperators.subject) {
-        where.subject = { contains: parsedOperators.subject };
-        hasConditions = true;
-      }
-
-      // Rule 4: Text search only / remaining text search
-      if (remainingText) {
-        const textFilter = {
-          OR: [
-            { subject: { contains: remainingText } },
-            { snippet: { contains: remainingText } },
-            { body: { contains: remainingText } }
-          ]
-        };
-
-        if (hasConditions) {
-          where.OR = textFilter.OR;
-        } else {
-          params.where = textFilter;
-        }
-      }
-
-      if (hasConditions) {
-        params.where = where;
-      }
-    }
-
-    console.log(
-      "[GMAIL QUERY]",
-      JSON.stringify(params, null, 2)
+    // Step 2: Fetch full details for each message
+    const messages = await Promise.all(
+      listResult.messages.map((m: any) =>
+        corsairRun(tenant_id, "gmail.api.messages.get", {
+          userId: "me",
+          id: m.id,
+          format: "full"
+        })
+      )
     );
 
-    const result = await corsairRun(tenant_id, "gmail.db.messages.search", params);
-
-    console.log(
-      "[GMAIL RESULT]",
-      JSON.stringify(result, null, 2)
-    );
-
-    return result;
+    return messages;
   },
   {
     name: "search_emails",
@@ -123,10 +50,26 @@ export const searchEmails = tool(
 
 export const draftEmail = tool(
   async ({ to, subject, body, tenant_id }) => {
+    // Construct RFC 2822 compliant email message
+    const message = [
+      `To: ${to.join(", ")}`,
+      `Subject: ${subject}`,
+      `Content-Type: text/plain; charset=utf-8`,
+      ``,
+      body
+    ].join('\r\n');
+    
+    // Base64url encode the message (Gmail API requirement)
+    const encodedMessage = Buffer.from(message)
+      .toString("base64")
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "");
+
     return corsairRun(tenant_id, "gmail.api.drafts.create", {
-      to,
-      subject,
-      body,
+      message: {
+        raw: encodedMessage
+      }
     });
   },
   {
@@ -154,6 +97,37 @@ export const sendEmail = tool(
     description: "Send an existing Gmail draft by its draft ID.",
     schema: z.object({
       draft_id: z.string().describe("The Gmail draft ID to send"),
+      tenant_id: z.string().describe("The tenant/user ID"),
+    }),
+  }
+);
+
+// ── Get email details ─────────────────────────────────────────────────────────
+
+export const getEmailDetails = tool(
+  async ({ message_id, tenant_id }) => {
+    console.log(`[EMAIL DETAILS] Fetching message id=${message_id}`);
+
+    const result = await corsairRun(tenant_id, "gmail.api.messages.get", {
+      userId: "me",
+      id: message_id,
+      format: "full",
+    });
+
+    console.log("[EMAIL DETAILS]", JSON.stringify(result, null, 2));
+
+    return result;
+  },
+  {
+    name: "get_email_details",
+    description:
+      "Fetch the full details of a single Gmail message — subject, body, sender, recipients, and date. " +
+      "Use this after search_emails returns a message ID (data.id) to get the actual email content. " +
+      "Always call this when the user asks to 'read', 'open', or see the full content of an email.",
+    schema: z.object({
+      message_id: z
+        .string()
+        .describe("The Gmail message ID obtained from search_emails (data.id field)"),
       tenant_id: z.string().describe("The tenant/user ID"),
     }),
   }

@@ -4,7 +4,16 @@
  * Returns a plain JSON response (not SSE) so the dashboard can await it directly.
  * Shape: { response: string, sources: string[], thoughts: any[] }
  */
-export async function POST(req: Request): Promise<Response> {
+import { NextRequest, NextResponse } from "next/server";
+import { requirePremiumAccess } from "@/lib/auth";
+
+export async function POST(req: NextRequest): Promise<Response> {
+  try {
+    await requirePremiumAccess(req);
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message || "Unauthorized" }, { status: 403 });
+  }
+
   const body = await req.json();
 
   let agentResponse: Response;

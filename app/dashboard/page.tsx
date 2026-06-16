@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import MemorySidebar, { Connector } from '@/components/dashboard/MemorySidebar';
-import IntelligencePanel from '@/components/dashboard/IntelligencePanel';
+import CenterWorkspace, { CalendarEvent } from '@/components/dashboard/CenterWorkspace';
 import ChatWindow, { ChatMessage } from '@/components/dashboard/ChatWindow';
 import PromptInput from '@/components/dashboard/PromptInput';
 import { Memory } from '@/components/dashboard/MemoryCard';
@@ -166,11 +166,149 @@ export default function DashboardPage() {
     return 1200;
   });
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [activeNav, setActiveNav] = useState<'inbox' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null>(null);
+  const [activeNav, setActiveNav] = useState<'inbox' | 'calendar' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null>('inbox');
   const [selectedCategories, setSelectedCategories] = useState<string[]>([
     'msg', 'ecommerce', 'crm', 'project', 'ai', 'analytics', 'collab'
   ]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [activeChannel, setActiveChannel] = useState<string | null>('email');
+
+  // Real Gmail integration states
+  const [emails, setEmails] = useState<any[]>([]);
+  const [isLoadingEmails, setIsLoadingEmails] = useState(false);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [gmailConnectUrl, setGmailConnectUrl] = useState<string | null>(null);
+
+  const fetchEmails = async () => {
+    if (!userEmail) return;
+    setIsLoadingEmails(true);
+    setEmailError(null);
+    setGmailConnectUrl(null);
+    try {
+      const tenantId = getTenantId(userName, userEmail);
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/corsair/gmail?userId=${tenantId}&limit=20`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      
+      if (!res.ok) {
+        if (res.status === 401) {
+          const data = await res.json();
+          setGmailConnectUrl(data.connectUrl || null);
+          throw new Error("Gmail not connected");
+        }
+        throw new Error(`Failed to fetch emails: ${res.statusText}`);
+      }
+      
+      const data = await res.json();
+      if (data.success) {
+        setEmails(data.emails || []);
+      } else {
+        throw new Error(data.error || 'Failed to fetch emails');
+      }
+    } catch (err: any) {
+      console.error('[Dashboard] Error fetching emails:', err);
+      setEmailError(err.message || 'Failed to load emails');
+    } finally {
+      setIsLoadingEmails(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeNav === 'inbox' && activeChannel === 'email' && userEmail) {
+      fetchEmails();
+    }
+  }, [activeNav, activeChannel, userEmail, userName]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Real Calendar integration states
+  const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
+  const [isLoadingCalendar, setIsLoadingCalendar] = useState(false);
+  const [calendarError, setCalendarError] = useState<string | null>(null);
+  const [calendarConnectUrl, setCalendarConnectUrl] = useState<string | null>(null);
+
+  const fetchCalendar = async () => {
+    if (!userEmail) return;
+    setIsLoadingCalendar(true);
+    setCalendarError(null);
+    setCalendarConnectUrl(null);
+    try {
+      const tenantId = getTenantId(userName, userEmail);
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/corsair/calendar?userId=${tenantId}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      
+      if (!res.ok) {
+        if (res.status === 401) {
+          const data = await res.json();
+          setCalendarConnectUrl(data.connectUrl || null);
+          throw new Error("Calendar not connected");
+        }
+        throw new Error(`Failed to fetch calendar: ${res.statusText}`);
+      }
+      
+      const data = await res.json();
+      if (data.success) {
+        const events = Array.isArray(data.events) ? data.events : [];
+        setCalendarEvents(events);
+      } else {
+        throw new Error(data.error || 'Failed to fetch calendar');
+      }
+    } catch (err: any) {
+      console.error('[Dashboard] Error fetching calendar:', err);
+      setCalendarError(err.message || 'Failed to load calendar');
+    } finally {
+      setIsLoadingCalendar(false);
+    }
+  };
+
+  const saveCalendarEvent = async (eventData: {
+    title: string;
+    description: string;
+    startTime: string;
+    endTime: string;
+    attendees?: string[];
+    location?: string;
+  }) => {
+    if (!userEmail) return;
+    try {
+      const tenantId = getTenantId(userName, userEmail);
+      const token = localStorage.getItem('token');
+      const res = await fetch('/api/corsair/calendar', {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          userId: tenantId,
+          ...eventData
+        })
+      });
+      
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to create calendar event');
+      }
+      
+      // Reload calendar events after saving
+      await fetchCalendar();
+      return { success: true };
+    } catch (err: any) {
+      console.error('[Dashboard] Error saving calendar event:', err);
+      throw err;
+    }
+  };
+
+  useEffect(() => {
+    if (activeNav === 'calendar' && userEmail) {
+      fetchCalendar();
+    }
+  }, [activeNav, userEmail]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -201,6 +339,17 @@ export default function DashboardPage() {
 
         const data = await res.json();
         if (data.user) {
+          const isPremium =
+            data.user.isDemoUser ||
+            data.user.id === 'demo-user' ||
+            data.user.subscriptionStatus === 'active' ||
+            data.user.subscriptionStatus === 'trial';
+
+          if (!isPremium) {
+            router.push('/pricing?reason=subscription_required');
+            return;
+          }
+
           const name = data.user.name || getNameFromEmail(data.user.email);
           setUserName(name);
           setUserInitials(getInitials(name));
@@ -685,9 +834,13 @@ export default function DashboardPage() {
         content: m.text,
       }));
 
+      const token = localStorage.getItem('token');
       const res = await fetch('/api/agent/chat/sync', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify({
           message: queryText,
           user_id: userEmail || 'dashboard-user',
@@ -743,6 +896,13 @@ export default function DashboardPage() {
       setThinkingState({ isThinking: false, step: 0, progress: 0, query: '' });
     }
   };
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    router.push('/login');
+  };
+
   return (
     <div
       className={!isDarkMode ? 'dashboard-light-mode' : ''}
@@ -805,6 +965,8 @@ export default function DashboardPage() {
           setSelectedCategories={setSelectedCategories}
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
+          activeChannel={activeChannel}
+          setActiveChannel={setActiveChannel}
         />
       </div>
 
@@ -812,7 +974,7 @@ export default function DashboardPage() {
       <div
         style={{
           marginLeft: isMobile ? 0 : ((activeNav === 'inbox' || activeNav === 'integrations') ? '440px' : '200px'),
-          marginRight: (isMobile || isTablet || activeNav === 'integrations') ? 0 : '320px',
+          marginRight: (isMobile || isTablet || activeNav === 'integrations') ? 0 : '380px',
           flex: 1,
           minWidth: 0,
           height: '100vh',
@@ -855,42 +1017,65 @@ export default function DashboardPage() {
             userInitials={userInitials}
           />
         ) : (
-          <>
-            {/* Chat Stream Window */}
-            <div style={{ flex: 1, zIndex: 1, overflow: 'hidden' }}>
-              <ChatWindow
-                messages={messages}
-                selectedMemoryTitle={activeMemory ? activeMemory.title : null}
-                thinkingState={thinkingState}
-                onClickTemplate={handleSendMessage}
-                onNewThought={handleNewThought}
-                isDarkMode={isDarkMode}
-                isMobile={isMobile}
-                onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
-                userName={userName}
-                userInitials={userInitials}
-              />
-            </div>
-
-            {/* Prompt Input Bar (Fixed Bottom) */}
-            <div style={{ zIndex: 2, position: 'relative' }}>
-              <PromptInput
-                onSend={handleSendMessage}
-                disabled={thinkingState.isThinking}
-                isDarkMode={isDarkMode}
-                isMobile={isMobile}
-              />
-            </div>
-          </>
+          <CenterWorkspace
+            activeNav={activeNav}
+            activeChannel={activeChannel}
+            isDarkMode={isDarkMode}
+            emails={emails}
+            isLoadingEmails={isLoadingEmails}
+            emailError={emailError}
+            gmailConnectUrl={gmailConnectUrl}
+            onRefetchEmails={fetchEmails}
+            calendarEvents={calendarEvents}
+            isLoadingCalendar={isLoadingCalendar}
+            calendarError={calendarError}
+            calendarConnectUrl={calendarConnectUrl}
+            onRefetchCalendar={fetchCalendar}
+            onSaveCalendarEvent={saveCalendarEvent}
+          />
         )}
       </div>
 
-      {/* 3. Right Intelligence Sidebar (320px) */}
-      {!(isMobile || isTablet) && activeNav !== 'integrations' && (
-        <IntelligencePanel 
-          isDarkMode={isDarkMode}
-        />
-      )}
+      {/* 3. Right Sidebar (Chat & Agent) - 380px */}
+      <div
+        style={{
+          position: 'fixed',
+          right: 0,
+          top: 0,
+          height: '100vh',
+          width: isMobile ? '100%' : '380px',
+          display: isMobile && !isSidebarOpen ? 'none' : 'flex',
+          flexDirection: 'column',
+          backgroundColor: isDarkMode ? '#1A1B1E' : '#F7F5F0',
+          borderLeft: `1px solid ${isDarkMode ? '#2A2B2E' : '#DDD9D0'}`,
+          zIndex: 40,
+        }}
+      >
+        <div style={{ flex: 1, overflow: 'hidden' }}>
+          <ChatWindow
+            messages={messages}
+            selectedMemoryTitle={activeMemory ? activeMemory.title : null}
+            thinkingState={thinkingState}
+            onClickTemplate={handleSendMessage}
+            onNewThought={handleNewThought}
+            isDarkMode={isDarkMode}
+            isMobile={isMobile}
+            onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
+            userName={userName}
+            userInitials={userInitials}
+            onLogout={handleLogout}
+          />
+        </div>
+
+        <div style={{ position: 'relative', zIndex: 2 }}>
+          <PromptInput
+            onSend={handleSendMessage}
+            disabled={thinkingState.isThinking}
+            isDarkMode={isDarkMode}
+            isMobile={isMobile}
+          />
+        </div>
+      </div>
     </div>
   );
 }

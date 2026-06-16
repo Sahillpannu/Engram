@@ -15,6 +15,9 @@ export const corsairInstance = corsairClient.instance(
   process.env.CORSAIR_INSTANCE_ID!
 )
 
+// CLI needs the INSTANCE exported as "corsair", not the client
+export const corsair = corsairInstance
+
 export function corsairTenant(tenantId: string) {
   return corsairInstance.tenant(tenantId)
 }

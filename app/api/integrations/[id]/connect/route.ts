@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { corsairInstance } from "@/lib/corsair"
 import { getIntegrationById } from "@/lib/integrations/registry"
-import { extractBearerToken, verifyJwt } from "@/lib/auth"
+import { requirePremiumAccess } from "@/lib/auth"
 
 // The Corsair SDK uses a strict literal union for plugin IDs.
 // We cast our registry strings to satisfy it.
@@ -22,8 +22,7 @@ export async function POST(
   try {
     const { id } = await params
 
-    const token = extractBearerToken(req.headers.get("Authorization"))
-    const payload = verifyJwt(token)
+    const payload = await requirePremiumAccess(req)
     
     // Derive tenant ID identically to the frontend dashboard page to avoid mismatching.
     const name = payload.name;
@@ -73,9 +72,12 @@ export async function POST(
       expiresAt,
       provider: id,
     })
-  } catch (error) {
+  } catch (error: any) {
     const { id } = await params.catch(() => ({ id: "unknown" }))
     console.error(`[integrations/${id}/connect] Error:`, error)
+    if (error.message === 'Subscription required' || error.message === 'No token provided' || error.message === 'Invalid or expired token') {
+      return NextResponse.json({ error: error.message }, { status: error.message === 'Subscription required' ? 403 : 401 })
+    }
     return NextResponse.json(
       { error: "Failed to generate connect link" },
       { status: 500 }

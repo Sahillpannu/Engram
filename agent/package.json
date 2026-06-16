@@ -7,20 +7,23 @@
     "start": "tsx src/main.ts"
   },
   "dependencies": {
+    "@corsair-dev/app": "^0.1.5",
+    "@corsair-dev/cli": "^0.1.19",
+    "@hono/node-server": "latest",
     "@langchain/core": "latest",
     "@langchain/langgraph": "latest",
     "@langchain/openai": "latest",
     "@qdrant/js-client-rest": "latest",
-    "hono": "latest",
-    "@hono/node-server": "latest",
-    "openai": "latest",
-    "zod": "latest",
+    "concurrently": "latest",
+    "corsair": "^0.1.76",
     "dotenv": "latest",
-    "concurrently": "latest"
+    "hono": "latest",
+    "openai": "latest",
+    "zod": "latest"
   },
   "devDependencies": {
+    "@types/node": "latest",
     "tsx": "latest",
-    "typescript": "latest",
-    "@types/node": "latest"
+    "typescript": "latest"
   }
 }

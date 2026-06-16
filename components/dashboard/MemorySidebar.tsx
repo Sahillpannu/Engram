@@ -21,7 +21,8 @@ import {
   Bell,
   AlertCircle,
   Check,
-  ChevronDown
+  ChevronDown,
+  Calendar
 } from 'lucide-react';
 import { IntegrationApp } from '../integrations/IntegrationCard';
 
@@ -43,13 +44,15 @@ interface MemorySidebarProps {
   isDarkMode: boolean;
   onToggleTheme: () => void;
   isMobile?: boolean;
-  activeNav: 'inbox' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null;
-  setActiveNav: (nav: 'inbox' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null) => void;
+  activeNav: 'inbox' | 'calendar' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null;
+  setActiveNav: (nav: 'inbox' | 'calendar' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null) => void;
   integrationApps?: IntegrationApp[];
   selectedCategories: string[];
   setSelectedCategories: React.Dispatch<React.SetStateAction<string[]>>;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
+  activeChannel?: string | null;
+  setActiveChannel?: (channel: string | null) => void;
 }
 
 export default function MemorySidebar({
@@ -66,6 +69,8 @@ export default function MemorySidebar({
   setSelectedCategories,
   searchQuery,
   setSearchQuery,
+  activeChannel,
+  setActiveChannel,
 }: MemorySidebarProps) {
   const [activeCategory, setActiveCategory] = useState<'open' | 'awaiting' | 'snoozed' | 'sla' | 'resolved'>('open');
 
@@ -149,6 +154,7 @@ export default function MemorySidebar({
 
   const navItems = [
     { id: 'inbox', label: 'Inbox', icon: Inbox },
+    { id: 'calendar', label: 'Calendar', icon: Calendar },
   ] as const;
 
   const manageItems = [
@@ -162,26 +168,29 @@ export default function MemorySidebar({
 
   const inboxCategories = [
     { id: 'open', label: 'Open', icon: Inbox, count: null },
-    { id: 'awaiting', label: 'Awaiting', icon: Clock, count: 5 },
-    { id: 'snoozed', label: 'Snoozed', icon: Bell, count: 2 },
-    { id: 'sla', label: 'Overdue SLA', icon: AlertCircle, count: 2 },
-    { id: 'resolved', label: 'Resolved', icon: Check, count: 12 },
+    { id: 'awaiting', label: 'Awaiting', icon: Clock, count: null },
+    { id: 'snoozed', label: 'Snoozed', icon: Bell, count: null },
+    { id: 'sla', label: 'Overdue SLA', icon: AlertCircle, count: null },
+    { id: 'resolved', label: 'Resolved', icon: Check, count: null },
   ] as const;
 
-  const channels = [
-    { label: 'Email', icon: Mail, count: 6, color: '#EA4335' },
-    { label: 'Chat', icon: MessageSquare, isDot: true, color: '#10B981' },
-    { label: 'WhatsApp', icon: Phone, count: null, color: '#25D366' },
-    { label: 'Slack', icon: MessageSquare, count: 16, color: '#4A154B' },
-    { label: 'Shopify', icon: ShoppingBag, count: 4, color: '#95BF47' },
-    { label: 'Stripe', icon: CreditCard, count: 2, color: '#635BFF' },
+  const channels: Array<{
+    id: string;
+    label: string;
+    icon: any;
+    count?: number | null;
+    isDot?: boolean;
+    color?: string;
+  }> = [
+    { id: 'email', label: 'Email', icon: Mail, count: null, color: '#EA4335' },
+    { id: 'chat', label: 'Chat', icon: MessageSquare, isDot: false, color: '#10B981' },
+    { id: 'whatsapp', label: 'WhatsApp', icon: Phone, count: null, color: '#25D366' },
+    { id: 'slack', label: 'Slack', icon: MessageSquare, count: null, color: '#4A154B' },
+    { id: 'shopify', label: 'Shopify', icon: ShoppingBag, count: null, color: '#95BF47' },
+    { id: 'stripe', label: 'Stripe', icon: CreditCard, count: null, color: '#635BFF' },
   ];
 
-  const directMessages = [
-    { name: 'Sarah Mitchell', text: 'I was charged twice for my monthly subscription...', tag: 'AI gen', tagColor: '#EEF2FF', tagTextColor: '#4338CA', time: '2m ago' },
-    { name: 'David Chen', text: 'Can you help me upgrade my plan to Enterprise?', tag: 'AI drafted', tagColor: '#EEF2FF', tagTextColor: '#4338CA', time: '8m ago' },
-    { name: 'Emma Wilson', text: 'The API integration is failing on our end...', tag: 'Escalated', tagColor: '#FEF2F2', tagTextColor: '#DC2626', time: '15m ago' },
-  ];
+  const directMessages: any[] = [];
 
   return (
     <div
@@ -492,9 +501,11 @@ export default function MemorySidebar({
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', marginBottom: '18px' }}>
             {channels.map((chan, idx) => {
               const IconComp = chan.icon;
+              const isChanActive = activeChannel === chan.id;
               return (
                 <div
                   key={idx}
+                  onClick={() => setActiveChannel?.(isChanActive ? null : chan.id)}
                   style={{
                     height: '36px',
                     padding: '0 10px',
@@ -503,14 +514,15 @@ export default function MemorySidebar({
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     cursor: 'pointer',
+                    backgroundColor: isChanActive ? colors.activeBg : 'transparent',
                     transition: 'background 0.1s ease',
                   }}
-                  onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = colors.switcherBg; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
+                  onMouseEnter={(e) => { if (!isChanActive) e.currentTarget.style.backgroundColor = colors.switcherBg; }}
+                  onMouseLeave={(e) => { if (!isChanActive) e.currentTarget.style.backgroundColor = 'transparent'; }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
                     <IconComp size={14} style={{ color: chan.color }} />
-                    <span style={{ fontSize: '13px', fontWeight: 500, color: colors.labelText }}>{chan.label}</span>
+                    <span style={{ fontSize: '13px', fontWeight: isChanActive ? 600 : 500, color: isChanActive ? colors.activeText : colors.labelText }}>{chan.label}</span>
                   </div>
                   {chan.count && (
                     <span style={{
@@ -531,69 +543,73 @@ export default function MemorySidebar({
           </div>
 
           {/* Section title: Direct Messages */}
-          <div style={{
-            fontSize: '11px',
-            fontWeight: 700,
-            color: colors.sectionLabel,
-            textTransform: 'uppercase',
-            letterSpacing: '0.7px',
-            paddingLeft: '4px',
-            marginBottom: '12px',
-          }}>
-            Direct Messages
-          </div>
+          {directMessages.length > 0 && (
+            <>
+              <div style={{
+                fontSize: '11px',
+                fontWeight: 700,
+                color: colors.sectionLabel,
+                textTransform: 'uppercase',
+                letterSpacing: '0.7px',
+                paddingLeft: '4px',
+                marginBottom: '12px',
+              }}>
+                Direct Messages
+              </div>
 
-          {/* Direct Messages List */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {directMessages.map((dm, idx) => (
-              <div
-                key={idx}
-                style={{
-                  padding: '12px 14px',
-                  borderRadius: '10px',
-                  backgroundColor: colors.dmBg,
-                  border: `1px solid ${colors.dmBorder}`,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '4px',
-                  cursor: 'pointer',
-                  transition: 'all 0.12s ease',
-                  boxShadow: isDarkMode ? 'none' : '0 1px 3px rgba(0,0,0,0.04)',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = colors.dmHoverBg;
-                  e.currentTarget.style.boxShadow = isDarkMode ? 'none' : '0 2px 8px rgba(0,0,0,0.06)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = colors.dmBg;
-                  e.currentTarget.style.boxShadow = isDarkMode ? 'none' : '0 1px 3px rgba(0,0,0,0.04)';
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: '13px', fontWeight: 600, color: colors.headingText }}>{dm.name}</span>
-                  <span style={{ fontSize: '10px', color: colors.inactiveIcon }}>{dm.time}</span>
-                </div>
-                <p style={{ fontSize: '12px', color: colors.inactiveText, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: '1.5' }}>
-                  {dm.text}
-                </p>
-                <div style={{ display: 'flex', gap: '4px', marginTop: '3px' }}>
-                  <span
+              {/* Direct Messages List */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {directMessages.map((dm, idx) => (
+                  <div
+                    key={idx}
                     style={{
-                      fontSize: '10px',
-                      fontWeight: 600,
-                      padding: '2px 7px',
-                      borderRadius: '4px',
-                      backgroundColor: dm.tagColor,
-                      color: dm.tagTextColor,
-                      letterSpacing: '0.1px',
+                      padding: '12px 14px',
+                      borderRadius: '10px',
+                      backgroundColor: colors.dmBg,
+                      border: `1px solid ${colors.dmBorder}`,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '4px',
+                      cursor: 'pointer',
+                      transition: 'all 0.12s ease',
+                      boxShadow: isDarkMode ? 'none' : '0 1px 3px rgba(0,0,0,0.04)',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = colors.dmHoverBg;
+                      e.currentTarget.style.boxShadow = isDarkMode ? 'none' : '0 2px 8px rgba(0,0,0,0.06)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = colors.dmBg;
+                      e.currentTarget.style.boxShadow = isDarkMode ? 'none' : '0 1px 3px rgba(0,0,0,0.04)';
                     }}
                   >
-                    {dm.tag}
-                  </span>
-                </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span style={{ fontSize: '13px', fontWeight: 600, color: colors.headingText }}>{dm.name}</span>
+                      <span style={{ fontSize: '10px', color: colors.inactiveIcon }}>{dm.time}</span>
+                    </div>
+                    <p style={{ fontSize: '12px', color: colors.inactiveText, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: '1.5' }}>
+                      {dm.text}
+                    </p>
+                    <div style={{ display: 'flex', gap: '4px', marginTop: '3px' }}>
+                      <span
+                        style={{
+                          fontSize: '10px',
+                          fontWeight: 600,
+                          padding: '2px 7px',
+                          borderRadius: '4px',
+                          backgroundColor: dm.tagColor,
+                          color: dm.tagTextColor,
+                          letterSpacing: '0.1px',
+                        }}
+                      >
+                        {dm.tag}
+                      </span>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </>
+          )}
         </div>
       )}
 

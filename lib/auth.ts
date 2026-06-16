@@ -5,6 +5,7 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { eq } from 'drizzle-orm';
+import { NextRequest } from 'next/server';
 import { db } from './db';
 import { users } from './schema';
 
@@ -24,6 +25,8 @@ export interface JwtPayload {
   id: string;
   email: string;
   name?: string;
+  isDemoUser?: boolean;
+  subscriptionStatus?: "active" | "inactive" | "trial" | "expired";
   iat?: number;
   exp?: number;
 }
@@ -47,6 +50,7 @@ export async function signup(email: string, password: string, name?: string): Pr
 
   const passwordHash = await bcrypt.hash(password, 10);
 
+  const isPremiumUser = email.toLowerCase() === 'hiteshdhayal@gmail.com';
   const inserted = await db
     .insert(users)
     .values({
@@ -54,6 +58,7 @@ export async function signup(email: string, password: string, name?: string): Pr
       passwordHash,
       name: name ?? null,
       authProvider: 'credentials',
+      subscriptionStatus: isPremiumUser ? 'active' : 'inactive',
     })
     .returning();
 
@@ -61,7 +66,13 @@ export async function signup(email: string, password: string, name?: string): Pr
   console.log(`[AUTH] User created successfully: id=${newUser.id}`);
 
   const token = jwt.sign(
-    { id: newUser.id, email: newUser.email, name: newUser.name ?? undefined },
+    { 
+      id: newUser.id, 
+      email: newUser.email, 
+      name: newUser.name ?? undefined,
+      isDemoUser: false,
+      subscriptionStatus: newUser.subscriptionStatus
+    },
     JWT_SECRET,
     { expiresIn: '24h' }
   );
@@ -84,6 +95,31 @@ export async function login(email: string, password: string): Promise<AuthResult
 
   console.log(`[AUTH] Login attempt: email=${email}`);
 
+  // Special Demo Account Access Bypass (Hackathon requirements)
+  if (email === 'chaicode' && password === 'hitesh_will_win') {
+    console.log(`[AUTH] Special demo account login: user=${email}`);
+    const token = jwt.sign(
+      {
+        id: "demo-user",
+        email: "demo@engram.ai",
+        name: "Chaicode Demo",
+        isDemoUser: true,
+        subscriptionStatus: "active",
+      },
+      JWT_SECRET,
+      { expiresIn: "24h" }
+    );
+    return {
+      success: true,
+      token,
+      user: {
+        id: "demo-user",
+        email: "demo@engram.ai",
+        name: "Chaicode Demo",
+      },
+    };
+  }
+
   const rows = await db.select().from(users).where(eq(users.email, email)).limit(1);
   const user = rows[0];
 
@@ -98,8 +134,19 @@ export async function login(email: string, password: string): Promise<AuthResult
 
   console.log(`[AUTH] User loaded from Neon: id=${user.id}`);
 
+  if (user.email.toLowerCase() === 'hiteshdhayal@gmail.com' && user.subscriptionStatus !== 'active') {
+    user.subscriptionStatus = 'active';
+    await db.update(users).set({ subscriptionStatus: 'active' }).where(eq(users.id, user.id));
+  }
+
   const token = jwt.sign(
-    { id: user.id, email: user.email, name: user.name ?? undefined },
+    { 
+      id: user.id, 
+      email: user.email, 
+      name: user.name ?? undefined,
+      isDemoUser: false,
+      subscriptionStatus: user.subscriptionStatus
+    },
     JWT_SECRET,
     { expiresIn: '24h' }
   );
@@ -144,6 +191,7 @@ export async function googleLogin(accessToken: string): Promise<AuthResult> {
   if (!user) {
     // Create new Google user
     console.log(`[AUTH] Google user not found — creating in Neon: email=${email}`);
+    const isPremiumUser = email.toLowerCase() === 'hiteshdhayal@gmail.com';
     const inserted = await db
       .insert(users)
       .values({
@@ -151,24 +199,39 @@ export async function googleLogin(accessToken: string): Promise<AuthResult> {
         name: name ?? null,
         authProvider: 'google',
         passwordHash: null,
+        subscriptionStatus: isPremiumUser ? 'active' : 'inactive',
       })
       .returning();
     user = inserted[0];
   } else {
-    // Optionally backfill name if missing
+    // Optionally backfill name if missing and auto-upgrade subscription
+    const isPremiumUser = email.toLowerCase() === 'hiteshdhayal@gmail.com';
+    const updates: any = {};
     if (name && !user.name) {
+      updates.name = name;
+    }
+    if (isPremiumUser && user.subscriptionStatus !== 'active') {
+      updates.subscriptionStatus = 'active';
+    }
+    if (Object.keys(updates).length > 0) {
       await db
         .update(users)
-        .set({ name })
+        .set(updates)
         .where(eq(users.id, user.id));
-      user = { ...user, name };
+      user = { ...user, ...updates };
     }
   }
 
   console.log(`[AUTH] Google user found/created in Neon: email=${user.email}`);
 
   const jwtToken = jwt.sign(
-    { id: user.id, email: user.email, name: user.name ?? undefined },
+    { 
+      id: user.id, 
+      email: user.email, 
+      name: user.name ?? undefined,
+      isDemoUser: false,
+      subscriptionStatus: user.subscriptionStatus
+    },
     JWT_SECRET,
     { expiresIn: '24h' }
   );
@@ -218,4 +281,35 @@ export function extractBearerToken(authHeader: string | null): string {
     throw new Error('No token provided');
   }
   return authHeader.split(' ')[1];
+}
+
+// ─────────────────────────────────────────────
+// requirePremiumAccess — premium endpoint guard
+// ─────────────────────────────────────────────
+
+export async function requirePremiumAccess(request: NextRequest): Promise<JwtPayload> {
+  const authHeader = request.headers.get('Authorization');
+  const token = extractBearerToken(authHeader);
+  const decoded = verifyJwt(token) as JwtPayload;
+
+  if (decoded.isDemoUser || decoded.id === 'demo-user' || decoded.email?.toLowerCase() === 'hiteshdhayal@gmail.com') {
+    return decoded;
+  }
+
+  // Fetch from Neon DB to avoid stale client tokens
+  const rows = await db.select().from(users).where(eq(users.id, decoded.id)).limit(1);
+  const user = rows[0];
+
+  if (!user) {
+    throw new Error('User not found');
+  }
+
+  if (user.subscriptionStatus === 'active' || user.subscriptionStatus === 'trial' || user.email.toLowerCase() === 'hiteshdhayal@gmail.com') {
+    return {
+      ...decoded,
+      subscriptionStatus: 'active'
+    };
+  }
+
+  throw new Error('Subscription required');
 }

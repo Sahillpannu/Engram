@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getIntegrationById } from "@/lib/integrations/registry"
-import { extractBearerToken, verifyJwt } from "@/lib/auth"
+import { requirePremiumAccess } from "@/lib/auth"
 
 /**
  * POST /api/integrations/[id]/disconnect
@@ -22,8 +22,7 @@ export async function POST(
   const { id } = await params
 
   try {
-    const token = extractBearerToken(req.headers.get("Authorization"))
-    verifyJwt(token) // Ensures only authenticated users can disconnect
+    await requirePremiumAccess(req)
 
     const integration = getIntegrationById(id)
 
@@ -38,8 +37,11 @@ export async function POST(
       provider: id,
       message: `${integration.name} disconnected. Re-connect any time to restore access.`,
     })
-  } catch (error) {
+  } catch (error: any) {
     console.error(`[integrations/${id}/disconnect] Error:`, error)
+    if (error.message === 'Subscription required' || error.message === 'No token provided' || error.message === 'Invalid or expired token') {
+      return NextResponse.json({ error: error.message }, { status: error.message === 'Subscription required' ? 403 : 401 })
+    }
     return NextResponse.json(
       { error: "Failed to process disconnect" },
       { status: 500 }

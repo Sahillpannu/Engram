@@ -42,6 +42,7 @@ export default function LoginPage() {
 
       // Successful login
       localStorage.setItem('token', data.token);
+      document.cookie = `token=${data.token}; path=/; max-age=86400; SameSite=Lax`;
       router.push('/dashboard'); 
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : String(err));
@@ -67,6 +68,7 @@ export default function LoginPage() {
         }
 
         localStorage.setItem('token', data.token);
+        document.cookie = `token=${data.token}; path=/; max-age=86400; SameSite=Lax`;
         router.push('/dashboard'); 
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : String(err));
@@ -329,13 +331,74 @@ export default function LoginPage() {
             color: '#000',
             fontSize: '15px',
             fontWeight: 700,
-            marginTop: '40px'
+            marginTop: '40px',
+            marginBottom: '0'
           }}>
             Don&apos;t have an account?{' '}
             <Link href="/signup" style={{ color: '#000', textDecoration: 'underline', fontWeight: 900 }}>
               Sign up
             </Link>
           </p>
+
+          <div style={{
+            marginTop: '32px',
+            padding: '20px',
+            backgroundColor: '#f9f9f9',
+            border: '2px dashed #c9a84c',
+            borderRadius: '6px',
+            textAlign: 'center',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px'
+          }}>
+            <h3 style={{ fontSize: '14px', fontWeight: 800, color: '#000', margin: 0, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+              ⚡ Try Engram AI Demo
+            </h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '13px', color: '#444' }}>
+              <div><strong>Username:</strong> <code style={{ backgroundColor: '#eaeaea', padding: '2px 6px', borderRadius: '3px' }}>chaicode</code></div>
+              <div><strong>Password:</strong> <code style={{ backgroundColor: '#eaeaea', padding: '2px 6px', borderRadius: '3px' }}>hitesh_will_win</code></div>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                setLoading(true);
+                setError('');
+                try {
+                  const res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: 'chaicode', password: 'hitesh_will_win' }),
+                  });
+                  const data = await res.json();
+                  if (!res.ok) throw new Error(data.error || 'Failed to login as Demo');
+                  localStorage.setItem('token', data.token);
+                  document.cookie = `token=${data.token}; path=/; max-age=86400; SameSite=Lax`;
+                  router.push('/dashboard');
+                } catch (err: any) {
+                  setError(err.message || 'Failed to login as Demo');
+                } finally {
+                  setLoading(false);
+                }
+              }}
+              disabled={loading}
+              style={{
+                background: '#000',
+                color: '#fff',
+                border: '2px solid #000',
+                padding: '10px 14px',
+                fontSize: '13px',
+                fontWeight: 800,
+                cursor: loading ? 'not-allowed' : 'pointer',
+                borderRadius: '4px',
+                transition: 'all 0.15s ease',
+                textTransform: 'uppercase'
+              }}
+              onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#222'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#000'; }}
+            >
+              Login as Demo
+            </button>
+          </div>
         </div>
       </div>
     </div>

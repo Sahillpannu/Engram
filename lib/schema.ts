@@ -6,6 +6,7 @@ export const users = pgTable("users", {
   passwordHash: text("password_hash"),
   name: text("name"),
   authProvider: text("auth_provider"),
+  subscriptionStatus: text("subscription_status").default("inactive").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

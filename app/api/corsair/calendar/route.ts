@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from "next/server"
 import { corsairInstance } from "@/lib/corsair"
+import { requirePremiumAccess } from "@/lib/auth"
 
 export async function GET(req: NextRequest) {
+  try {
+    await requirePremiumAccess(req)
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message || "Unauthorized" }, { status: 403 })
+  }
+
   try {
     const { searchParams } = new URL(req.url)
     const userId = searchParams.get("userId")
@@ -27,10 +34,26 @@ export async function GET(req: NextRequest) {
       )
     }
 
+    let events: any[] = []
+    const data = result.data as any
+    if (data) {
+      if (Array.isArray(data)) {
+        events = data
+      } else if (data.items && Array.isArray(data.items)) {
+        events = data.items
+      } else if (typeof data === "object") {
+        if (data.kind === "calendar#events") {
+          events = []
+        } else {
+          events = [data]
+        }
+      }
+    }
+
     return NextResponse.json({
       success: true,
-      events: result.data,
-      count: Array.isArray(result.data) ? result.data.length : 0
+      events,
+      count: events.length
     })
   } catch (error) {
     console.error("Calendar read failed:", error)
@@ -42,6 +65,12 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  try {
+    await requirePremiumAccess(req)
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message || "Unauthorized" }, { status: 403 })
+  }
+
   try {
     const body = await req.json()
     const { 

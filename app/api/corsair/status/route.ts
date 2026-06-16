@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from "next/server"
 import { corsairInstance } from "@/lib/corsair"
+import { requirePremiumAccess } from "@/lib/auth"
 
 export async function GET(req: NextRequest) {
+  try {
+    await requirePremiumAccess(req)
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message || "Unauthorized" }, { status: 403 })
+  }
+
   try {
     const { searchParams } = new URL(req.url)
     const userId = searchParams.get("userId")

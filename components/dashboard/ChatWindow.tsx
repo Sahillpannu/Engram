@@ -13,7 +13,8 @@ import {
   Loader2,
   Check,
   MessageSquare,
-  ArrowUpRight
+  ArrowUpRight,
+  LogOut
 } from 'lucide-react';
 
 export interface ChatMessage {
@@ -40,6 +41,7 @@ interface ChatWindowProps {
   isMobile?: boolean;
   userName?: string;
   userInitials?: string;
+  onLogout?: () => void;
 }
 
 export default function ChatWindow({
@@ -53,6 +55,7 @@ export default function ChatWindow({
   isMobile,
   userName = 'Sarah Mitchell',
   userInitials = 'SM',
+  onLogout,
 }: ChatWindowProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -210,74 +213,43 @@ export default function ChatWindow({
             {userInitials}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '15px', fontWeight: 600, color: colors.titleText, letterSpacing: '-0.1px' }}>
-              {userName}
-            </span>
-            <span style={{ fontSize: '12px', color: colors.subtitleText, fontWeight: 500 }}>18m ago</span>
-          </div>
+          <span style={{ fontSize: '15px', fontWeight: 600, color: colors.titleText, letterSpacing: '-0.1px' }}>
+            {userName}
+          </span>
         </div>
 
         {/* Right actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '6px' : '10px' }}>
-          {/* Assignee selection */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '7px',
-              padding: '6px 12px',
-              borderRadius: '7px',
-              border: `1px solid ${colors.border}`,
-              backgroundColor: colors.badgeBg,
-              cursor: 'pointer',
-              transition: 'all 0.12s ease',
-            }}
-          >
-            <span
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          {onLogout && (
+            <button
+              onClick={onLogout}
               style={{
-                width: '20px',
-                height: '20px',
-                borderRadius: '5px',
-                background: 'linear-gradient(135deg, #D97706 0%, #B45309 100%)',
-                color: '#FFFFFF',
-                fontSize: '11px',
-                fontWeight: 700,
+                background: 'none',
+                border: `1px solid ${colors.border}`,
+                borderRadius: '7px',
+                padding: '7px',
+                cursor: 'pointer',
+                color: colors.inactiveIcon,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                backgroundColor: 'transparent',
+                transition: 'all 0.12s ease',
               }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = colors.badgeBg;
+                e.currentTarget.style.color = '#EF4444';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = 'transparent';
+                e.currentTarget.style.color = colors.inactiveIcon;
+              }}
+              title="Log Out"
             >
-              J
-            </span>
-            {!isMobile && (
-              <>
-                <span style={{ fontSize: '13px', fontWeight: 600, color: colors.labelText }}>John Ab.</span>
-                <ChevronDown size={12} style={{ color: colors.inactiveIcon }} />
-              </>
-            )}
-          </div>
+              <LogOut size={16} />
+            </button>
+          )}
 
-          {/* Channel tag */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '6px 12px',
-              borderRadius: '7px',
-              backgroundColor: isDarkMode ? '#1A1520' : '#FEF2F2',
-              border: isDarkMode ? '1px solid #3B1E2A' : '1px solid #FECACA',
-              fontSize: '13px',
-              fontWeight: 600,
-              color: '#EF4444',
-            }}
-          >
-            <Mail size={13} />
-            {!isMobile && <span>Email</span>}
-          </div>
-
-          {/* More actions menu */}
           <button
             onClick={onNewThought}
             style={{
@@ -293,27 +265,17 @@ export default function ChatWindow({
               backgroundColor: 'transparent',
               transition: 'all 0.12s ease',
             }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = colors.badgeBg;
+              e.currentTarget.style.color = colors.titleText;
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = 'transparent';
+              e.currentTarget.style.color = colors.inactiveIcon;
+            }}
             title="Start New Thread"
           >
             <Plus size={16} />
-          </button>
-
-          <button
-            style={{
-              background: 'none',
-              border: `1px solid ${colors.border}`,
-              borderRadius: '7px',
-              padding: '7px',
-              cursor: 'pointer',
-              color: colors.inactiveIcon,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: 'transparent',
-              transition: 'all 0.12s ease',
-            }}
-          >
-            <MoreHorizontal size={16} />
           </button>
         </div>
       </div>
@@ -336,14 +298,14 @@ export default function ChatWindow({
           /* --- INITIAL EMPTY STATE (MINIMAL WORKSPACE) --- */
           <div
             style={{
-              margin: 'auto',
+              margin: '32px auto 0',
               maxWidth: '800px',
               width: '100%',
               textAlign: 'center',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
-              padding: '40px 10px',
+              padding: '20px 10px',
             }}
           >
             <div
@@ -354,7 +316,7 @@ export default function ChatWindow({
                 padding: '4px 12px',
                 borderRadius: '20px',
                 backgroundColor: colors.badgeBg,
-                marginBottom: '24px',
+                marginBottom: '20px',
                 border: `1px solid ${colors.border}`,
               }}
             >
@@ -366,11 +328,11 @@ export default function ChatWindow({
 
             <h1
               style={{
-                fontSize: '34px',
+                fontSize: '24px',
                 fontWeight: 700,
                 color: colors.titleText,
-                letterSpacing: '-0.8px',
-                marginBottom: '10px',
+                letterSpacing: '-0.5px',
+                marginBottom: '8px',
                 lineHeight: '1.2',
               }}
             >
@@ -378,11 +340,12 @@ export default function ChatWindow({
             </h1>
             <p
               style={{
-                fontSize: '16px',
+                fontSize: '14px',
                 color: colors.subtitleText,
-                marginBottom: '40px',
+                marginBottom: '28px',
                 fontWeight: 400,
-                lineHeight: '1.6',
+                lineHeight: '1.5',
+                maxWidth: '280px',
               }}
             >
               How can I help you sync or navigate your company intelligence?
@@ -391,10 +354,11 @@ export default function ChatWindow({
             {/* Template Shortcut Cards */}
             <div
               style={{
-                display: 'grid',
-                gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)',
-                gap: '16px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px',
                 width: '100%',
+                maxWidth: '340px',
               }}
             >
               {dynamicTemplates.map((tpl, i) => (
@@ -402,21 +366,19 @@ export default function ChatWindow({
                   key={i}
                   onClick={() => onClickTemplate(tpl.text)}
                   style={{
-                    padding: '22px 24px',
-                    borderRadius: '14px',
+                    padding: '12px 14px',
+                    borderRadius: '12px',
                     backgroundColor: colors.templateBg,
                     border: `1px solid ${colors.templateBorder}`,
-                    boxShadow: 'none',
                     cursor: 'pointer',
                     transition: 'all 0.15s ease',
                     textAlign: 'left',
                     display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    minHeight: '140px',
+                    alignItems: 'center',
+                    gap: '12px',
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-2px)';
+                    e.currentTarget.style.transform = 'translateX(2px)';
                     e.currentTarget.style.borderColor = tpl.color;
                   }}
                   onMouseLeave={(e) => {
@@ -424,32 +386,31 @@ export default function ChatWindow({
                     e.currentTarget.style.borderColor = colors.templateBorder;
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        width: '32px',
-                        height: '32px',
-                        borderRadius: '8px',
-                        backgroundColor: isDarkMode ? '#0F172A' : `${tpl.color}14`,
-                        border: isDarkMode ? '1px solid #334155' : `1px solid ${tpl.color}30`,
-                      }}
-                    >
-                      <MessageSquare size={15} style={{ color: tpl.color }} />
-                    </div>
-                    <ArrowUpRight size={16} style={{ color: colors.inactiveIcon }} />
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: '36px',
+                      height: '36px',
+                      borderRadius: '8px',
+                      backgroundColor: isDarkMode ? '#0F172A' : `${tpl.color}14`,
+                      border: isDarkMode ? '1px solid #334155' : `1px solid ${tpl.color}30`,
+                      flexShrink: 0,
+                    }}
+                  >
+                    <MessageSquare size={16} style={{ color: tpl.color }} />
                   </div>
 
-                  <div>
-                    <div style={{ fontSize: '11px', fontWeight: 700, color: tpl.color, textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: '6px' }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: '10px', fontWeight: 700, color: tpl.color, textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: '2px' }}>
                       {tpl.title}
                     </div>
-                    <div style={{ fontSize: '13px', fontWeight: 500, color: colors.labelText, lineHeight: '1.55' }}>
+                    <div style={{ fontSize: '13px', fontWeight: 500, color: colors.labelText, lineHeight: '1.4', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {tpl.text}
                     </div>
                   </div>
+                  <ArrowUpRight size={14} style={{ color: colors.inactiveIcon, flexShrink: 0 }} />
                 </div>
               ))}
             </div>

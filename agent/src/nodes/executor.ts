@@ -4,7 +4,7 @@ import { AgentStateType, ToolCall } from "../state.js";
 // ── Tool imports ──────────────────────────────────────────────────────────────
 
 import { queryKnowledgeBase } from "../tools/memory.js";
-import { searchEmails, draftEmail, sendEmail } from "../tools/gmail.js";
+import { searchEmails, draftEmail, sendEmail, getEmailDetails } from "../tools/gmail.js";
 import { getEvents, createEvent, findFreeSlots } from "../tools/calendar.js";
 import { searchSlack, postToSlack } from "../tools/slack.js";
 import { searchWeb, saveResearchToNotion } from "../tools/research.js";
@@ -17,6 +17,7 @@ import { searchNotion, createNotionPage } from "../tools/notion.js";
 const toolMap: Record<string, any> = {
   query_knowledge_base: queryKnowledgeBase,
   search_emails: searchEmails,
+  get_email_details: getEmailDetails,
   draft_email: draftEmail,
   send_email: sendEmail,
   get_events: getEvents,

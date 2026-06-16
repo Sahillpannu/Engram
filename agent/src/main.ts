@@ -5,6 +5,7 @@ import { serve } from "@hono/node-server";
 import { engramGraph, runAgent } from "./graph.js";
 import { ensureCollection, qdrantClient } from "./lib/qdrant.js";
 import { embedBatch } from "./lib/embedder.js";
+import { handleWebhook } from "./webhook-handler.js";
 
 const app = new Hono();
 const PORT = Number(process.env.PORT ?? 8000);
@@ -297,6 +298,50 @@ app.post("/ingest", async (c) => {
   });
 });
 
+// ── POST /webhooks ───────────────────────────────────────────────────────────
+// Receives Google Pub/Sub push notifications for Gmail events.
+// Decodes the base64 Pub/Sub payload, extracts historyId + emailAddress,
+// then triggers a gmail.api.messages.list sync to refresh the Corsair DB.
+
+app.post("/webhooks", async (c) => {
+  // Read raw body as JSON
+  const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+
+  // Collect all request headers into a plain object
+  const headers: Record<string, string | string[] | undefined> = {};
+  c.req.raw.headers.forEach((value, key) => {
+    headers[key] = value;
+  });
+
+  // Read optional tenantId from query params
+  const tenantId = c.req.query("tenantId") ?? "hitesh";
+
+  console.log(`[WEBHOOK] Incoming webhook — tenantId=${tenantId}`);
+
+  try {
+    const result = await handleWebhook(headers, body, { tenantId });
+
+    if (result.plugin) {
+      console.log(`[WEBHOOK] Matched: ${result.plugin}.${result.action}`);
+    } else {
+      console.log("[WEBHOOK] No plugin matched");
+    }
+
+    // Apply any response headers the plugin wants to set (e.g. handshake headers)
+    const response = c.json(result.response ?? { received: true }, 200);
+    if (result.responseHeaders) {
+      for (const [k, v] of Object.entries(result.responseHeaders)) {
+        response.headers.set(k, String(v));
+      }
+    }
+    return response;
+  } catch (err) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    console.error("[WEBHOOK] Processing error:", errMsg);
+    return c.json({ error: errMsg }, 500);
+  }
+});
+
 // ── GET /health ───────────────────────────────────────────────────────────────
 
 app.get("/health", async (c) => {
@@ -320,6 +365,7 @@ app.get("/health", async (c) => {
     tools: [
       "query_knowledge_base",
       "search_emails",
+      "get_email_details",
       "draft_email",
       "send_email",
       "get_events",
