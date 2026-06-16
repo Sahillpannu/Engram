@@ -2,63 +2,153 @@ import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import { corsairRun } from "../lib/corsair.js";
 
-// ── Get events ────────────────────────────────────────────────────────────────
+// ── Get calendar events ───────────────────────────────────────────────────────
 
-export const getEvents = tool(
-  async ({ date_from, date_to, tenant_id }) => {
-    return corsairRun(tenant_id, "googlecalendar.api.events.getMany", {
-      timeMin: date_from,
-      timeMax: date_to,
+export const getCalendarEvents = tool(
+  async ({ timeMin, timeMax, maxResults = 10, tenant_id }) => {
+    const now = new Date();
+    const weekLater = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+
+    const result = await corsairRun(tenant_id, "googlecalendar.api.events.getMany", {
+      calendarId: "primary",
+      timeMin: timeMin || now.toISOString(),
+      timeMax: timeMax || weekLater.toISOString(),
+      maxResults,
       singleEvents: true,
+      orderBy: "startTime",
     });
+
+    console.log("[CALENDAR EVENTS]", JSON.stringify(result, null, 2));
+    return result;
   },
   {
-    name: "get_events",
+    name: "get_calendar_events",
     description:
-      "Get calendar events between two dates. " +
-      "Returns title, start, end, attendees for each event.",
+      "Get upcoming Google Calendar events. Can filter by date range. " +
+      "Use this when the user asks about their schedule, meetings, or events.",
     schema: z.object({
-      date_from: z.string().describe("Start date in ISO 8601 format"),
-      date_to: z.string().describe("End date in ISO 8601 format"),
+      timeMin: z
+        .string()
+        .optional()
+        .describe("Start time ISO string (default: now)"),
+      timeMax: z
+        .string()
+        .optional()
+        .describe("End time ISO string (default: 7 days from now)"),
+      maxResults: z
+        .number()
+        .optional()
+        .default(10)
+        .describe("Max events to return (default: 10)"),
       tenant_id: z.string().describe("The tenant/user ID"),
     }),
   }
 );
 
-// ── Create event ──────────────────────────────────────────────────────────────
+// ── Create calendar event ─────────────────────────────────────────────────────
 
-export const createEvent = tool(
-  async ({ title, start, end, attendees, description, tenant_id }) => {
-    return corsairRun(tenant_id, "googlecalendar.api.events.create", {
-      title,
-      start,
-      end,
-      attendees,
-      description,
+export const createCalendarEvent = tool(
+  async ({ summary, description, startTime, endTime, attendees, location, tenant_id }) => {
+    const result = await corsairRun(tenant_id, "googlecalendar.api.events.create", {
+      calendarId: "primary",
+      event: {
+        summary,
+        description,
+        location,
+        start: { dateTime: startTime, timeZone: "Asia/Kolkata" },
+        end: { dateTime: endTime, timeZone: "Asia/Kolkata" },
+        attendees: attendees?.map((email: string) => ({ email })) || [],
+      },
     });
+
+    console.log("[CALENDAR CREATE]", JSON.stringify(result, null, 2));
+    return result;
   },
   {
-    name: "create_event",
+    name: "create_calendar_event",
     description:
-      "Create a new calendar event and send invites to attendees.",
+      "Create a new Google Calendar event and send invites to attendees. " +
+      "Always confirm the date, time, and attendees with the user before creating. " +
+      "Default timezone is Asia/Kolkata (IST).",
     schema: z.object({
-      title: z.string().describe("Event title"),
-      start: z.string().describe("Start datetime in ISO 8601 format"),
-      end: z.string().describe("End datetime in ISO 8601 format"),
+      summary: z.string().describe("Event title"),
+      description: z.string().optional().describe("Event description"),
+      startTime: z.string().describe("Start time ISO string (e.g. 2025-06-17T15:00:00+05:30)"),
+      endTime: z.string().describe("End time ISO string (e.g. 2025-06-17T16:00:00+05:30)"),
       attendees: z
         .array(z.string())
+        .optional()
         .describe("List of attendee email addresses"),
-      description: z.string().optional().describe("Event description"),
+      location: z.string().optional().describe("Event location"),
       tenant_id: z.string().describe("The tenant/user ID"),
     }),
   }
 );
 
-// ── Find free slots ───────────────────────────────────────────────────────────
+// ── Get availability ──────────────────────────────────────────────────────────
+
+export const getAvailability = tool(
+  async ({ timeMin, timeMax, tenant_id }) => {
+    const result = await corsairRun(tenant_id, "googlecalendar.api.calendar.getAvailability", {
+      timeMin,
+      timeMax,
+      items: [{ id: "primary" }],
+    });
+
+    console.log("[AVAILABILITY]", JSON.stringify(result, null, 2));
+    return result;
+  },
+  {
+    name: "get_availability",
+    description:
+      "Check free/busy availability for a time range. " +
+      "Use this when the user asks if they are free or available during a specific period.",
+    schema: z.object({
+      timeMin: z.string().describe("Start time ISO string"),
+      timeMax: z.string().describe("End time ISO string"),
+      tenant_id: z.string().describe("The tenant/user ID"),
+    }),
+  }
+);
+
+// ── Update calendar event ─────────────────────────────────────────────────────
+
+export const updateCalendarEvent = tool(
+  async ({ eventId, summary, startTime, endTime, description, tenant_id }) => {
+    const result = await corsairRun(tenant_id, "googlecalendar.api.events.update", {
+      calendarId: "primary",
+      id: eventId,
+      event: {
+        ...(summary && { summary }),
+        ...(description && { description }),
+        ...(startTime && { start: { dateTime: startTime, timeZone: "Asia/Kolkata" } }),
+        ...(endTime && { end: { dateTime: endTime, timeZone: "Asia/Kolkata" } }),
+      },
+    });
+
+    console.log("[CALENDAR UPDATE]", JSON.stringify(result, null, 2));
+    return result;
+  },
+  {
+    name: "update_calendar_event",
+    description:
+      "Update an existing Google Calendar event. " +
+      "Requires the event ID, which can be obtained from get_calendar_events.",
+    schema: z.object({
+      eventId: z.string().describe("The event ID to update (from get_calendar_events)"),
+      summary: z.string().optional().describe("New event title"),
+      startTime: z.string().optional().describe("New start time ISO string"),
+      endTime: z.string().optional().describe("New end time ISO string"),
+      description: z.string().optional().describe("New description"),
+      tenant_id: z.string().describe("The tenant/user ID"),
+    }),
+  }
+);
+
+// ── Find free slots (keep for backward compat with existing tool calls) ───────
 
 export const findFreeSlots = tool(
   async ({ duration_minutes, within_days = 7, tenant_id }) => {
-    // Fetch existing events for the next `within_days` days
     const now = new Date();
     const until = new Date(now.getTime() + within_days * 24 * 60 * 60 * 1000);
 
@@ -66,13 +156,14 @@ export const findFreeSlots = tool(
       tenant_id,
       "googlecalendar.api.events.getMany",
       {
+        calendarId: "primary",
         timeMin: now.toISOString(),
         timeMax: until.toISOString(),
         singleEvents: true,
+        orderBy: "startTime",
       }
     );
 
-    // Normalise to array of { start, end } Date pairs
     const events = (
       Array.isArray(eventsRaw)
         ? (eventsRaw as Array<{ start: string; end: string }>)
@@ -87,7 +178,6 @@ export const findFreeSlots = tool(
     const durationMs = duration_minutes * 60 * 1000;
     const slots: Array<{ start: string; end: string }> = [];
 
-    // Sliding window: find gaps between consecutive events
     let cursor = roundUpToNextHalfHour(now);
 
     for (const event of events) {
@@ -101,13 +191,12 @@ export const findFreeSlots = tool(
       if (event.end > cursor) cursor = event.end;
     }
 
-    // If we haven't found 3 slots yet, keep looking after the last event
     while (slots.length < 3 && cursor < until) {
       slots.push({
         start: cursor.toISOString(),
         end: new Date(cursor.getTime() + durationMs).toISOString(),
       });
-      cursor = new Date(cursor.getTime() + 60 * 60 * 1000); // advance 1 h
+      cursor = new Date(cursor.getTime() + 60 * 60 * 1000);
     }
 
     return slots.slice(0, 3);
@@ -127,6 +216,12 @@ export const findFreeSlots = tool(
     }),
   }
 );
+
+// ── Backward-compat alias (planner.ts imports getEvents) ─────────────────────
+export const getEvents = getCalendarEvents;
+
+// ── Backward-compat alias (planner.ts imports createEvent) ───────────────────
+export const createEvent = createCalendarEvent;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 

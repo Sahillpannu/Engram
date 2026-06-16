@@ -2,31 +2,99 @@ import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import { corsairRun } from "../lib/corsair.js";
 
+// ── Shared helper ─────────────────────────────────────────────────────────────
+
+/**
+ * Encode a plain-text email into a base64url-encoded RFC 2822 string.
+ * Required by both gmail.api.drafts.create and gmail.api.messages.send.
+ */
+function encodeEmail(to: string, subject: string, body: string): string {
+  const message = [
+    `To: ${to}`,
+    `Subject: ${subject}`,
+    `Content-Type: text/plain; charset=utf-8`,
+    ``,
+    body
+  ].join('\r\n');
+  return Buffer.from(message)
+    .toString('base64')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+}
+
 // ── Search emails ─────────────────────────────────────────────────────────────
 
 export const searchEmails = tool(
   async ({ query, tenant_id, limit = 10 }) => {
-    // Step 1: Get list of message IDs
-    const listResult = await corsairRun(tenant_id, "gmail.api.messages.list", {
-      userId: "me",
-      maxResults: limit,
-      q: query && query !== "latest email" ? query : undefined,
-    }) as any;
+    // Use the Corsair DB query format (not the raw Gmail API list endpoint)
+    const searchParams: any = query && query !== "latest email"
+      ? {
+          data: { snippet: { contains: query } },
+          limit,
+          orderBy: { createdAt: "desc" }
+        }
+      : {
+          data: { internalDate: { gt: "0" } },
+          limit,
+          orderBy: { createdAt: "desc" }
+        };
 
-    if (!listResult?.messages?.length) return [];
+    const result = await corsairRun(
+      tenant_id,
+      "gmail.db.messages.search",
+      searchParams
+    ) as any;
 
-    // Step 2: Fetch full details for each message
-    const messages = await Promise.all(
-      listResult.messages.map((m: any) =>
-        corsairRun(tenant_id, "gmail.api.messages.get", {
-          userId: "me",
-          id: m.id,
-          format: "full"
-        })
-      )
+    if (!result || !Array.isArray(result)) return [];
+
+    // Hydrate any emails that are missing subject/from fields
+    const hydrated = await Promise.all(
+      result.map(async (item: any) => {
+        const d = item.data || {};
+        const messageId = d.id || item.entity_id;
+
+        if (messageId && (!d.subject || !d.from)) {
+          try {
+            const detail = await corsairRun(tenant_id, "gmail.api.messages.get", {
+              userId: "me",
+              id: messageId,
+              format: "full"
+            }) as any;
+
+            if (detail) {
+              const headers: any[] = detail.payload?.headers || [];
+              const getHeader = (name: string) =>
+                headers.find((h: any) => h.name.toLowerCase() === name.toLowerCase())?.value || "";
+
+              item.data = {
+                ...d,
+                id: messageId,
+                subject: getHeader("subject") || "(No Subject)",
+                from: getHeader("from") || "Unknown Sender",
+                to: getHeader("to") || "",
+                snippet: detail.snippet || d.snippet || "",
+              };
+            }
+          } catch {
+            // Hydration failed — return partial data
+          }
+        }
+        return item;
+      })
     );
 
-    return messages;
+    return hydrated.map((item: any) => {
+      const d = item.data || {};
+      return {
+        id: d.id || item.entity_id || item.id,
+        subject: d.subject || "(No Subject)",
+        from: d.from || "Unknown Sender",
+        to: d.to || "",
+        snippet: d.snippet || d.body || "",
+        date: d.createdAt || item.created_at || new Date().toISOString(),
+      };
+    });
   },
   {
     name: "search_emails",
@@ -50,25 +118,13 @@ export const searchEmails = tool(
 
 export const draftEmail = tool(
   async ({ to, subject, body, tenant_id }) => {
-    // Construct RFC 2822 compliant email message
-    const message = [
-      `To: ${to.join(", ")}`,
-      `Subject: ${subject}`,
-      `Content-Type: text/plain; charset=utf-8`,
-      ``,
-      body
-    ].join('\r\n');
-    
-    // Base64url encode the message (Gmail API requirement)
-    const encodedMessage = Buffer.from(message)
-      .toString("base64")
-      .replace(/\+/g, "-")
-      .replace(/\//g, "_")
-      .replace(/=+$/, "");
+    const raw = encodeEmail(to.join(", "), subject, body);
 
     return corsairRun(tenant_id, "gmail.api.drafts.create", {
-      message: {
-        raw: encodedMessage
+      draft: {
+        message: {
+          raw
+        }
       }
     });
   },
@@ -89,14 +145,20 @@ export const draftEmail = tool(
 // ── Send email ────────────────────────────────────────────────────────────────
 
 export const sendEmail = tool(
-  async ({ draft_id, tenant_id }) => {
-    return corsairRun(tenant_id, "gmail.api.messages.send", { draft_id });
+  async ({ to, subject, body, tenant_id }) => {
+    const raw = encodeEmail(to.join(", "), subject, body);
+
+    return corsairRun(tenant_id, "gmail.api.messages.send", { raw });
   },
   {
     name: "send_email",
-    description: "Send an existing Gmail draft by its draft ID.",
+    description:
+      "Send an email directly via Gmail. Prefer draft_email first for review. " +
+      "Only use send_email when the user explicitly confirms they want to send immediately.",
     schema: z.object({
-      draft_id: z.string().describe("The Gmail draft ID to send"),
+      to: z.array(z.string()).describe("List of recipient email addresses"),
+      subject: z.string().describe("Email subject line"),
+      body: z.string().describe("Email body text"),
       tenant_id: z.string().describe("The tenant/user ID"),
     }),
   }
