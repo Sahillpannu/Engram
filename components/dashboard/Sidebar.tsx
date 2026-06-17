@@ -9,7 +9,8 @@ import {
   Cpu, 
   Settings,
   Mail,
-  Calendar
+  Calendar,
+  Video
 } from 'lucide-react';
 import SidebarSection from './SidebarSection';
 
@@ -17,8 +18,8 @@ interface SidebarProps {
   isMobile: boolean;
   isDarkMode: boolean;
   onToggleTheme: () => void;
-  activeNav: 'inbox' | 'calendar' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null;
-  setActiveNav: (nav: 'inbox' | 'calendar' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null) => void;
+  activeNav: 'inbox' | 'calendar' | 'zoom' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null;
+  setActiveNav: (nav: 'inbox' | 'calendar' | 'zoom' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null) => void;
   activeChannel?: string | null;
   setActiveChannel?: (channel: string | null) => void;
   colors: {
@@ -58,6 +59,7 @@ export default function Sidebar({
   const navItems = [
     { id: 'email', label: 'Email', icon: Mail },
     { id: 'calendar', label: 'Calendar', icon: Calendar },
+    { id: 'zoom', label: 'Zoom', icon: Video },
   ];
 
   return (
@@ -114,14 +116,19 @@ export default function Sidebar({
             const IconComp = item.icon;
             const isActive = item.id === 'email' 
               ? (activeNav === 'inbox' && activeChannel === 'email')
-              : (activeNav === 'calendar');
+              : item.id === 'calendar'
+              ? (activeNav === 'calendar')
+              : (activeNav === 'zoom');
 
             const handleNavClick = () => {
               if (item.id === 'email') {
                 setActiveNav('inbox');
                 setActiveChannel?.('email');
-              } else {
+              } else if (item.id === 'calendar') {
                 setActiveNav('calendar');
+                setActiveChannel?.(null);
+              } else if (item.id === 'zoom') {
+                setActiveNav('zoom');
                 setActiveChannel?.(null);
               }
             };

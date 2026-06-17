@@ -22,6 +22,7 @@ interface CorsairEvent {
     channel?: string;
     text?: string;
     user?: string;
+    labelIds?: string[];
   };
 }
 
@@ -45,7 +46,8 @@ export async function POST(req: NextRequest) {
             source_id: event.id,
             people: content.people,
             topic_tags: content.tags,
-            tenant_id: event.tenantId
+            tenant_id: event.tenantId,
+            labels: (content as any).labels || []
           },
           tenant_id: event.tenantId
         })
@@ -66,7 +68,8 @@ function formatEventContent(event: CorsairEvent) {
         text: `Email from: ${event.data?.from}\nSubject: ${event.data?.subject}\n\n${event.data?.body || event.data?.snippet}`,
         type: "email",
         people: [event.data?.from],
-        tags: ["email", "gmail"]
+        tags: ["email", "gmail"],
+        labels: event.data?.labelIds || []
       }
     
     case "googlecalendar":

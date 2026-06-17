@@ -197,7 +197,7 @@ export default function DashboardPage() {
     return 1200;
   });
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [activeNav, setActiveNav] = useState<'inbox' | 'calendar' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null>('inbox');
+  const [activeNav, setActiveNav] = useState<'inbox' | 'calendar' | 'zoom' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null>('inbox');
   const [selectedCategories, setSelectedCategories] = useState<string[]>([
     'msg', 'ecommerce', 'crm', 'project', 'ai', 'analytics', 'collab'
   ]);
@@ -273,6 +273,13 @@ export default function DashboardPage() {
   useEffect(() => {
     if (activeNav === 'inbox' && activeChannel === 'email' && userEmail) {
       fetchEmails();
+
+      // Poll every 30 seconds for new emails
+      const interval = setInterval(() => {
+        fetchEmails();
+      }, 30000);
+
+      return () => clearInterval(interval);
     }
   }, [activeNav, activeChannel, userEmail, userName]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1171,6 +1178,8 @@ export default function DashboardPage() {
             calendarConnectUrl={calendarConnectUrl}
             onRefetchCalendar={fetchCalendar}
             onSaveCalendarEvent={saveCalendarEvent}
+            isZoomConnected={integrationApps.find(a => a.id === 'zoom')?.status === 'connected'}
+            onConnectZoom={() => handleConnectIntegration('zoom')}
           />
         )}
       </div>

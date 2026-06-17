@@ -1,5 +1,6 @@
 import React from 'react';
 import CalendarWorkspace from './CalendarWorkspace';
+import ZoomWorkspace from './ZoomWorkspace';
 import { 
   Mail, 
   Calendar, 
@@ -59,6 +60,8 @@ interface CenterWorkspaceProps {
     attendees?: string[];
     location?: string;
   }) => Promise<any>;
+  isZoomConnected?: boolean;
+  onConnectZoom?: () => void;
 }
 
 export default function CenterWorkspace({
@@ -79,6 +82,8 @@ export default function CenterWorkspace({
   calendarConnectUrl = null,
   onRefetchCalendar,
   onSaveCalendarEvent,
+  isZoomConnected = false,
+  onConnectZoom,
 }: CenterWorkspaceProps) {
   const colors = isDarkMode ? {
     bg: '#141517',
@@ -131,7 +136,10 @@ export default function CenterWorkspace({
   }, [emails, activeWorkspace, userEmail]);
 
   // If nothing specific is selected, show an empty branded state
-  if ((activeNav !== 'inbox' && activeNav !== 'calendar') || (activeNav === 'inbox' && activeChannel !== 'email')) {
+  if (
+    (activeNav !== 'inbox' && activeNav !== 'calendar' && activeNav !== 'zoom') || 
+    (activeNav === 'inbox' && activeChannel !== 'email')
+  ) {
     return (
       <div style={{
         display: 'flex',
@@ -645,6 +653,18 @@ export default function CenterWorkspace({
         calendarConnectUrl={calendarConnectUrl}
         onRefetchCalendar={onRefetchCalendar}
         onSaveCalendarEvent={onSaveCalendarEvent}
+      />
+    );
+  }
+  // Zoom View
+  if (activeNav === 'zoom') {
+    return (
+      <ZoomWorkspace
+        isDarkMode={isDarkMode}
+        colors={colors}
+        isZoomConnected={!!isZoomConnected}
+        onConnectZoom={onConnectZoom || (() => {})}
+        onSendMessage={onSendMessage}
       />
     );
   }

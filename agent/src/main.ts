@@ -7,6 +7,7 @@ import { ensureCollection, qdrantClient } from "./lib/qdrant.js";
 import { embedBatch } from "./lib/embedder.js";
 import { handleWebhook } from "./webhook-handler.js";
 import { ingestConversation, runFullIngestion } from "./rag/ingest.js";
+import { extractCategory } from "./rag/store.js";
 import { localCorsair } from "./lib/corsair.js";
 import { processWebhook } from "corsair";
 
@@ -307,6 +308,9 @@ app.post("/ingest", async (c) => {
   const sourceId =
     (metadata.source_id as string | undefined) ?? crypto.randomUUID();
 
+  const labels = (metadata.labels as string[] | undefined) ?? (metadata.labelIds as string[] | undefined) ?? [];
+  const category = (metadata.category as string | undefined) ?? extractCategory(labels);
+
   const points = chunks.map((chunk, i) => ({
     id: crypto.randomUUID(),
     vector: embeddings[i],
@@ -320,6 +324,13 @@ app.post("/ingest", async (c) => {
       source_id: sourceId,
       people: (metadata.people as string[] | undefined) ?? [],
       topic_tags: (metadata.topic_tags as string[] | undefined) ?? [],
+      category,
+      labels,
+      metadata: {
+        ...metadata,
+        category,
+        labels,
+      }
     },
   }));
 

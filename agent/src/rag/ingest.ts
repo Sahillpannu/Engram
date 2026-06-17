@@ -5,17 +5,19 @@ import { corsairRun } from "../lib/corsair.js"
 export async function ingestEmails(tenantId: string, maxResults = 100) {
   console.log("[RAG] Ingesting emails...")
   try {
-    // Build date filter — last 14 days
-    const daysBack = 14;
+    // Build date filter — last 30 days
+    const daysBack = 30;
     const after = new Date();
     after.setDate(after.getDate() - daysBack);
-    const afterEpoch = Math.floor(after.getTime() / 1000);
+    const yyyy = after.getFullYear();
+    const mm = String(after.getMonth() + 1).padStart(2, '0');
+    const dd = String(after.getDate()).padStart(2, '0');
+    const dateStr = `${yyyy}/${mm}/${dd}`;
 
     const list = (await corsairRun(tenantId, "gmail.api.messages.list", {
       userId: "me",
       maxResults,
-      labelIds: ["INBOX"],
-      q: `after:${afterEpoch}`,  // Gmail search syntax — epoch seconds
+      q: `after:${dateStr}`,  // Gmail search syntax — YYYY/MM/DD
     })) as any;
     
     if (!list || !list.messages) {
@@ -60,7 +62,8 @@ export async function ingestEmails(tenantId: string, maxResults = 100) {
             date: isoDate,
             people: from ? [from] : [],
             subject, 
-            from 
+            from,
+            labelIds: detail.labelIds || []
           }, 
           tenantId
         )

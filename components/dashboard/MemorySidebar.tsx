@@ -46,8 +46,8 @@ interface MemorySidebarProps {
   isDarkMode: boolean;
   onToggleTheme: () => void;
   isMobile?: boolean;
-  activeNav: 'inbox' | 'calendar' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null;
-  setActiveNav: (nav: 'inbox' | 'calendar' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null) => void;
+  activeNav: 'inbox' | 'calendar' | 'zoom' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null;
+  setActiveNav: (nav: 'inbox' | 'calendar' | 'zoom' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null) => void;
   integrationApps?: IntegrationApp[];
   selectedCategories: string[];
   setSelectedCategories: React.Dispatch<React.SetStateAction<string[]>>;
