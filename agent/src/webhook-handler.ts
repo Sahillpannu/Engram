@@ -16,6 +16,7 @@
  */
 
 import { corsairRun } from "./lib/corsair.js";
+import { updateWebhookTime } from "./webhook-state.js";
 
 export interface PubSubMessage {
   data: string;       // base64-encoded JSON
@@ -96,10 +97,13 @@ export async function handleWebhook(
     const result = await corsairRun(tenantId, "gmail.api.messages.list", {
       userId: "me",
       maxResults: 25,
+      labelIds: ["INBOX"],
+      q: "category:primary",
     }) as { messages?: Array<{ id: string }> };
 
     messagesSynced = result?.messages?.length ?? 0;
     console.log(`[WEBHOOK] Synced ${messagesSynced} messages via gmail.api.messages.list`);
+    updateWebhookTime(tenantId);
 
     return {
       plugin: "gmail",

@@ -3,19 +3,35 @@ import CalendarWorkspace from './CalendarWorkspace';
 import ZoomWorkspace from './ZoomWorkspace';
 import { 
   Mail, 
-  Calendar, 
   Sparkles, 
-  ChevronLeft, 
-  ChevronRight, 
-  Plus, 
-  Search, 
-  Users, 
-  MapPin, 
-  Clock, 
-  AlignLeft, 
-  X,
-  Loader2
+  ChevronLeft
 } from 'lucide-react';
+
+// --- Email entity/HTML entity helpers (from prompt) ---
+function decodeHtmlEntities(text?: string): string {
+  if (!text) return '';
+  return text
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(dec));
+}
+
+function sanitizeEmailHtml(html: string): string {
+  // Remove script tags and content
+  let clean = html.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
+  // Remove on* event handlers
+  clean = clean.replace(/\s*on\w+="[^"]*"/gi, '');
+  clean = clean.replace(/\s*on\w+='[^']*'/gi, '');
+  // Remove javascript: links
+  clean = clean.replace(/href="javascript:[^"]*"/gi, 'href="#"');
+  // Remove style tags that might break layout (keep inline styles)
+  clean = clean.replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '');
+  return clean;
+}
 
 export interface CalendarEvent {
   id: string;
@@ -34,13 +50,32 @@ export interface CalendarEvent {
   location?: string;
 }
 
+interface DashboardEmail {
+  id?: string;
+  subject?: string;
+  from: string;
+  to?: string;
+  snippet?: string;
+  body?: string;
+  date: string;
+  category?: string;
+  labelIds?: string[];
+}
+
+interface SelectedEmailState {
+  email: DashboardEmail;
+  activeWorkspace: string;
+  activeNav: string | null;
+  activeChannel: string | null;
+}
+
 interface CenterWorkspaceProps {
   activeNav: string | null;
   activeChannel: string | null;
   activeWorkspace?: string;
   userEmail?: string;
   isDarkMode: boolean;
-  emails?: any[];
+  emails?: DashboardEmail[];
   isLoadingEmails?: boolean;
   emailError?: string | null;
   gmailConnectUrl?: string | null;
@@ -59,7 +94,7 @@ interface CenterWorkspaceProps {
     endTime: string;
     attendees?: string[];
     location?: string;
-  }) => Promise<any>;
+  }) => Promise<unknown>;
   isZoomConnected?: boolean;
   onConnectZoom?: () => void;
 }
@@ -101,23 +136,37 @@ export default function CenterWorkspace({
     iconBg: '#EAE5DB',
   };
 
-  const [selectedEmail, setSelectedEmail] = React.useState<any | null>(null);
-
-  React.useEffect(() => {
-    setSelectedEmail(null);
-  }, [activeWorkspace, activeNav, activeChannel]);
+  const [selectedEmailState, setSelectedEmailState] = React.useState<SelectedEmailState | null>(null);
+  const selectedEmail =
+    selectedEmailState?.activeWorkspace === activeWorkspace &&
+    selectedEmailState?.activeNav === activeNav &&
+    selectedEmailState?.activeChannel === activeChannel
+      ? selectedEmailState.email
+      : null;
 
   // Client-side filtering based on active workspace folder
   const filteredEmails = React.useMemo(() => {
+    const junkPatterns = [
+      /noreply/i,
+      /no-reply/i,
+      /newsletter/i,
+      /notifications?@/i,
+      /alerts?@/i,
+      /updates?@/i,
+      /marketing@/i,
+      /donotreply/i,
+    ];
+    const isJunk = (from: string) => junkPatterns.some((pattern) => pattern.test(from));
+
     if (activeWorkspace === 'inbox') {
-      if (userEmail) {
-        const userEmailLower = userEmail.toLowerCase();
-        return emails.filter(email => {
-          const fromLower = (email.from || '').toLowerCase();
-          return !fromLower.includes(userEmailLower);
-        });
-      }
-      return emails;
+      const userEmailLower = userEmail.toLowerCase();
+      return emails.filter(email => {
+        const from = email.from || '';
+        const fromLower = from.toLowerCase();
+        if (userEmailLower && fromLower.includes(userEmailLower)) return false;
+        if (isJunk(from)) return false;
+        return true;
+      });
     }
     if (activeWorkspace === 'sent') {
       if (userEmail) {
@@ -195,7 +244,7 @@ export default function CenterWorkspace({
           hour: '2-digit', 
           minute: '2-digit' 
         });
-      } catch (e) {
+      } catch {
         // Ignore
       }
 
@@ -203,7 +252,7 @@ export default function CenterWorkspace({
         <div style={{ padding: '32px', height: '100%', overflowY: 'auto' }}>
           {/* Back Button */}
           <button
-            onClick={() => setSelectedEmail(null)}
+            onClick={() => setSelectedEmailState(null)}
             style={{
               background: 'transparent',
               border: 'none',
@@ -250,7 +299,7 @@ export default function CenterWorkspace({
               margin: 0,
               lineHeight: 1.3,
             }}>
-              {selectedEmail.subject}
+              {decodeHtmlEntities(selectedEmail.subject)}
             </h1>
 
             {/* Metadata */}
@@ -279,16 +328,38 @@ export default function CenterWorkspace({
               </div>
             </div>
 
-            {/* Body */}
-            <div style={{
-              fontSize: '15px',
-              color: colors.text,
-              lineHeight: '1.7',
-              whiteSpace: 'pre-wrap',
-              padding: '8px 0',
-            }}>
-              {selectedEmail.body || selectedEmail.snippet}
-            </div>
+            {/* Body (with HTML handling) */}
+            {(() => {
+              const rawContent = decodeHtmlEntities(selectedEmail.body || selectedEmail.snippet || '');
+              const isHtml = /<[a-z][\s\S]*>/i.test(rawContent);
+              if (isHtml) {
+                const cleanHtml = sanitizeEmailHtml(rawContent);
+                return (
+                  <div
+                    style={{
+                      fontSize: '14px',
+                      color: colors.text,
+                      lineHeight: '1.7',
+                      padding: '8px 0',
+                      maxWidth: '100%',
+                      overflow: 'hidden',
+                    }}
+                    dangerouslySetInnerHTML={{ __html: cleanHtml }}
+                  />
+                );
+              }
+              return (
+                <div style={{
+                  fontSize: '15px',
+                  color: colors.text,
+                  lineHeight: '1.7',
+                  whiteSpace: 'pre-wrap',
+                  padding: '8px 0',
+                }}>
+                  {rawContent}
+                </div>
+              );
+            })()}
 
             {/* Divider */}
             <div style={{ height: '1px', background: colors.border }} />
@@ -304,13 +375,13 @@ export default function CenterWorkspace({
                 fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: '0.05em',
-                color: isDarkMode ? '#818cf8' : '#4f46e5',
+                color: isDarkMode ? '#94A3B8' : '#615E56',
                 margin: 0,
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
               }}>
-                <Sparkles size={14} />
+                <Sparkles size={14} style={{ color: colors.subText }} />
                 Engram AI Assistant Actions
               </h3>
               <div style={{
@@ -320,13 +391,13 @@ export default function CenterWorkspace({
               }}>
                 <button
                   onClick={() => {
-                    onSendMessage?.(`Summarize this email from "${selectedEmail.from}" with subject "${selectedEmail.subject}".`);
+                    onSendMessage?.(`Summarize this email from "${selectedEmail.from}" with subject "${decodeHtmlEntities(selectedEmail.subject)}".`);
                   }}
                   style={{
                     padding: '10px 18px',
                     borderRadius: '8px',
                     backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
-                    border: `1px solid ${isDarkMode ? '#334155' : '#c7d2fe'}`,
+                    border: `1px solid ${isDarkMode ? '#2A2B2E' : '#DDD9D0'}`,
                     color: isDarkMode ? '#cbd5e1' : '#374151',
                     fontWeight: 600,
                     fontSize: '13px',
@@ -337,11 +408,11 @@ export default function CenterWorkspace({
                     transition: 'all 0.15s ease',
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.borderColor = isDarkMode ? '#818cf8' : '#4f46e5';
+                    e.currentTarget.style.borderColor = isDarkMode ? '#4B5563' : '#9CA3AF';
                     e.currentTarget.style.transform = 'translateY(-1px)';
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.borderColor = isDarkMode ? '#334155' : '#c7d2fe';
+                    e.currentTarget.style.borderColor = isDarkMode ? '#2A2B2E' : '#DDD9D0';
                     e.currentTarget.style.transform = 'translateY(0)';
                   }}
                 >
@@ -350,13 +421,13 @@ export default function CenterWorkspace({
 
                 <button
                   onClick={() => {
-                    onSendMessage?.(`Draft a response to this email from "${selectedEmail.from}" with subject "${selectedEmail.subject}". Context: ${selectedEmail.body || selectedEmail.snippet}`);
+                    onSendMessage?.(`Draft a response to this email from "${selectedEmail.from}" with subject "${decodeHtmlEntities(selectedEmail.subject)}". Context: ${decodeHtmlEntities(selectedEmail.body || selectedEmail.snippet)}`);
                   }}
                   style={{
                     padding: '10px 18px',
                     borderRadius: '8px',
                     backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
-                    border: `1px solid ${isDarkMode ? '#334155' : '#c7d2fe'}`,
+                    border: `1px solid ${isDarkMode ? '#2A2B2E' : '#DDD9D0'}`,
                     color: isDarkMode ? '#cbd5e1' : '#374151',
                     fontWeight: 600,
                     fontSize: '13px',
@@ -367,11 +438,11 @@ export default function CenterWorkspace({
                     transition: 'all 0.15s ease',
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.borderColor = isDarkMode ? '#818cf8' : '#4f46e5';
+                    e.currentTarget.style.borderColor = isDarkMode ? '#4B5563' : '#9CA3AF';
                     e.currentTarget.style.transform = 'translateY(-1px)';
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.borderColor = isDarkMode ? '#334155' : '#c7d2fe';
+                    e.currentTarget.style.borderColor = isDarkMode ? '#2A2B2E' : '#DDD9D0';
                     e.currentTarget.style.transform = 'translateY(0)';
                   }}
                 >
@@ -475,7 +546,7 @@ export default function CenterWorkspace({
               style={{
                 padding: '8px 16px',
                 borderRadius: '8px',
-                backgroundColor: '#6366F1',
+                backgroundColor: '#1F2937',
                 color: '#FFFFFF',
                 border: 'none',
                 fontWeight: 600,
@@ -483,8 +554,8 @@ export default function CenterWorkspace({
                 cursor: 'pointer',
                 transition: 'background 0.2s',
               }}
-              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#4F46E5'}
-              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#6366F1'}
+              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#374151'}
+              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#1F2937'}
             >
               Connect Gmail
             </button>
@@ -553,7 +624,7 @@ export default function CenterWorkspace({
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            {filteredEmails.map((email: any) => {
+            {filteredEmails.map((email) => {
               // Parse date formatted nicely
               let timeStr = 'Some time ago';
               try {
@@ -573,7 +644,7 @@ export default function CenterWorkspace({
                 } else {
                   timeStr = mailDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
                 }
-              } catch (e) {
+              } catch {
                 // Ignore
               }
 
@@ -604,12 +675,17 @@ export default function CenterWorkspace({
                 onMouseLeave={(e) => {
                   e.currentTarget.style.borderColor = colors.border;
                 }}
-                onClick={() => setSelectedEmail(email)}
+                onClick={() => setSelectedEmailState({
+                  email,
+                  activeWorkspace,
+                  activeNav,
+                  activeChannel,
+                })}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                       <span style={{ fontSize: '14px', fontWeight: 600, color: colors.text }}>
-                        {email.subject}
+                        {decodeHtmlEntities(email.subject)}
                       </span>
                       <span style={{ fontSize: '12px', color: colors.subText }}>
                         From: {senderName} {senderEmail ? `<${senderEmail}>` : ''}
@@ -630,7 +706,7 @@ export default function CenterWorkspace({
                     WebkitBoxOrient: 'vertical',
                     lineHeight: '1.4'
                   }}>
-                    {email.snippet}
+                    {decodeHtmlEntities(email.snippet)}
                   </p>
                 </div>
               );
@@ -671,4 +747,3 @@ export default function CenterWorkspace({
 
   return null;
 }
-

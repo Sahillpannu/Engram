@@ -239,6 +239,7 @@ export default function DashboardPage() {
   const [isLoadingEmails, setIsLoadingEmails] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [gmailConnectUrl, setGmailConnectUrl] = useState<string | null>(null);
+  const lastEmailUpdate = React.useRef<number>(0);
 
   const fetchEmails = async () => {
     if (!userEmail) return;
@@ -281,10 +282,24 @@ export default function DashboardPage() {
     if (activeNav === 'inbox' && activeChannel === 'email' && userEmail) {
       fetchEmails();
 
-      // Poll every 15 seconds for new emails
-      const interval = setInterval(() => {
-        fetchEmails();
-      }, 15000);
+      const tenantId = getTenantId(userName, userEmail);
+      const agentUrl = process.env.NEXT_PUBLIC_AGENT_URL || 'http://localhost:8000';
+
+      // Poll a tiny webhook timestamp endpoint; fetch emails only after a webhook.
+      const interval = setInterval(async () => {
+        try {
+          const res = await fetch(`${agentUrl}/webhook-time/${encodeURIComponent(tenantId)}`);
+          if (!res.ok) return;
+
+          const data = await res.json() as { lastUpdate?: number };
+          const lastUpdate = Number(data.lastUpdate ?? 0);
+
+          if (lastUpdate > lastEmailUpdate.current) {
+            lastEmailUpdate.current = lastUpdate;
+            fetchEmails();
+          }
+        } catch {}
+      }, 10000);
 
       return () => clearInterval(interval);
     }

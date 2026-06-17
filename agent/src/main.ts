@@ -15,6 +15,7 @@ import { sendEmail } from "./tools/gmail.js";
 import { createCalendarEvent } from "./tools/calendar.js";
 import { scheduleRecordedMeeting } from "./tools/meetings.js";
 import { createReminder } from "./tools/proposals.js";
+import { getWebhookTime } from "./webhook-state.js";
 
 const app = new Hono();
 const PORT = Number(process.env.PORT ?? 8000);
@@ -24,6 +25,11 @@ const QDRANT_COLLECTION = process.env.QDRANT_COLLECTION!;
 
 // Allow all origins in development
 app.use("*", cors({ origin: "*" }));
+
+app.get("/webhook-time/:tenantId", (c) => {
+  const tenantId = c.req.param("tenantId");
+  return c.json({ lastUpdate: getWebhookTime(tenantId) });
+});
 
 // ── POST /chat ────────────────────────────────────────────────────────────────
 

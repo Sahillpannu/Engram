@@ -18,6 +18,7 @@ type GmailDbItem = {
   id?: string
   entity_id?: string
   created_at?: string
+  labelIds?: string[]
   data?: GmailDbData
 }
 
@@ -75,6 +76,7 @@ export async function GET(req: NextRequest) {
         userId: "me",
         maxResults: 50,
         labelIds: ["INBOX"],
+        q: "category:primary",
       });
       console.log(`[Gmail] Pre-synced 50 messages for tenant: ${userId}`);
     } catch (syncErr: unknown) {
@@ -96,10 +98,22 @@ export async function GET(req: NextRequest) {
     }
 
     const rawEmails: GmailDbItem[] = Array.isArray(result.data) ? result.data : []
+    const filteredRaw = rawEmails.filter((item) => {
+      const labels = item.data?.labelIds || item.labelIds || []
+
+      if (labels.includes("CATEGORY_PROMOTIONS")) return false
+      if (labels.includes("CATEGORY_SOCIAL")) return false
+      if (labels.includes("CATEGORY_UPDATES")) return false
+      if (labels.includes("CATEGORY_FORUMS")) return false
+      if (labels.includes("SPAM")) return false
+      if (labels.includes("TRASH")) return false
+
+      return true
+    })
 
     // Hydrate missing details
     const emails = await Promise.all(
-      rawEmails.map(async (item) => {
+      filteredRaw.map(async (item) => {
         const d = item.data || {}
         const messageId = d.id || item.entity_id
 
