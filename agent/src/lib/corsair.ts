@@ -7,6 +7,10 @@
 
 import "dotenv/config";
 import { createClient } from "@corsair-dev/app";
+import { createCorsair } from "corsair";
+import { zoom } from "@corsair-dev/zoom";
+import { fireflies } from "@corsair-dev/fireflies";
+import { ingestMeetingTranscript } from "../ingestion/meetings.js";
 
 const CORSAIR_API_KEY = process.env.CORSAIR_API_KEY!;
 const CORSAIR_INSTANCE_ID = process.env.CORSAIR_INSTANCE_ID!;
@@ -23,6 +27,41 @@ export const corsair = createClient({
 });
 
 export const corsairInstance = corsair.instance(CORSAIR_INSTANCE_ID);
+
+export const localCorsair = createCorsair({
+  multiTenancy: true,
+  kek: CORSAIR_API_KEY || "fallback_kek_for_hackathon",
+  plugins: [
+    zoom(),
+    fireflies({
+      webhookHooks: {
+        transcriptions: {
+          transcriptionComplete: {
+            after: async (ctx, response: any) => {
+              const payload = response?.data || response;
+              const { meetingId, clientReferenceId } = payload || {};
+              console.log(`[Webhook] fireflies.transcriptionComplete: meetingId=${meetingId}, clientReferenceId=${clientReferenceId}`);
+              if (clientReferenceId && meetingId) {
+                try {
+                  await ingestMeetingTranscript(clientReferenceId, meetingId);
+                } catch (err) {
+                  console.error(`[Webhook] Failed to ingest meeting ${meetingId}:`, err);
+                }
+              }
+            }
+          }
+        },
+        meetings: {
+          inMeeting: {
+            after: async (ctx, response: any) => {
+              console.log("[Webhook] fireflies.inMeeting: Bot has joined the meeting.");
+            }
+          }
+        }
+      }
+    })
+  ]
+});
 
 export async function corsairRun(
   tenantId: string,

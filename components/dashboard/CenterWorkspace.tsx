@@ -44,6 +44,7 @@ interface CenterWorkspaceProps {
   emailError?: string | null;
   gmailConnectUrl?: string | null;
   onRefetchEmails?: () => void;
+  onSendMessage?: (prompt: string) => void;
   // Calendar integration props
   calendarEvents?: CalendarEvent[];
   isLoadingCalendar?: boolean;
@@ -71,6 +72,7 @@ export default function CenterWorkspace({
   emailError = null,
   gmailConnectUrl = null,
   onRefetchEmails,
+  onSendMessage,
   calendarEvents = [],
   isLoadingCalendar = false,
   calendarError = null,
@@ -93,6 +95,12 @@ export default function CenterWorkspace({
     border: '#DDD9D0',
     iconBg: '#EAE5DB',
   };
+
+  const [selectedEmail, setSelectedEmail] = React.useState<any | null>(null);
+
+  React.useEffect(() => {
+    setSelectedEmail(null);
+  }, [activeWorkspace, activeNav, activeChannel]);
 
   // Client-side filtering based on active workspace folder
   const filteredEmails = React.useMemo(() => {
@@ -166,6 +174,207 @@ export default function CenterWorkspace({
         window.location.hash = 'integrations';
       }
     };
+
+    if (selectedEmail) {
+      let detailTimeStr = 'Some time ago';
+      try {
+        const mailDate = new Date(selectedEmail.date);
+        detailTimeStr = mailDate.toLocaleString(undefined, { 
+          weekday: 'long', 
+          year: 'numeric', 
+          month: 'long', 
+          day: 'numeric', 
+          hour: '2-digit', 
+          minute: '2-digit' 
+        });
+      } catch (e) {
+        // Ignore
+      }
+
+      return (
+        <div style={{ padding: '32px', height: '100%', overflowY: 'auto' }}>
+          {/* Back Button */}
+          <button
+            onClick={() => setSelectedEmail(null)}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: colors.subText,
+              cursor: 'pointer',
+              fontSize: '14px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '6px 12px',
+              borderRadius: '6px',
+              marginBottom: '24px',
+              transition: 'background 0.2s, color 0.2s',
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = colors.iconBg;
+              e.currentTarget.style.color = colors.text;
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'transparent';
+              e.currentTarget.style.color = colors.subText;
+            }}
+          >
+            <ChevronLeft size={16} />
+            Back to {activeWorkspace}
+          </button>
+
+          {/* Detail Card Container */}
+          <div style={{
+            backgroundColor: colors.cardBg,
+            border: `1px solid ${colors.border}`,
+            borderRadius: '16px',
+            padding: '32px',
+            boxShadow: isDarkMode ? 'none' : '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '24px',
+          }}>
+            {/* Subject Line */}
+            <h1 style={{
+              fontSize: '24px',
+              fontWeight: 700,
+              color: colors.text,
+              margin: 0,
+              lineHeight: 1.3,
+            }}>
+              {selectedEmail.subject}
+            </h1>
+
+            {/* Metadata */}
+            <div style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '8px',
+              padding: '16px',
+              borderRadius: '10px',
+              background: isDarkMode ? '#1a1b1e' : '#eae5db',
+              fontSize: '13px',
+            }}>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <span style={{ fontWeight: 600, color: colors.text, width: '45px' }}>From:</span>
+                <span style={{ color: colors.text }}>{selectedEmail.from}</span>
+              </div>
+              {selectedEmail.to && (
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <span style={{ fontWeight: 600, color: colors.text, width: '45px' }}>To:</span>
+                  <span style={{ color: colors.text }}>{selectedEmail.to}</span>
+                </div>
+              )}
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <span style={{ fontWeight: 600, color: colors.text, width: '45px' }}>Date:</span>
+                <span style={{ color: colors.text }}>{detailTimeStr}</span>
+              </div>
+            </div>
+
+            {/* Body */}
+            <div style={{
+              fontSize: '15px',
+              color: colors.text,
+              lineHeight: '1.7',
+              whiteSpace: 'pre-wrap',
+              padding: '8px 0',
+            }}>
+              {selectedEmail.body || selectedEmail.snippet}
+            </div>
+
+            {/* Divider */}
+            <div style={{ height: '1px', background: colors.border }} />
+
+            {/* AI Quick Actions */}
+            <div style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px',
+            }}>
+              <h3 style={{
+                fontSize: '12px',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.05em',
+                color: isDarkMode ? '#818cf8' : '#4f46e5',
+                margin: 0,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}>
+                <Sparkles size={14} />
+                Engram AI Assistant Actions
+              </h3>
+              <div style={{
+                display: 'flex',
+                gap: '12px',
+                flexWrap: 'wrap',
+              }}>
+                <button
+                  onClick={() => {
+                    onSendMessage?.(`Summarize this email from "${selectedEmail.from}" with subject "${selectedEmail.subject}".`);
+                  }}
+                  style={{
+                    padding: '10px 18px',
+                    borderRadius: '8px',
+                    backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
+                    border: `1px solid ${isDarkMode ? '#334155' : '#c7d2fe'}`,
+                    color: isDarkMode ? '#cbd5e1' : '#374151',
+                    fontWeight: 600,
+                    fontSize: '13px',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    transition: 'all 0.15s ease',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.borderColor = isDarkMode ? '#818cf8' : '#4f46e5';
+                    e.currentTarget.style.transform = 'translateY(-1px)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.borderColor = isDarkMode ? '#334155' : '#c7d2fe';
+                    e.currentTarget.style.transform = 'translateY(0)';
+                  }}
+                >
+                  Summarize with AI
+                </button>
+
+                <button
+                  onClick={() => {
+                    onSendMessage?.(`Draft a response to this email from "${selectedEmail.from}" with subject "${selectedEmail.subject}". Context: ${selectedEmail.body || selectedEmail.snippet}`);
+                  }}
+                  style={{
+                    padding: '10px 18px',
+                    borderRadius: '8px',
+                    backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
+                    border: `1px solid ${isDarkMode ? '#334155' : '#c7d2fe'}`,
+                    color: isDarkMode ? '#cbd5e1' : '#374151',
+                    fontWeight: 600,
+                    fontSize: '13px',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    transition: 'all 0.15s ease',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.borderColor = isDarkMode ? '#818cf8' : '#4f46e5';
+                    e.currentTarget.style.transform = 'translateY(-1px)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.borderColor = isDarkMode ? '#334155' : '#c7d2fe';
+                    e.currentTarget.style.transform = 'translateY(0)';
+                  }}
+                >
+                  Draft Reply via AI
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
 
     return (
       <div style={{ padding: '32px', height: '100%', overflowY: 'auto' }}>
@@ -387,6 +596,7 @@ export default function CenterWorkspace({
                 onMouseLeave={(e) => {
                   e.currentTarget.style.borderColor = colors.border;
                 }}
+                onClick={() => setSelectedEmail(email)}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>

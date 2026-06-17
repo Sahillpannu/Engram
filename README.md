@@ -193,6 +193,9 @@ QDRANT_COLLECTION_ID=your-collection-id
 CORSAIR_DEV_KEY=your-corsair-dev-key
 CORSAIR_INSTANCE_ID=your-corsair-instance-id
 
+# Fireflies
+FIREFLIES_API_KEY=your-fireflies-api-key # Get from app.fireflies.ai -> Settings -> Integrations -> API Access (No Zoom credentials needed, handled by Corsair)
+
 # Agent
 PORT=8000
 AGENT_URL=http://localhost:8000
@@ -272,7 +275,7 @@ Engram: Retrieves conversation history from vector memory
 
 ## 🔧 Agent Tools
 
-The agent has 18 registered tools:
+The agent has 20 registered tools:
 
 | Tool | Description |
 |------|-------------|
@@ -294,6 +297,8 @@ The agent has 18 registered tools:
 | `save_research_to_notion` | Save research results |
 | `create_issue` | Create GitHub issue |
 | `list_issues` | List GitHub issues |
+| `search_meeting_transcripts` | Search meeting transcripts and summaries in memory |
+| `schedule_recorded_meeting` | Schedule Zoom meeting and dispatch Fireflies bot to record it |
 
 ---
 

@@ -50,6 +50,7 @@ export async function ensureCollection(): Promise<void> {
 
     // Always ensure the payload index exists — required for filtered searches.
     await ensurePayloadIndex(collectionName, "tenant_id", "keyword");
+    await ensurePayloadIndex(collectionName, "source", "keyword");
   } catch (err) {
     console.error("[qdrant] Failed to ensure collection:", err);
     throw err;

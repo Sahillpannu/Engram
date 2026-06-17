@@ -4,7 +4,7 @@ import { randomUUID } from "crypto"
 
 const COLLECTION = process.env.QDRANT_COLLECTION!
 
-export type MemorySource = "conversation" | "email" | "calendar" | "zoom" | "sheets" | "notion"
+export type MemorySource = "conversation" | "email" | "calendar" | "zoom" | "sheets" | "notion" | "meeting"
 
 export interface MemoryChunk {
   id: string

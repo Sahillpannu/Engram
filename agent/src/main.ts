@@ -7,6 +7,8 @@ import { ensureCollection, qdrantClient } from "./lib/qdrant.js";
 import { embedBatch } from "./lib/embedder.js";
 import { handleWebhook } from "./webhook-handler.js";
 import { ingestConversation, runFullIngestion } from "./rag/ingest.js";
+import { localCorsair } from "./lib/corsair.js";
+import { processWebhook } from "corsair";
 
 const app = new Hono();
 const PORT = Number(process.env.PORT ?? 8000);
@@ -347,25 +349,46 @@ app.post("/webhooks", async (c) => {
   // Read optional tenantId from query params (no default — should always be passed)
   const tenantId = c.req.query("tenantId") ?? "default";
 
-  console.log(`[WEBHOOK] Incoming webhook — tenantId=${tenantId}`);
+  console.log(`[WEBHOOK] Incoming webhook — tenantId=${tenantId}, keys=${Object.keys(body).join(",")}`);
 
-  try {
-    const result = await handleWebhook(headers, body, { tenantId });
+  // Detect Google Pub/Sub payloads FIRST — bypass localCorsair entirely
+  // Pub/Sub payloads always have a top-level "message" key with a "data" field
+  const isPubSub = !!(body as any)?.message?.data;
 
-    if (result.plugin) {
-      console.log(`[WEBHOOK] Matched: ${result.plugin}.${result.action}`);
-    } else {
-      console.log("[WEBHOOK] No plugin matched");
-    }
-
-    // Apply any response headers the plugin wants to set (e.g. handshake headers)
-    const response = c.json(result.response ?? { received: true }, 200);
-    if (result.responseHeaders) {
-      for (const [k, v] of Object.entries(result.responseHeaders)) {
-        response.headers.set(k, String(v));
+  if (isPubSub) {
+    console.log(`[WEBHOOK] Detected Google Pub/Sub payload — routing directly to handleWebhook`);
+    try {
+      const result = await handleWebhook(headers, body, { tenantId });
+      console.log(`[WEBHOOK] handleWebhook result: ${result.plugin}.${result.action}`);
+      const response = c.json(result.response ?? { received: true }, 200);
+      if (result.responseHeaders) {
+        for (const [k, v] of Object.entries(result.responseHeaders)) {
+          response.headers.set(k, String(v));
+        }
       }
+      return response;
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : String(err);
+      console.error("[WEBHOOK] handleWebhook error:", errMsg);
+      return c.json({ error: errMsg }, 500);
     }
-    return response;
+  }
+
+  // Non-Pub/Sub — try Zoom/Fireflies via localCorsair
+  try {
+    const localResult = await processWebhook(localCorsair, headers, body, { tenantId });
+    if (localResult && localResult.plugin) {
+      console.log(`[WEBHOOK] Matched via localCorsair: ${localResult.plugin}.${localResult.action}`);
+      const response = c.json(localResult.response ?? { received: true }, 200);
+      if (localResult.responseHeaders) {
+        for (const [k, v] of Object.entries(localResult.responseHeaders)) {
+          response.headers.set(k, String(v));
+        }
+      }
+      return response;
+    }
+    console.log(`[WEBHOOK] No plugin matched by localCorsair`);
+    return c.json({ received: true }, 200);
   } catch (err) {
     const errMsg = err instanceof Error ? err.message : String(err);
     console.error("[WEBHOOK] Processing error:", errMsg);

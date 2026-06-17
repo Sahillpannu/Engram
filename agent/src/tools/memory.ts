@@ -25,7 +25,7 @@ export const queryKnowledgeBase = tool(
       query: z.string().describe("Natural language search query"),
       tenant_id: z.string().describe("The tenant/user ID"),
       source: z
-        .enum(["conversation", "email", "calendar", "zoom", "sheets", "notion"])
+        .enum(["conversation", "email", "calendar", "zoom", "sheets", "notion", "meeting"])
         .optional()
         .describe("Optional memory source to filter by"),
       limit: z.number().optional().describe("Max results, default 5"),

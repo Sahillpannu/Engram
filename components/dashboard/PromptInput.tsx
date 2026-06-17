@@ -103,6 +103,7 @@ export default function PromptInput({ onSend, disabled, isDarkMode, isMobile = f
 
         {/* Input Field */}
         <input
+          id="chat-prompt-input"
           type="text"
           placeholder={disabled ? 'Engram is thinking...' : 'Type your reply...'}
           value={text}

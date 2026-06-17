@@ -11,6 +11,7 @@ import { searchSlack, postToSlack } from "../tools/slack.js";
 import { searchWeb, saveResearchToNotion } from "../tools/research.js";
 import { createIssue, listIssues } from "../tools/linear.js";
 import { searchNotion, createNotionPage } from "../tools/notion.js";
+import { searchMeetingTranscripts, scheduleRecordedMeeting } from "../tools/meetings.js";
 
 // ── LLM setup (direct provider, no proxy) ────────────────────────────────────
 
@@ -88,6 +89,8 @@ const allTools = [
   listIssues,
   searchNotion,
   createNotionPage,
+  searchMeetingTranscripts,
+  scheduleRecordedMeeting,
 ];
 
 const llmWithTools = llm.bindTools(allTools);
@@ -140,7 +143,7 @@ export async function planner(
       : "None yet.";
 
   const systemPrompt = `You are Engram, an AI company brain for ${state.tenant_id}.
-You have access to the user's Gmail emails, Google Calendar, Slack, Notion, GitHub/Linear issues, and a persistent knowledge base.
+You have access to the user's Gmail emails, Google Calendar, Slack, Notion, GitHub/Linear issues, Zoom/Fireflies meeting transcripts, and a persistent knowledge base.
 
 CRITICAL RULE: For calendar queries, call get_calendar_events FIRST before anything else. Do NOT call query_knowledge_base for calendar questions.
 
@@ -150,6 +153,8 @@ TOOL USAGE RULES — follow these strictly:
 3. When the user asks to create/schedule a meeting or event — you MUST call create_calendar_event after confirming details.
 4. When the user asks about availability or free time — you MUST call get_availability.
 5. Only call query_knowledge_base for questions about past conversations, saved research, or company knowledge — NOT for live calendar or email data.
+6. When the user asks to search or query past meetings, standups, discussions, or transcripts — you MUST call search_meeting_transcripts.
+7. When the user asks to schedule a meeting that should be recorded, or create a Zoom call and record it — you MUST call schedule_recorded_meeting.
 
 Calendar tools available:
 - get_calendar_events: fetch upcoming events (use timeMin/timeMax for date range)
@@ -168,9 +173,18 @@ ${toolsUsedText}
 
 Be direct and concise. Once you have the data, respond immediately without calling more tools.`;
 
-  // ── Preprocess messages to force tool usage for calendar queries ───────────
+  // ── Preprocess messages to force tool usage for calendar and meeting queries ──
   const calendarKeywords = ['calendar', 'schedule', 'meeting', 'event', 'appointment', 'week', 'today', 'tomorrow'];
-  const isCalendarQuery = calendarKeywords.some(k => state.current_task.toLowerCase().includes(k));
+  const excludeKeywords = ['recorded', 'record', 'transcript', 'discuss', 'action items', 'notes', 'summar', 'recall'];
+  const isCalendarQuery =
+    calendarKeywords.some(k => state.current_task.toLowerCase().includes(k)) &&
+    !excludeKeywords.some(k => state.current_task.toLowerCase().includes(k));
+
+  const meetingKeywords = ['meeting', 'transcript', 'action item', 'discussion', 'standup'];
+  const excludeMeetingKeywords = ['schedule', 'create', 'book', 'record'];
+  const isMeetingQuery =
+    meetingKeywords.some(k => state.current_task.toLowerCase().includes(k)) &&
+    !excludeMeetingKeywords.some(k => state.current_task.toLowerCase().includes(k));
 
   let processedMessages = [...state.messages];
   if (isCalendarQuery) {
@@ -181,6 +195,19 @@ Be direct and concise. Once you have the data, respond immediately without calli
         if (typeof originalContent === "string" && !originalContent.startsWith("[USE get_calendar_events TOOL NOW]")) {
           processedMessages[i] = new HumanMessage(
             `[USE get_calendar_events TOOL NOW] ${originalContent}`
+          );
+        }
+        break;
+      }
+    }
+  } else if (isMeetingQuery) {
+    for (let i = processedMessages.length - 1; i >= 0; i--) {
+      const msg = processedMessages[i];
+      if (msg._getType() === "human" || msg.constructor.name === "HumanMessage") {
+        const originalContent = msg.content;
+        if (typeof originalContent === "string" && !originalContent.startsWith("[USE search_meeting_transcripts TOOL NOW]")) {
+          processedMessages[i] = new HumanMessage(
+            `[USE search_meeting_transcripts TOOL NOW] ${originalContent}`
           );
         }
         break;

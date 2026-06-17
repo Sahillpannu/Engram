@@ -95,7 +95,7 @@ export async function handleWebhook(
   try {
     const result = await corsairRun(tenantId, "gmail.api.messages.list", {
       userId: "me",
-      maxResults: 10,
+      maxResults: 25,
       labelIds: ["INBOX"],
     }) as { messages?: Array<{ id: string }> };
 

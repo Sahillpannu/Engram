@@ -373,6 +373,8 @@ export default function DashboardPage() {
     }
   }, []);
 
+
+
   useEffect(() => {
     const fetchProfile = async () => {
       const token = localStorage.getItem('token');
@@ -479,6 +481,77 @@ export default function DashboardPage() {
       query: ''
     });
   };
+
+  // Global Keyboard Shortcuts (Superhuman-style)
+  useEffect(() => {
+    let lastKey = '';
+    let lastKeyTime = 0;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Ignore if user is currently typing in an input/textarea/editable element
+      const activeEl = document.activeElement;
+      if (activeEl) {
+        const tagName = activeEl.tagName.toLowerCase();
+        if (
+          tagName === 'input' || 
+          tagName === 'textarea' || 
+          activeEl.hasAttribute('contenteditable') ||
+          (activeEl as any).isContentEditable
+        ) {
+          // If user presses Escape while in the input, blur it
+          if (e.key === 'Escape') {
+            (activeEl as HTMLElement).blur();
+          }
+          return;
+        }
+      }
+
+      // 1. Focus search prompt on "/"
+      if (e.key === '/') {
+        e.preventDefault();
+        const chatInput = document.getElementById('chat-prompt-input');
+        if (chatInput) {
+          (chatInput as HTMLInputElement).focus();
+        }
+        return;
+      }
+
+      // 2. Compose/Open chat on "c" or "C"
+      if (e.key.toLowerCase() === 'c') {
+        e.preventDefault();
+        handleNewThought();
+        const chatInput = document.getElementById('chat-prompt-input');
+        if (chatInput) {
+          (chatInput as HTMLInputElement).focus();
+        }
+        return;
+      }
+
+      // 3. Clear selected thought/memory on "Escape"
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        handleNewThought();
+        return;
+      }
+
+      // 4. Sequence "g" -> "i" to go to Inbox
+      const now = Date.now();
+      const key = e.key.toLowerCase();
+      if (key === 'i' && lastKey === 'g' && now - lastKeyTime < 1500) {
+        e.preventDefault();
+        handleSelectWorkspace('inbox');
+        return;
+      }
+
+      lastKey = key;
+      lastKeyTime = now;
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [handleNewThought, handleSelectWorkspace]);
 
   // Connector sync simulation trigger
   const handleConnect = (id: string) => {
@@ -1091,6 +1164,7 @@ export default function DashboardPage() {
             emailError={emailError}
             gmailConnectUrl={gmailConnectUrl}
             onRefetchEmails={fetchEmails}
+            onSendMessage={handleSendMessage}
             calendarEvents={calendarEvents}
             isLoadingCalendar={isLoadingCalendar}
             calendarError={calendarError}

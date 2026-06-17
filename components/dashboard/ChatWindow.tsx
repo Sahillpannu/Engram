@@ -96,19 +96,19 @@ export default function ChatWindow({
   const dynamicTemplates = [
     {
       title: 'Gmail context scan',
-      text: 'What did the investor say about our pricing strategy?',
+      text: 'What emails from yesterday need my attention?',
       color: '#3B82F6',
       bg: colors.templateBg,
     },
     {
-      title: 'Zoom meeting transcripts',
-      text: 'Extract action items from my last Zoom call',
+      title: 'Zoom + Fireflies Integration',
+      text: "Schedule a 30m Zoom meeting with topic 'Product Review' and record it",
       color: '#8B5CF6',
       bg: colors.templateBg,
     },
     {
-      title: 'Notion workspace roadmaps',
-      text: 'Summarize updates in Notion project roadmap',
+      title: 'Calendar availability',
+      text: 'What is on my calendar today?',
       color: '#F97316',
       bg: colors.templateBg,
     },

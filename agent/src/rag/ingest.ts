@@ -2,12 +2,20 @@ import { storeMemory } from "./store.js"
 import { corsairRun } from "../lib/corsair.js"
 
 // Ingest last N emails
-export async function ingestEmails(tenantId: string, maxResults = 20) {
+export async function ingestEmails(tenantId: string, maxResults = 100) {
   console.log("[RAG] Ingesting emails...")
   try {
+    // Build date filter — last 14 days
+    const daysBack = 14;
+    const after = new Date();
+    after.setDate(after.getDate() - daysBack);
+    const afterEpoch = Math.floor(after.getTime() / 1000);
+
     const list = (await corsairRun(tenantId, "gmail.api.messages.list", {
       userId: "me",
-      maxResults
+      maxResults,
+      labelIds: ["INBOX"],
+      q: `after:${afterEpoch}`,  // Gmail search syntax — epoch seconds
     })) as any;
     
     if (!list || !list.messages) {
@@ -152,7 +160,15 @@ export async function ingestConversation(
 // Run full initial sync
 export async function runFullIngestion(tenantId: string) {
   console.log("[RAG] Starting full ingestion pipeline...")
-  await ingestEmails(tenantId)
+  await ingestEmails(tenantId, 100)
   await ingestCalendarEvents(tenantId)
+  
+  try {
+    const { ingestPastMeetings } = await import("../ingestion/meetings.js")
+    await ingestPastMeetings(tenantId, 10)
+  } catch (meetingErr: any) {
+    console.error("[RAG] Ingest past meetings failed but continuing:", meetingErr.message || meetingErr)
+  }
+  
   console.log("[RAG] Full ingestion complete")
 }
