@@ -1,11 +1,15 @@
 /**
- * Next.js Route Handler — proxies /api/agent/chat/sync → http://localhost:8000/chat/sync
+ * Next.js Route Handler — proxies /api/agent/chat/sync → AGENT_URL/chat/sync
  *
  * Returns a plain JSON response (not SSE) so the dashboard can await it directly.
  * Shape: { response: string, sources: string[], thoughts: any[] }
  */
 import { NextRequest, NextResponse } from "next/server";
 import { requirePremiumAccess } from "@/lib/auth";
+
+const AGENT_URL =
+  process.env.AGENT_URL ||
+  "https://engram-production-fe50.up.railway.app";
 
 export async function POST(req: NextRequest): Promise<Response> {
   try {
@@ -18,7 +22,7 @@ export async function POST(req: NextRequest): Promise<Response> {
 
   let agentResponse: Response;
   try {
-    agentResponse = await fetch("http://localhost:8000/chat/sync", {
+    agentResponse = await fetch(`${AGENT_URL}/chat/sync`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
