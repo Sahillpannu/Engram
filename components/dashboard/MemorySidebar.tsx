@@ -97,17 +97,9 @@ export default function MemorySidebar({
 
   const toggleCategory = (id: string) => {
     if (id === 'all') {
-      if (selectedCategories.length === integrationCategories.length - 1) {
-        setSelectedCategories([]);
-      } else {
-        setSelectedCategories(integrationCategories.filter(c => c.id !== 'all').map(c => c.id));
-      }
+      setSelectedCategories(integrationCategories.filter(c => c.id !== 'all').map(c => c.id));
     } else {
-      if (selectedCategories.includes(id)) {
-        setSelectedCategories(selectedCategories.filter(c => c !== id));
-      } else {
-        setSelectedCategories([...selectedCategories, id]);
-      }
+      setSelectedCategories([id]);
     }
   };
 
@@ -428,7 +420,7 @@ export default function MemorySidebar({
             {integrationCategories.map(cat => {
               const isChecked = cat.id === 'all' 
                 ? selectedCategories.length === integrationCategories.length - 1
-                : selectedCategories.includes(cat.id);
+                : selectedCategories.length === 1 && selectedCategories[0] === cat.id;
               
               return (
                 <div

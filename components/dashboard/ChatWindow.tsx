@@ -83,7 +83,7 @@ export default function ChatWindow({
     userBubbleBg: '#FFFFFF',
     userBubbleBorder: '#DDD9D0',
     aiBubbleBg: '#ECE8E1',    // Soft warm beige
-    aiBubbleBorder: '#C7D2FE',
+    aiBubbleBorder: '#DDD9D0',
     text: '#2D2B26',
     titleText: '#2D2B26',
     subtitleText: '#615E56',
@@ -103,7 +103,7 @@ export default function ChatWindow({
     {
       title: 'Zoom + Fireflies Integration',
       text: "Schedule a 30m Zoom meeting with topic 'Product Review' and record it",
-      color: '#8B5CF6',
+      color: '#10B981',
       bg: colors.templateBg,
     },
     {
@@ -320,8 +320,8 @@ export default function ChatWindow({
                 border: `1px solid ${colors.border}`,
               }}
             >
-              <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: '#4F46E5' }} />
-              <span style={{ fontSize: '10px', color: isDarkMode ? '#818CF8' : '#4338CA', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.7px' }}>
+              <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: '#10B981' }} />
+              <span style={{ fontSize: '10px', color: isDarkMode ? '#34D399' : '#059669', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.7px' }}>
                 Engram AI is online
               </span>
             </div>
@@ -463,7 +463,7 @@ export default function ChatWindow({
                       borderRadius: '50%',
                       background: isUser
                         ? (isDarkMode ? '#374151' : 'linear-gradient(135deg, #374151 0%, #1F2937 100%)')
-                        : 'linear-gradient(135deg, #8B5CF6 0%, #4F46E5 100%)',
+                        : (isDarkMode ? '#2D2F34' : 'linear-gradient(135deg, #374151 0%, #1F2937 100%)'),
                       border: isDarkMode ? '1px solid #334155' : '2px solid #FFFFFF',
                       boxShadow: '0 1px 4px rgba(0,0,0,0.12)',
                       display: 'flex',
@@ -565,7 +565,7 @@ export default function ChatWindow({
                     width: '32px',
                     height: '32px',
                     borderRadius: '50%',
-                    background: 'linear-gradient(135deg, #8B5CF6 0%, #4F46E5 100%)',
+                    background: isDarkMode ? '#2D2F34' : 'linear-gradient(135deg, #374151 0%, #1F2937 100%)',
                     border: isDarkMode ? '1px solid #334155' : '1px solid #E5E7EB',
                     display: 'flex',
                     alignItems: 'center',
@@ -590,8 +590,8 @@ export default function ChatWindow({
                       maxWidth: '90%',
                       padding: '14px 18px',
                       borderRadius: '10px',
-                      backgroundColor: isDarkMode ? '#1E293B' : '#EFF6FF',
-                      border: isDarkMode ? '1px solid #334155' : '1px solid #DBEAFE',
+                      backgroundColor: isDarkMode ? '#202124' : '#F7F5F0',
+                      border: isDarkMode ? '1px solid #2A2B2E' : '1px solid #DDD9D0',
                       boxShadow: '0 1px 3px rgba(0,0,0,0.01)',
                       color: isDarkMode ? '#CBD5E1' : '#4B5563',
                       fontSize: '12px',
@@ -634,7 +634,7 @@ export default function ChatWindow({
                           display: 'flex',
                           flexDirection: 'column',
                           gap: '2px',
-                          borderLeft: '2px solid #DBEAFE',
+                          borderLeft: isDarkMode ? '2px solid #2A2B2E' : '2px solid #DDD9D0',
                           marginLeft: '12px',
                         }}
                       >

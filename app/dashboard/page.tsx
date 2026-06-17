@@ -731,12 +731,16 @@ export default function DashboardPage() {
       prev.map((app) => {
         const s = statusMap.get(app.id);
         if (!s) return app;
-        if (s.connected) {
+        
+        // Secondary verification: connected must be true AND lastSynced must be a valid date
+        const hasValidDate = s.connected && s.lastSynced && !isNaN(new Date(s.lastSynced).getTime());
+        
+        if (hasValidDate) {
           return {
             ...app,
             status: 'connected' as const,
-            lastSynced: s.lastSynced ? new Date(s.lastSynced) : new Date(),
-            connectedAt: app.connectedAt ?? new Date(),
+            lastSynced: new Date(s.lastSynced!),
+            connectedAt: app.connectedAt ?? new Date(s.lastSynced!),
           };
         }
         return { ...app, status: 'not_connected' as const, lastSynced: undefined };
@@ -758,7 +762,9 @@ export default function DashboardPage() {
         if (!appId) return conn;
         const s = statusMap.get(appId);
         if (!s) return conn;
-        return s.connected
+        
+        const isAppConnected = s.connected && s.lastSynced && !isNaN(new Date(s.lastSynced).getTime());
+        return isAppConnected
           ? { ...conn, status: 'connected' as const, progress: 100, syncTime: 'Synced' }
           : { ...conn, status: 'disconnected' as const, progress: 0, syncTime: 'Never' };
       })

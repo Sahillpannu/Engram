@@ -82,14 +82,26 @@ export async function GET(
     const t = corsairInstance.tenant(tenantId)
 
     try {
-      const result = await t.run(integration.probeCommand, { limit: 1 })
+      const result = await t.run(integration.probeCommand, { limit: 1 }) as any
+
+      let hasCredentials = false;
+      try {
+        const credResult = await (corsairInstance as any).plugins.credentials.get(id, tenantId, "access_token");
+        if (credResult && credResult.value) {
+          hasCredentials = true;
+        }
+      } catch {
+        hasCredentials = false;
+      }
+
+      const isConnected = hasCredentials && result && result.success !== false;
 
       return NextResponse.json({
-        connected: result.success === true,
+        connected: isConnected,
         provider: id,
-        lastSynced: result.success ? new Date().toISOString() : undefined,
+        lastSynced: isConnected ? new Date().toISOString() : undefined,
         // Pass the Corsair re-auth link when not connected so the UI can use it.
-        connectUrl: result.success ? undefined : (result as { signInLink?: string }).signInLink,
+        connectUrl: isConnected ? undefined : result?.signInLink,
       })
     } catch {
       // Probe threw (e.g. tenant has no connection record yet).

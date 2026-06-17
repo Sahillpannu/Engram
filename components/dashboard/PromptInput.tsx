@@ -60,10 +60,10 @@ export default function PromptInput({ onSend, disabled, isDarkMode, isMobile = f
           borderRadius: '999px',
           backgroundColor: isDarkMode ? '#202124' : '#FFFFFF',
           border: isFocused
-            ? (isDarkMode ? '1.5px solid #6366F1' : '1.5px solid #4F46E5')
+            ? (isDarkMode ? '1.5px solid #4B5563' : '1.5px solid #9CA3AF')
             : (isDarkMode ? '1px solid #2A2B2E' : '1px solid #DDD9D0'),
           boxShadow: isFocused
-            ? (isDarkMode ? '0 0 0 3px rgba(99,102,241,0.15)' : '0 0 0 3px rgba(79,70,229,0.08)')
+            ? (isDarkMode ? '0 0 0 3px rgba(75,85,99,0.15)' : '0 0 0 3px rgba(0,0,0,0.06)')
             : (isDarkMode ? 'none' : '0 1px 4px rgba(0,0,0,0.06)'),
           transition: 'all 0.15s ease',
           padding: '9px 12px 9px 18px',
@@ -132,7 +132,7 @@ export default function PromptInput({ onSend, disabled, isDarkMode, isMobile = f
             width: '36px',
             height: '36px',
             background: text.trim() && !disabled
-              ? (isDarkMode ? 'linear-gradient(135deg, #6366F1 0%, #4F46E5 100%)' : 'linear-gradient(135deg, #4F46E5 0%, #4338CA 100%)')
+              ? (isDarkMode ? 'linear-gradient(135deg, #374151 0%, #1F2937 100%)' : 'linear-gradient(135deg, #1F2937 0%, #111827 100%)')
               : (isDarkMode ? '#1E293B' : '#F1F3F5'),
             border: 'none',
             color: text.trim() && !disabled ? '#FFFFFF' : (isDarkMode ? '#334155' : '#CBD5E1'),
@@ -142,7 +142,7 @@ export default function PromptInput({ onSend, disabled, isDarkMode, isMobile = f
             alignItems: 'center',
             justifyContent: 'center',
             transition: 'all 0.15s ease',
-            boxShadow: text.trim() && !disabled ? '0 2px 10px rgba(79,70,229,0.4)' : 'none',
+            boxShadow: text.trim() && !disabled ? '0 2px 8px rgba(0,0,0,0.2)' : 'none',
             flexShrink: 0,
           }}
         >

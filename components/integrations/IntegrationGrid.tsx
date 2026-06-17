@@ -19,17 +19,24 @@ interface IntegrationGridProps {
   userInitials?: string;
 }
 
-const getSidebarCategory = (category: string): string => {
-  const cat = category.toLowerCase();
-  if (cat.includes('communication') || cat.includes('meeting') || cat.includes('calendar') || cat.includes('social')) return 'msg';
-  if (cat.includes('payment') || cat.includes('stripe') || cat.includes('razorpay')) return 'ecommerce';
-  if (cat.includes('crm') || cat.includes('form') || cat.includes('hubspot') || cat.includes('intercom') || cat.includes('zendesk') || cat.includes('typeform') || cat.includes('tally')) return 'crm';
-  if (cat.includes('project') || cat.includes('linear') || cat.includes('jira') || cat.includes('todoist') || cat.includes('github') || cat.includes('developer')) return 'project';
-  if (cat.includes('ai') || cat.includes('search') || cat.includes('crawl')) return 'ai';
-  if (cat.includes('analytics') || cat.includes('grafana') || cat.includes('pagerduty') || cat.includes('posthog') || cat.includes('amplitude')) return 'analytics';
-  if (cat.includes('document') || cat.includes('notion') || cat.includes('drive') || cat.includes('onedrive') || cat.includes('airtable')) return 'collab';
+const getSidebarCategory = (app: IntegrationApp): string => {
+  const cats = [
+    app.category,
+    ...(app.categories || [])
+  ];
+  for (const category of cats) {
+    const cat = category.toLowerCase();
+    if (cat.includes('communication') || cat.includes('meeting') || cat.includes('calendar') || cat.includes('social')) return 'msg';
+    if (cat.includes('payment') || cat.includes('stripe') || cat.includes('razorpay')) return 'ecommerce';
+    if (cat.includes('crm') || cat.includes('form') || cat.includes('hubspot') || cat.includes('intercom') || cat.includes('zendesk') || cat.includes('typeform') || cat.includes('tally') || cat.includes('sales')) return 'crm';
+    if (cat.includes('project') || cat.includes('linear') || cat.includes('jira') || cat.includes('todoist') || cat.includes('github') || cat.includes('developer') || cat.includes('engineering')) return 'project';
+    if (cat.includes('ai') || cat.includes('search') || cat.includes('crawl')) return 'ai';
+    if (cat.includes('analytics') || cat.includes('grafana') || cat.includes('pagerduty') || cat.includes('posthog') || cat.includes('amplitude')) return 'analytics';
+    if (cat.includes('document') || cat.includes('notion') || cat.includes('drive') || cat.includes('onedrive') || cat.includes('airtable')) return 'collab';
+  }
   return '';
 };
+
 
 const gridContainerVariants = {
   hidden: { opacity: 0 },
@@ -64,7 +71,7 @@ export default function IntegrationGrid({
         app.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
         (app.keywords && app.keywords.some(kw => kw.toLowerCase().includes(searchQuery.toLowerCase())));
 
-      const sidebarCat = getSidebarCategory(app.category);
+      const sidebarCat = getSidebarCategory(app);
       const matchesSidebar = selectedCategories.length === 0 || selectedCategories.includes(sidebarCat);
 
       return matchesSearch && matchesSidebar;

@@ -413,7 +413,7 @@ gmail.db.messages populated in real-time
 ## 🗺️ Roadmap
 
 **Post-hackathon:**
-- [ ] Zoom meeting transcript ingestion
+- [x] Zoom meeting transcript ingestion
 - [ ] Google Sheets data ingestion
 - [ ] Hybrid search (vector + BM25 + RRF)
 - [ ] Knowledge graph with entity extraction (people, companies, topics)
