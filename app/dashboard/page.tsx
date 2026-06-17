@@ -281,10 +281,10 @@ export default function DashboardPage() {
     if (activeNav === 'inbox' && activeChannel === 'email' && userEmail) {
       fetchEmails();
 
-      // Poll every 30 seconds for new emails
+      // Poll every 15 seconds for new emails
       const interval = setInterval(() => {
         fetchEmails();
-      }, 30000);
+      }, 15000);
 
       return () => clearInterval(interval);
     }

@@ -2,11 +2,58 @@ import { NextRequest, NextResponse } from "next/server"
 import { corsairInstance } from "@/lib/corsair"
 import { requirePremiumAccess } from "@/lib/auth"
 
+type GmailDbData = {
+  id?: string
+  subject?: string
+  from?: string
+  to?: string
+  date?: string
+  createdAt?: string
+  snippet?: string
+  body?: string
+  labelIds?: string[]
+}
+
+type GmailDbItem = {
+  id?: string
+  entity_id?: string
+  created_at?: string
+  data?: GmailDbData
+}
+
+type GmailHeader = {
+  name: string
+  value: string
+}
+
+type GmailDetailData = {
+  snippet?: string
+  labelIds?: string[]
+  payload?: {
+    headers?: GmailHeader[]
+  }
+}
+
+function decodeHtmlEntities(text: string): string {
+  return text
+    .replace(/&#39;/g, "'")
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&nbsp;/g, " ")
+}
+
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
 export async function GET(req: NextRequest) {
   try {
     await requirePremiumAccess(req)
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Unauthorized" }, { status: 403 })
+  } catch (err: unknown) {
+    return NextResponse.json({ error: getErrorMessage(err) || "Unauthorized" }, { status: 403 })
   }
 
   try {
@@ -20,6 +67,7 @@ export async function GET(req: NextRequest) {
     }
 
     const t = corsairInstance.tenant(userId)
+    const dbReadLimit = Math.max(limit, 100)
 
     // Pre-sync: pull latest 50 emails from Gmail API into Corsair DB
     try {
@@ -29,14 +77,14 @@ export async function GET(req: NextRequest) {
         labelIds: ["INBOX"],
       });
       console.log(`[Gmail] Pre-synced 50 messages for tenant: ${userId}`);
-    } catch (syncErr: any) {
-      console.warn(`[Gmail] Pre-sync warning:`, syncErr.message || syncErr);
+    } catch (syncErr: unknown) {
+      console.warn(`[Gmail] Pre-sync warning:`, getErrorMessage(syncErr));
     }
 
     // Search Corsair DB — no orderBy (let Corsair return natural order)
     const result = await t.run("gmail.db.messages.search", {
       data: query ? { snippet: { contains: query } } : {},
-      limit,
+      limit: dbReadLimit,
       offset: 0,
     })
 
@@ -47,11 +95,11 @@ export async function GET(req: NextRequest) {
       )
     }
 
-    const rawEmails = Array.isArray(result.data) ? result.data : []
+    const rawEmails: GmailDbItem[] = Array.isArray(result.data) ? result.data : []
 
     // Hydrate missing details
     const emails = await Promise.all(
-      rawEmails.map(async (item: any) => {
+      rawEmails.map(async (item) => {
         const d = item.data || {}
         const messageId = d.id || item.entity_id
 
@@ -63,10 +111,10 @@ export async function GET(req: NextRequest) {
               format: "full"
             })
             if (detail.success && detail.data) {
-              const detailData = detail.data as any
+              const detailData = detail.data as GmailDetailData
               const headers = detailData.payload?.headers || []
               const getHeader = (name: string) =>
-                headers.find((h: any) => h.name.toLowerCase() === name.toLowerCase())?.value || ""
+                headers.find((h) => h.name.toLowerCase() === name.toLowerCase())?.value || ""
 
               item.data = {
                 ...d,
@@ -89,22 +137,22 @@ export async function GET(req: NextRequest) {
 
     // Format + sort by actual email date descending
     const formattedEmails = emails
-      .map((item: any) => {
+      .map((item) => {
         const d = item.data || {}
         const rawDate = d.date || d.createdAt || item.created_at || ""
         let isoDate = new Date().toISOString()
         try {
           const parsed = new Date(rawDate)
           if (!isNaN(parsed.getTime())) isoDate = parsed.toISOString()
-        } catch (_) {}
+        } catch {}
 
         return {
           id: d.id || item.entity_id || item.id,
-          subject: d.subject || "(No Subject)",
+          subject: decodeHtmlEntities(d.subject || "(No Subject)"),
           from: d.from || "Unknown Sender",
           to: d.to || "",
-          snippet: d.snippet || d.body || "",
-          body: d.body || d.snippet || "",
+          snippet: decodeHtmlEntities(d.snippet || d.body || ""),
+          body: decodeHtmlEntities(d.body || d.snippet || ""),
           date: isoDate,
           labelIds: d.labelIds || [],
           category: (d.labelIds || []).includes("CATEGORY_PROMOTIONS") ? "promotions"
@@ -114,6 +162,7 @@ export async function GET(req: NextRequest) {
         }
       })
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()) // sort by real date
+      .slice(0, limit)
 
     return NextResponse.json({
       success: true,
