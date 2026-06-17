@@ -31,7 +31,7 @@ export default function SignupPage() {
 
       // Successful signup
       localStorage.setItem('token', data.token);
-      router.push('/dashboard'); 
+      router.push('/onboarding');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {

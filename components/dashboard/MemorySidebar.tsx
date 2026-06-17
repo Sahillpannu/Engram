@@ -25,6 +25,8 @@ import {
   Calendar
 } from 'lucide-react';
 import { IntegrationApp } from '../integrations/IntegrationCard';
+import Sidebar from './Sidebar';
+import EmailWorkspaceDropdown from './EmailWorkspaceDropdown';
 
 export interface Connector {
   id: string;
@@ -53,6 +55,10 @@ interface MemorySidebarProps {
   setSearchQuery: (query: string) => void;
   activeChannel?: string | null;
   setActiveChannel?: (channel: string | null) => void;
+  activeWorkspace: string;
+  onSelectWorkspace: (workspace: string) => void;
+  isEmailExpanded: boolean;
+  onToggleEmailExpand: () => void;
 }
 
 export default function MemorySidebar({
@@ -71,6 +77,10 @@ export default function MemorySidebar({
   setSearchQuery,
   activeChannel,
   setActiveChannel,
+  activeWorkspace,
+  onSelectWorkspace,
+  isEmailExpanded,
+  onToggleEmailExpand,
 }: MemorySidebarProps) {
   const [activeCategory, setActiveCategory] = useState<'open' | 'awaiting' | 'snoozed' | 'sla' | 'resolved'>('open');
 
@@ -103,15 +113,15 @@ export default function MemorySidebar({
 
   // Dynamic theme palette (Greyish dark mode and warm beige light mode)
   const colors = isDarkMode ? {
-    col1Bg: '#1A1B1E',        // Soft dark grey
+    col1Bg: '#0D0D0D',        // Dark modern SaaS appearance
     col2Bg: '#141517',        // Darker grey for subpanel
     border: '#2A2B2E',
     innerBorder: '#252629',
     switcherBg: '#252629',
     switcherBorder: '#2A2B2E',
-    activeBg: 'rgba(99, 102, 241, 0.15)',
-    activeIcon: '#818CF8',
-    activeText: '#C7D2FE',
+    activeBg: 'rgba(16, 185, 129, 0.15)',
+    activeIcon: '#34D399',
+    activeText: '#A7F3D0',
     inactiveIcon: '#64748B',
     inactiveText: '#94A3B8',
     headingText: '#F1F5F9',
@@ -125,7 +135,7 @@ export default function MemorySidebar({
     countBg: '#252629',
     countText: '#94A3B8',
     upgradeBg: 'linear-gradient(135deg, #252629 0%, #1A1B1E 100%)',
-    upgradeBtn: '#6366F1',
+    upgradeBtn: '#10B981',
   } : {
     col1Bg: '#F7F5F0',        // Soft eye-friendly beige
     col2Bg: '#EFECE6',        // Darker beige for subpanel
@@ -133,9 +143,9 @@ export default function MemorySidebar({
     innerBorder: '#E5E1D8',
     switcherBg: '#EAE5DB',
     switcherBorder: '#DFDAD0',
-    activeBg: '#E6E1D6',
-    activeIcon: '#4F46E5',
-    activeText: '#3730A3',
+    activeBg: 'rgba(62, 83, 70, 0.12)',
+    activeIcon: '#3E5346',
+    activeText: '#212E26',
     inactiveIcon: '#928E85',
     inactiveText: '#615E56',
     headingText: '#2D2B26',
@@ -149,7 +159,7 @@ export default function MemorySidebar({
     countBg: '#EAE5DB',
     countText: '#615E56',
     upgradeBg: 'linear-gradient(135deg, #EAE5DB 0%, #DFDAD0 100%)',
-    upgradeBtn: '#4F46E5',
+    upgradeBtn: '#3E5346',
   };
 
   const navItems = [
@@ -216,187 +226,16 @@ export default function MemorySidebar({
           transition: 'width 0.2s ease, padding 0.2s ease',
         }}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          {/* Workspace Switcher */}
-          <div
-            style={{
-              padding: isMobile ? '8px 0' : '7px 10px',
-              borderRadius: '8px',
-              backgroundColor: colors.switcherBg,
-              border: `1px solid ${colors.switcherBorder}`,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: isMobile ? 'center' : 'space-between',
-              cursor: 'pointer',
-              transition: 'background 0.15s ease',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '0' : '8px' }}>
-              <div style={{
-                width: '20px',
-                height: '20px',
-                borderRadius: '6px',
-                background: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '10px',
-                fontWeight: 700,
-                color: '#FFFFFF',
-                flexShrink: 0,
-              }}>A</div>
-              {!isMobile && (
-                <span style={{ fontSize: '12px', fontWeight: 600, color: colors.headingText, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '90px' }}>
-                  Agento Works...
-                </span>
-              )}
-            </div>
-            {!isMobile && <ChevronDown size={11} style={{ color: colors.inactiveIcon, flexShrink: 0 }} />}
-          </div>
-
-          {/* Navigation Group */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-            {navItems.map(item => {
-              const IconComp = item.icon;
-              const isActive = activeNav === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setActiveNav(isActive ? null : item.id)}
-                  style={{
-                    height: '46px',
-                    padding: isMobile ? '0' : '0 16px',
-                    borderRadius: '10px',
-                    backgroundColor: isActive ? colors.activeBg : 'transparent',
-                    border: isActive ? `1px solid ${colors.border}` : 'none',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: isMobile ? 'center' : 'flex-start',
-                    gap: isMobile ? '0' : '12px',
-                    cursor: 'pointer',
-                    width: '100%',
-                    textAlign: 'left',
-                    transition: 'all 0.15s ease',
-                  }}
-                >
-                  <IconComp
-                    size={20}
-                    style={{
-                      color: isActive ? colors.activeIcon : colors.inactiveIcon,
-                      transition: 'color 0.15s ease',
-                    }}
-                  />
-                  {!isMobile && (
-                    <span style={{
-                      fontSize: '16px',
-                      fontWeight: 600,
-                      color: isActive ? colors.activeText : colors.inactiveText,
-                      transition: 'color 0.15s ease',
-                    }}>
-                      {item.label}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-
-            {/* Manage Header */}
-            {!isMobile && (
-              <div style={{
-                fontSize: '11px',
-                fontWeight: 700,
-                color: colors.sectionLabel,
-                textTransform: 'uppercase',
-                letterSpacing: '0.7px',
-                margin: '16px 0 6px 12px',
-              }}>
-                Manage
-              </div>
-            )}
-
-            {manageItems.map(item => {
-              const IconComp = item.icon;
-              const isActive = activeNav === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setActiveNav(isActive ? null : item.id)}
-                  style={{
-                    height: '38px',
-                    padding: isMobile ? '0' : '0 12px',
-                    borderRadius: '8px',
-                    backgroundColor: isActive ? colors.activeBg : 'transparent',
-                    border: 'none',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: isMobile ? 'center' : 'flex-start',
-                    gap: isMobile ? '0' : '9px',
-                    cursor: 'pointer',
-                    width: '100%',
-                    textAlign: 'left',
-                    transition: 'background 0.12s ease',
-                  }}
-                >
-                  <IconComp
-                    size={16}
-                    style={{ color: isActive ? colors.activeIcon : colors.inactiveIcon }}
-                  />
-                  {!isMobile && (
-                    <span style={{
-                      fontSize: '14px',
-                      fontWeight: isActive ? 600 : 500,
-                      color: isActive ? colors.activeText : colors.inactiveText,
-                    }}>
-                      {item.label}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Bottom items (Theme toggle) */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <button
-            onClick={onToggleTheme}
-            style={{
-              height: '38px',
-              padding: isMobile ? '0' : '0 12px',
-              borderRadius: '8px',
-              backgroundColor: 'transparent',
-              border: 'none',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: isMobile ? 'center' : 'flex-start',
-              gap: isMobile ? '0' : '9px',
-              cursor: 'pointer',
-              width: '100%',
-              textAlign: 'left',
-              transition: 'background 0.12s ease',
-            }}
-            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = colors.switcherBg; }}
-            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
-            title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          >
-            {isDarkMode ? (
-              <>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: '#F59E0B' }}>
-                  <circle cx="12" cy="12" r="4"/>
-                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
-                </svg>
-                {!isMobile && <span style={{ fontSize: '14px', fontWeight: 500, color: colors.labelText }}>Light Mode</span>}
-              </>
-            ) : (
-              <>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: '#4F46E5' }}>
-                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
-                </svg>
-                {!isMobile && <span style={{ fontSize: '14px', fontWeight: 500, color: colors.labelText }}>Dark Mode</span>}
-              </>
-            )}
-          </button>
-        </div>
+        <Sidebar
+          isMobile={isMobile}
+          isDarkMode={isDarkMode}
+          onToggleTheme={onToggleTheme}
+          activeNav={activeNav}
+          setActiveNav={setActiveNav}
+          activeChannel={activeChannel}
+          setActiveChannel={setActiveChannel}
+          colors={colors}
+        />
       </div>
 
       {/* COLUMN 2: SUB-LIST PANEL */}
@@ -434,182 +273,14 @@ export default function MemorySidebar({
             />
           </div>
 
-          {/* Inbox Heading with plus */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', padding: '0 4px' }}>
-            <span style={{ fontSize: '14px', fontWeight: 700, color: colors.headingText }}>Inbox</span>
-            <Plus size={16} style={{ color: colors.inactiveIcon, cursor: 'pointer' }} />
-          </div>
-
-          {/* Categories List */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', marginBottom: '18px' }}>
-            {inboxCategories.map(cat => {
-              const IconComp = cat.icon;
-              const isActive = activeCategory === cat.id;
-              return (
-                <div
-                  key={cat.id}
-                  onClick={() => setActiveCategory(cat.id)}
-                  style={{
-                    height: '32px',
-                    padding: '0 8px',
-                    borderRadius: '6px',
-                    backgroundColor: isActive ? colors.activeBg : 'transparent',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    cursor: 'pointer',
-                    transition: 'background 0.1s ease',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
-                    <IconComp size={14} style={{ color: isActive ? colors.activeIcon : colors.inactiveIcon }} />
-                    <span style={{
-                      fontSize: '13px',
-                      fontWeight: isActive ? 600 : 500,
-                      color: isActive ? colors.activeText : colors.labelText,
-                    }}>{cat.label}</span>
-                  </div>
-                  {cat.count !== null && (
-                    <span style={{
-                      fontSize: '10px',
-                      color: colors.countText,
-                      fontWeight: 600,
-                      backgroundColor: colors.countBg,
-                      padding: '1px 6px',
-                      borderRadius: '99px',
-                    }}>{cat.count}</span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Section title: Channels */}
-          <div style={{
-            fontSize: '11px',
-            fontWeight: 700,
-            color: colors.sectionLabel,
-            textTransform: 'uppercase',
-            letterSpacing: '0.7px',
-            paddingLeft: '4px',
-            marginBottom: '8px',
-          }}>
-            Channels
-          </div>
-
-          {/* Channels List */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', marginBottom: '18px' }}>
-            {channels.map((chan, idx) => {
-              const IconComp = chan.icon;
-              const isChanActive = activeChannel === chan.id;
-              return (
-                <div
-                  key={idx}
-                  onClick={() => setActiveChannel?.(isChanActive ? null : chan.id)}
-                  style={{
-                    height: '36px',
-                    padding: '0 10px',
-                    borderRadius: '6px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    cursor: 'pointer',
-                    backgroundColor: isChanActive ? colors.activeBg : 'transparent',
-                    transition: 'background 0.1s ease',
-                  }}
-                  onMouseEnter={(e) => { if (!isChanActive) e.currentTarget.style.backgroundColor = colors.switcherBg; }}
-                  onMouseLeave={(e) => { if (!isChanActive) e.currentTarget.style.backgroundColor = 'transparent'; }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
-                    <IconComp size={14} style={{ color: chan.color }} />
-                    <span style={{ fontSize: '13px', fontWeight: isChanActive ? 600 : 500, color: isChanActive ? colors.activeText : colors.labelText }}>{chan.label}</span>
-                  </div>
-                  {chan.count && (
-                    <span style={{
-                      fontSize: '10px',
-                      color: colors.countText,
-                      fontWeight: 600,
-                      backgroundColor: colors.countBg,
-                      padding: '1px 6px',
-                      borderRadius: '99px',
-                    }}>{chan.count}</span>
-                  )}
-                  {chan.isDot && (
-                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#10B981', flexShrink: 0 }} />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Section title: Direct Messages */}
-          {directMessages.length > 0 && (
-            <>
-              <div style={{
-                fontSize: '11px',
-                fontWeight: 700,
-                color: colors.sectionLabel,
-                textTransform: 'uppercase',
-                letterSpacing: '0.7px',
-                paddingLeft: '4px',
-                marginBottom: '12px',
-              }}>
-                Direct Messages
-              </div>
-
-              {/* Direct Messages List */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {directMessages.map((dm, idx) => (
-                  <div
-                    key={idx}
-                    style={{
-                      padding: '12px 14px',
-                      borderRadius: '10px',
-                      backgroundColor: colors.dmBg,
-                      border: `1px solid ${colors.dmBorder}`,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '4px',
-                      cursor: 'pointer',
-                      transition: 'all 0.12s ease',
-                      boxShadow: isDarkMode ? 'none' : '0 1px 3px rgba(0,0,0,0.04)',
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor = colors.dmHoverBg;
-                      e.currentTarget.style.boxShadow = isDarkMode ? 'none' : '0 2px 8px rgba(0,0,0,0.06)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.backgroundColor = colors.dmBg;
-                      e.currentTarget.style.boxShadow = isDarkMode ? 'none' : '0 1px 3px rgba(0,0,0,0.04)';
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontSize: '13px', fontWeight: 600, color: colors.headingText }}>{dm.name}</span>
-                      <span style={{ fontSize: '10px', color: colors.inactiveIcon }}>{dm.time}</span>
-                    </div>
-                    <p style={{ fontSize: '12px', color: colors.inactiveText, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: '1.5' }}>
-                      {dm.text}
-                    </p>
-                    <div style={{ display: 'flex', gap: '4px', marginTop: '3px' }}>
-                      <span
-                        style={{
-                          fontSize: '10px',
-                          fontWeight: 600,
-                          padding: '2px 7px',
-                          borderRadius: '4px',
-                          backgroundColor: dm.tagColor,
-                          color: dm.tagTextColor,
-                          letterSpacing: '0.1px',
-                        }}
-                      >
-                        {dm.tag}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
+          <EmailWorkspaceDropdown
+            isExpanded={isEmailExpanded}
+            onToggleExpand={onToggleEmailExpand}
+            activeWorkspace={activeWorkspace}
+            onSelectWorkspace={onSelectWorkspace}
+            isMobile={isMobile}
+            isDarkMode={isDarkMode}
+          />
         </div>
       )}
 
@@ -668,14 +339,14 @@ export default function MemorySidebar({
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
-                <Check size={14} style={{ color: isDarkMode ? '#818CF8' : '#4F46E5' }} />
+                <Check size={14} style={{ color: isDarkMode ? '#34D399' : '#3E5346' }} />
                 <span style={{ fontSize: '13px', fontWeight: 500, color: colors.labelText }}>Connected</span>
               </div>
               <span style={{
                 fontSize: '10px',
-                color: isDarkMode ? '#818CF8' : '#4F46E5',
+                color: isDarkMode ? '#34D399' : '#3E5346',
                 fontWeight: 600,
-                backgroundColor: isDarkMode ? 'rgba(99, 102, 241, 0.15)' : '#EEF2FF',
+                backgroundColor: isDarkMode ? 'rgba(16, 185, 129, 0.15)' : 'rgba(62, 83, 70, 0.12)',
                 padding: '1px 6px',
                 borderRadius: '99px',
               }}>
@@ -776,7 +447,7 @@ export default function MemorySidebar({
                     height: '15px',
                     borderRadius: '4px',
                     border: isChecked ? 'none' : (isDarkMode ? '1px solid #475569' : '1px solid #CBD5E1'),
-                    backgroundColor: isChecked ? '#6366F1' : 'transparent',
+                    backgroundColor: isChecked ? (isDarkMode ? '#10B981' : '#3E5346') : 'transparent',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',

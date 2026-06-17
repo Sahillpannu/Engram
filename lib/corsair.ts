@@ -21,3 +21,48 @@ export const corsair = corsairInstance
 export function corsairTenant(tenantId: string) {
   return corsairInstance.tenant(tenantId)
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Shared tenant helpers — used by all auth routes so the ID derivation logic
+// is identical to what the dashboard frontend uses in getTenantId().
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Derives a stable Corsair tenant ID from the user's name and email.
+ * Logic mirrors getTenantId() in app/dashboard/page.tsx.
+ */
+export function getTenantIdFromPayload(name?: string | null, email?: string | null): string {
+  if (name) {
+    const firstWord = name.trim().split(/\s+/)[0].toLowerCase()
+    if (firstWord) return firstWord
+  }
+  if (email) {
+    const prefix = email.split("@")[0].toLowerCase()
+    if (prefix) return prefix
+  }
+  return "default"
+}
+
+/**
+ * Idempotently provisions a Corsair tenant for the given user.
+ * Silently ignores "already exists" errors so it is safe to call on every login.
+ * Failures are logged but never thrown — auth should never fail because of this.
+ */
+export async function provisionTenant(name?: string | null, email?: string | null): Promise<string> {
+  const tenantId = getTenantIdFromPayload(name, email)
+  try {
+    // Check if tenant already exists
+    await corsairInstance.tenant(tenantId).get()
+    console.log(`[CORSAIR] Tenant already exists: ${tenantId}`)
+  } catch {
+    // Not found — create it
+    try {
+      await corsairInstance.tenants.create(tenantId)
+      console.log(`[CORSAIR] Tenant created: ${tenantId}`)
+    } catch (createErr: unknown) {
+      // Log but don't rethrow — tenant provisioning must never break auth
+      console.error(`[CORSAIR] Failed to create tenant ${tenantId}:`, createErr)
+    }
+  }
+  return tenantId
+}

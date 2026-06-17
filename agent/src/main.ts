@@ -6,6 +6,7 @@ import { engramGraph, runAgent } from "./graph.js";
 import { ensureCollection, qdrantClient } from "./lib/qdrant.js";
 import { embedBatch } from "./lib/embedder.js";
 import { handleWebhook } from "./webhook-handler.js";
+import { ingestConversation, runFullIngestion } from "./rag/ingest.js";
 
 const app = new Hono();
 const PORT = Number(process.env.PORT ?? 8000);
@@ -58,6 +59,8 @@ app.post("/chat", async (c) => {
           history: safeHistory,
         });
 
+        let finalResponse = "";
+
         for await (const event of generator) {
           const eventName = event.event as string | undefined;
 
@@ -67,6 +70,7 @@ app.post("/chat", async (c) => {
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
               (chunk as any)?.content ?? "";
             if (content) {
+              finalResponse += content;
               controller.enqueue(
                 encode({ type: "token", content })
               );
@@ -96,16 +100,24 @@ app.post("/chat", async (c) => {
             const output = (event.data as Record<string, unknown>)?.output as
               | Record<string, unknown>
               | undefined;
+            if (output?.final_response) {
+              finalResponse = String(output.final_response);
+            }
             controller.enqueue(
               encode({
                 type: "done",
-                content: output?.final_response ?? "",
+                content: finalResponse,
               })
             );
           }
         }
 
         console.log(`[AGENT] Completed successfully for tenant=${tenant_id}`);
+        try {
+          await ingestConversation(message, finalResponse, tenant_id);
+        } catch (ingestErr) {
+          console.error("[RAG] Auto-ingest conversation failed:", ingestErr);
+        }
         controller.enqueue(encode({ type: "end" }));
         controller.close();
       } catch (err) {
@@ -194,6 +206,11 @@ app.post("/chat/sync", async (c) => {
     }
 
     console.log(`[AGENT] Completed successfully — ${finalResponse.length} chars`);
+    try {
+      await ingestConversation(message, finalResponse, tenant_id);
+    } catch (ingestErr) {
+      console.error("[RAG] Auto-ingest conversation failed:", ingestErr);
+    }
 
     return c.json({
       response: finalResponse,
@@ -213,6 +230,20 @@ app.post("/chat/sync", async (c) => {
       },
       500
     );
+  }
+});
+
+// ── POST /rag/sync ────────────────────────────────────────────────────────────
+
+app.post("/rag/sync", async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const tenantId = body?.tenantId || "hitesh";
+  console.log(`[RAG API] Starting sync for tenant=${tenantId}`);
+  try {
+    await runFullIngestion(tenantId);
+    return c.json({ success: true, message: "Full RAG sync complete" });
+  } catch (err: any) {
+    return c.json({ success: false, error: err.message || err }, 500);
   }
 });
 
@@ -313,8 +344,8 @@ app.post("/webhooks", async (c) => {
     headers[key] = value;
   });
 
-  // Read optional tenantId from query params
-  const tenantId = c.req.query("tenantId") ?? "hitesh";
+  // Read optional tenantId from query params (no default — should always be passed)
+  const tenantId = c.req.query("tenantId") ?? "default";
 
   console.log(`[WEBHOOK] Incoming webhook — tenantId=${tenantId}`);
 
@@ -394,7 +425,7 @@ if (instId && instId.includes("app.corsair.dev")) {
 
 console.log("[CORSAIR]");
 console.log(`Instance: ${instId}`);
-console.log("Tenant: hitesh");
+console.log("Tenant: dynamic per-request (from tenant_id body field)");
 
 await ensureCollection();
 console.log(`[engram] Agent ready on port ${PORT}`);

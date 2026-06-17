@@ -85,13 +85,8 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(new URL('/login', request.url));
     }
     
-    // Check if user has premium access (demo user or active/trial subscription)
-    const isActive = 
-      decoded.isDemoUser || 
-      decoded.id === 'demo-user' || 
-      decoded.email?.toLowerCase() === 'hiteshdhayal@gmail.com' ||
-      decoded.subscriptionStatus === 'active' || 
-      decoded.subscriptionStatus === 'trial';
+    // Bypass premium access check for hackathon demo to allow everyone access to the dashboard
+    const isActive = true;
 
     if (!isActive) {
       if (isApiProtectedRoute) {

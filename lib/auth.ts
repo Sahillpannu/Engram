@@ -284,32 +284,15 @@ export function extractBearerToken(authHeader: string | null): string {
 }
 
 // ─────────────────────────────────────────────
-// requirePremiumAccess — premium endpoint guard
+// requirePremiumAccess — JWT auth only (subscription-free during beta)
 // ─────────────────────────────────────────────
 
 export async function requirePremiumAccess(request: NextRequest): Promise<JwtPayload> {
+  // All features are free during beta — we still verify the JWT so that
+  // unauthenticated requests are rejected, but we no longer gate on
+  // subscription status.
   const authHeader = request.headers.get('Authorization');
   const token = extractBearerToken(authHeader);
   const decoded = verifyJwt(token) as JwtPayload;
-
-  if (decoded.isDemoUser || decoded.id === 'demo-user' || decoded.email?.toLowerCase() === 'hiteshdhayal@gmail.com') {
-    return decoded;
-  }
-
-  // Fetch from Neon DB to avoid stale client tokens
-  const rows = await db.select().from(users).where(eq(users.id, decoded.id)).limit(1);
-  const user = rows[0];
-
-  if (!user) {
-    throw new Error('User not found');
-  }
-
-  if (user.subscriptionStatus === 'active' || user.subscriptionStatus === 'trial' || user.email.toLowerCase() === 'hiteshdhayal@gmail.com') {
-    return {
-      ...decoded,
-      subscriptionStatus: 'active'
-    };
-  }
-
-  throw new Error('Subscription required');
+  return decoded;
 }

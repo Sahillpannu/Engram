@@ -150,6 +150,37 @@ const getTenantId = (name: string, email: string): string => {
 
 export default function DashboardPage() {
   const router = useRouter();
+  const [panelWidth, setPanelWidth] = useState(420);
+  const isResizing = React.useRef(false);
+
+  const handleResize = React.useCallback((e: MouseEvent) => {
+    if (!isResizing.current) return;
+    const newWidth = window.innerWidth - e.clientX;
+    if (newWidth >= 280 && newWidth <= 700) {
+      setPanelWidth(newWidth);
+    }
+  }, []);
+
+  const stopResize = React.useCallback(() => {
+    isResizing.current = false;
+    document.removeEventListener('mousemove', handleResize);
+    document.removeEventListener('mouseup', stopResize);
+  }, [handleResize]);
+
+  const startResize = (e: React.MouseEvent) => {
+    e.preventDefault();
+    isResizing.current = true;
+    document.addEventListener('mousemove', handleResize);
+    document.addEventListener('mouseup', stopResize);
+  };
+
+  useEffect(() => {
+    return () => {
+      document.removeEventListener('mousemove', handleResize);
+      document.removeEventListener('mouseup', stopResize);
+    };
+  }, [handleResize, stopResize]);
+
   const [userName, setUserName] = useState('Sarah Mitchell');
   const [userInitials, setUserInitials] = useState('SM');
   const [userEmail, setUserEmail] = useState('');
@@ -172,6 +203,29 @@ export default function DashboardPage() {
   ]);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeChannel, setActiveChannel] = useState<string | null>('email');
+  const [activeWorkspace, setActiveWorkspace] = useState<string>('inbox');
+  const [isEmailExpanded, setIsEmailExpanded] = useState<boolean>(true);
+
+  const handleSelectWorkspace = (workspace: string) => {
+    setActiveWorkspace(workspace);
+    if (workspace === 'calendar') {
+      setActiveNav('calendar');
+      setActiveChannel(null);
+    } else {
+      setActiveNav('inbox');
+      setActiveChannel('email');
+    }
+  };
+
+  useEffect(() => {
+    if (activeNav === 'calendar') {
+      setActiveWorkspace('calendar');
+    } else if (activeNav === 'inbox' && activeChannel === 'email') {
+      if (activeWorkspace === 'calendar') {
+        setActiveWorkspace('inbox');
+      }
+    }
+  }, [activeNav, activeChannel]);
 
   // Real Gmail integration states
   const [emails, setEmails] = useState<any[]>([]);
@@ -339,11 +393,8 @@ export default function DashboardPage() {
 
         const data = await res.json();
         if (data.user) {
-          const isPremium =
-            data.user.isDemoUser ||
-            data.user.id === 'demo-user' ||
-            data.user.subscriptionStatus === 'active' ||
-            data.user.subscriptionStatus === 'trial';
+          // Bypass premium check to allow everyone directly to the dashboard
+          const isPremium = true;
 
           if (!isPremium) {
             router.push('/pricing?reason=subscription_required');
@@ -354,6 +405,13 @@ export default function DashboardPage() {
           setUserName(name);
           setUserInitials(getInitials(name));
           setUserEmail(data.user.email);
+
+          // Ensure this user's Corsair tenant exists (fire-and-forget, no UI impact).
+          // Covers users who logged in before automatic tenant provisioning was added.
+          fetch('/api/auth/provision-tenant', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${token}` }
+          }).catch(() => {});
 
           // Load real integration statuses now that we have the auth token.
           loadIntegrationStatuses(token);
@@ -967,6 +1025,10 @@ export default function DashboardPage() {
           setSearchQuery={setSearchQuery}
           activeChannel={activeChannel}
           setActiveChannel={setActiveChannel}
+          activeWorkspace={activeWorkspace}
+          onSelectWorkspace={handleSelectWorkspace}
+          isEmailExpanded={isEmailExpanded}
+          onToggleEmailExpand={() => setIsEmailExpanded(prev => !prev)}
         />
       </div>
 
@@ -974,7 +1036,7 @@ export default function DashboardPage() {
       <div
         style={{
           marginLeft: isMobile ? 0 : ((activeNav === 'inbox' || activeNav === 'integrations') ? '440px' : '200px'),
-          marginRight: (isMobile || isTablet || activeNav === 'integrations') ? 0 : '380px',
+          marginRight: (isMobile || isTablet || activeNav === 'integrations') ? 0 : `${panelWidth}px`,
           flex: 1,
           minWidth: 0,
           height: '100vh',
@@ -982,7 +1044,7 @@ export default function DashboardPage() {
           flexDirection: 'column',
           backgroundColor: isDarkMode ? '#141517' : '#EFECE6',
           position: 'relative',
-          transition: 'margin 0.2s ease',
+          transition: 'margin-left 0.2s ease',
         }}
       >
          {/* Decorative Grid Meshes (Soft Gold/Yellow glow aesthetic) */}
@@ -1020,6 +1082,8 @@ export default function DashboardPage() {
           <CenterWorkspace
             activeNav={activeNav}
             activeChannel={activeChannel}
+            activeWorkspace={activeWorkspace}
+            userEmail={userEmail}
             isDarkMode={isDarkMode}
             emails={emails}
             isLoadingEmails={isLoadingEmails}
@@ -1037,45 +1101,66 @@ export default function DashboardPage() {
       </div>
 
       {/* 3. Right Sidebar (Chat & Agent) - 380px */}
-      <div
-        style={{
-          position: 'fixed',
-          right: 0,
-          top: 0,
-          height: '100vh',
-          width: isMobile ? '100%' : '380px',
-          display: isMobile && !isSidebarOpen ? 'none' : 'flex',
-          flexDirection: 'column',
-          backgroundColor: isDarkMode ? '#1A1B1E' : '#F7F5F0',
-          borderLeft: `1px solid ${isDarkMode ? '#2A2B2E' : '#DDD9D0'}`,
-          zIndex: 40,
-        }}
-      >
-        <div style={{ flex: 1, overflow: 'hidden' }}>
-          <ChatWindow
-            messages={messages}
-            selectedMemoryTitle={activeMemory ? activeMemory.title : null}
-            thinkingState={thinkingState}
-            onClickTemplate={handleSendMessage}
-            onNewThought={handleNewThought}
-            isDarkMode={isDarkMode}
-            isMobile={isMobile}
-            onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
-            userName={userName}
-            userInitials={userInitials}
-            onLogout={handleLogout}
-          />
-        </div>
+      {activeNav !== 'integrations' && (
+        <div
+          style={{
+            position: 'fixed',
+            right: 0,
+            top: 0,
+            height: '100vh',
+            width: isMobile ? '100%' : `${panelWidth}px`,
+            display: isMobile && !isSidebarOpen ? 'none' : 'flex',
+            flexDirection: 'column',
+            backgroundColor: isDarkMode ? '#1A1B1E' : '#F7F5F0',
+            borderLeft: `1px solid ${isDarkMode ? '#2A2B2E' : '#DDD9D0'}`,
+            zIndex: 40,
+          }}
+        >
+          {/* Resize Handle (only for non-mobile) */}
+          {!isMobile && (
+            <div
+              onMouseDown={startResize}
+              style={{
+                position: 'absolute',
+                left: '-3px',
+                top: 0,
+                bottom: 0,
+                width: '6px',
+                cursor: 'col-resize',
+                zIndex: 50,
+                backgroundColor: 'transparent',
+                transition: 'background-color 0.2s',
+              }}
+              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#6366F1'}
+              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+            />
+          )}
+          <div style={{ flex: 1, overflow: 'hidden' }}>
+            <ChatWindow
+              messages={messages}
+              selectedMemoryTitle={activeMemory ? activeMemory.title : null}
+              thinkingState={thinkingState}
+              onClickTemplate={handleSendMessage}
+              onNewThought={handleNewThought}
+              isDarkMode={isDarkMode}
+              isMobile={isMobile}
+              onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
+              userName={userName}
+              userInitials={userInitials}
+              onLogout={handleLogout}
+            />
+          </div>
 
-        <div style={{ position: 'relative', zIndex: 2 }}>
-          <PromptInput
-            onSend={handleSendMessage}
-            disabled={thinkingState.isThinking}
-            isDarkMode={isDarkMode}
-            isMobile={isMobile}
-          />
+          <div style={{ position: 'relative', zIndex: 2 }}>
+            <PromptInput
+              onSend={handleSendMessage}
+              disabled={thinkingState.isThinking}
+              isDarkMode={isDarkMode}
+              isMobile={isMobile}
+            />
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

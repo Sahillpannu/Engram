@@ -3,11 +3,17 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { signup } from '@/lib/auth';
+import { provisionTenant } from '@/lib/corsair';
 
 export async function POST(request: NextRequest) {
   try {
     const { email, password, name } = await request.json();
     const result = await signup(email, password, name);
+
+    // Fire-and-forget: provision the Corsair tenant for this new user.
+    // Errors are caught inside provisionTenant and never break the auth flow.
+    provisionTenant(result.user.name, result.user.email).catch(() => {});
+
     return NextResponse.json(result, { status: 201 });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Internal server error';
