@@ -6,6 +6,8 @@ import MemorySidebar, { Connector } from '@/components/dashboard/MemorySidebar';
 import CenterWorkspace, { CalendarEvent } from '@/components/dashboard/CenterWorkspace';
 import ChatWindow, { ChatMessage } from '@/components/dashboard/ChatWindow';
 import PromptInput from '@/components/dashboard/PromptInput';
+import EditEmailDraftModal from '@/components/dashboard/EditEmailDraftModal';
+import type { AgentAction, EmailDraftAction } from '@/lib/agent-actions';
 import { Memory } from '@/components/dashboard/MemoryCard';
 import { ActivityItem } from '@/components/dashboard/BrainActivity';
 import IntegrationGrid from '@/components/integrations/IntegrationGrid';
@@ -190,6 +192,11 @@ export default function DashboardPage() {
   const [memories, setMemories] = useState<Memory[]>(initialMemories);
   const [selectedMemoryId, setSelectedMemoryId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [editingDraft, setEditingDraft] = useState<{
+    messageId: string;
+    actionIndex: number;
+    action: EmailDraftAction;
+  } | null>(null);
   const [windowWidth, setWindowWidth] = useState(() => {
     if (typeof window !== 'undefined') {
       return window.innerWidth;
@@ -997,6 +1004,7 @@ export default function DashboardPage() {
       const data = await res.json() as {
         response?: string;
         sources?: string[];
+        actions?: AgentAction[];
         error?: string;
       };
 
@@ -1025,6 +1033,7 @@ export default function DashboardPage() {
         id: Date.now().toString() + '-ai',
         sender: 'ai',
         text: aiResponseText,
+        actions: data.actions ?? [],
         connections: [],
       }]);
 
@@ -1040,6 +1049,125 @@ export default function DashboardPage() {
     } finally {
       setThinkingState({ isThinking: false, step: 0, progress: 0, query: '' });
     }
+  };
+
+  const getExecutePayload = (action: AgentAction): { type: string; payload: Record<string, unknown> } => {
+    switch (action.type) {
+      case 'email_draft':
+        return {
+          type: 'email_send',
+          payload: {
+            to: action.to,
+            subject: action.subject,
+            body: action.body,
+          },
+        };
+      case 'calendar_event':
+        return { type: 'calendar_event', payload: { ...action } };
+      case 'zoom_meeting':
+        return { type: 'zoom_meeting', payload: { ...action } };
+      case 'reminder':
+        return { type: 'reminder', payload: { ...action } };
+    }
+  };
+
+  const handleExecuteAction = async (
+    messageId: string,
+    actionIndex: number,
+    action: AgentAction
+  ) => {
+    setMessages(prev =>
+      prev.map(msg =>
+        msg.id === messageId
+          ? {
+              ...msg,
+              actionStatus: { ...msg.actionStatus, [actionIndex]: 'executing' as const },
+            }
+          : msg
+      )
+    );
+
+    const token = localStorage.getItem('token');
+    const tenantId = getTenantId(userName, userEmail);
+    const { type, payload } = getExecutePayload(action);
+
+    const endpoint =
+      action.type === 'email_draft' ? '/api/email/send' : '/api/actions/execute';
+
+    const requestBody =
+      action.type === 'email_draft'
+        ? {
+            to: action.to,
+            subject: action.subject,
+            body: action.body,
+            tenant_id: tenantId,
+          }
+        : { type, payload, tenant_id: tenantId };
+
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(requestBody),
+      });
+
+      const data = await res.json() as { success?: boolean; message?: string };
+
+      if (!res.ok || data.success === false) {
+        throw new Error(data.message || 'Action failed');
+      }
+
+      setMessages(prev =>
+        prev.map(msg =>
+          msg.id === messageId
+            ? {
+                ...msg,
+                actionStatus: { ...msg.actionStatus, [actionIndex]: 'completed' as const },
+                actionResults: { ...msg.actionResults, [actionIndex]: data.message || 'Done' },
+              }
+            : msg
+        )
+      );
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : 'Action failed';
+      setMessages(prev =>
+        prev.map(msg =>
+          msg.id === messageId
+            ? {
+                ...msg,
+                actionStatus: { ...msg.actionStatus, [actionIndex]: 'failed' as const },
+                actionResults: { ...msg.actionResults, [actionIndex]: errMsg },
+              }
+            : msg
+        )
+      );
+    }
+  };
+
+  const handleEditAction = (
+    messageId: string,
+    actionIndex: number,
+    action: AgentAction
+  ) => {
+    if (action.type !== 'email_draft') return;
+    setEditingDraft({ messageId, actionIndex, action });
+  };
+
+  const handleSaveEditedDraft = (updated: EmailDraftAction) => {
+    if (!editingDraft) return;
+    const { messageId, actionIndex } = editingDraft;
+    setMessages(prev =>
+      prev.map(msg => {
+        if (msg.id !== messageId || !msg.actions) return msg;
+        const newActions = [...msg.actions];
+        newActions[actionIndex] = updated;
+        return { ...msg, actions: newActions };
+      })
+    );
+    setEditingDraft(null);
   };
 
   const handleLogout = () => {
@@ -1238,6 +1366,8 @@ export default function DashboardPage() {
               userName={userName}
               userInitials={userInitials}
               onLogout={handleLogout}
+              onExecuteAction={handleExecuteAction}
+              onEditAction={handleEditAction}
             />
           </div>
 
@@ -1250,6 +1380,15 @@ export default function DashboardPage() {
             />
           </div>
         </div>
+      )}
+
+      {editingDraft && (
+        <EditEmailDraftModal
+          action={editingDraft.action}
+          isDarkMode={isDarkMode}
+          onSave={handleSaveEditedDraft}
+          onClose={() => setEditingDraft(null)}
+        />
       )}
     </div>
   );

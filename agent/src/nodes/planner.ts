@@ -12,6 +12,11 @@ import { searchWeb, saveResearchToNotion } from "../tools/research.js";
 import { createIssue, listIssues } from "../tools/linear.js";
 import { searchNotion, createNotionPage } from "../tools/notion.js";
 import { searchMeetingTranscripts, scheduleRecordedMeeting } from "../tools/meetings.js";
+import {
+  proposeCalendarEvent,
+  proposeZoomMeeting,
+  proposeReminder,
+} from "../tools/proposals.js";
 
 // ── LLM setup (direct provider, no proxy) ────────────────────────────────────
 
@@ -91,6 +96,9 @@ const allTools = [
   createNotionPage,
   searchMeetingTranscripts,
   scheduleRecordedMeeting,
+  proposeCalendarEvent,
+  proposeZoomMeeting,
+  proposeReminder,
 ];
 
 const llmWithTools = llm.bindTools(allTools);
@@ -150,11 +158,13 @@ CRITICAL RULE: For calendar queries, call get_calendar_events FIRST before anyth
 TOOL USAGE RULES — follow these strictly:
 1. When the user asks about their calendar, schedule, meetings, or events — you MUST call get_calendar_events. Never say you cannot access calendar without trying the tool first.
 2. When the user asks about emails or their inbox — you MUST call search_emails.
-3. When the user asks to create/schedule a meeting or event — you MUST call create_calendar_event after confirming details.
+3. When the user asks to create/schedule a meeting or event — use propose_calendar_event to show a confirmation card. Only use create_calendar_event after the user has confirmed via the UI action card.
 4. When the user asks about availability or free time — you MUST call get_availability.
 5. Only call query_knowledge_base for questions about past conversations, saved research, or company knowledge — NOT for live calendar or email data.
 6. When the user asks to search or query past meetings, standups, discussions, or transcripts — you MUST call search_meeting_transcripts.
-7. When the user asks to schedule a meeting that should be recorded, or create a Zoom call and record it — you MUST call schedule_recorded_meeting.
+7. When the user asks to schedule a recorded meeting or create a Zoom call with recording — use propose_zoom_meeting to show a confirmation card. Only use schedule_recorded_meeting after the user has confirmed via the UI.
+8. When the user asks to set a reminder — use propose_reminder to show a confirmation card. Do NOT create reminders directly.
+9. When composing an email — use draft_email (NOT send_email). The UI shows Send/Edit buttons on the draft card. Do NOT ask the user to type "yes, send it" or similar confirmation text.
 
 Calendar tools available:
 - get_calendar_events: fetch upcoming events (use timeMin/timeMax for date range)
@@ -171,7 +181,7 @@ ${contextText}
 Tools already used this turn:
 ${toolsUsedText}
 
-Be direct and concise. Once you have the data, respond immediately without calling more tools.`;
+Be direct and concise. Once you have the data, respond immediately without calling more tools. When you use draft_email, propose_calendar_event, propose_zoom_meeting, or propose_reminder, keep your text response brief — the UI action card shows the details and confirmation buttons.`;
 
   // ── Preprocess messages to force tool usage for calendar and meeting queries ──
   const calendarKeywords = ['calendar', 'schedule', 'meeting', 'event', 'appointment', 'week', 'today', 'tomorrow'];

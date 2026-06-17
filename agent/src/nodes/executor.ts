@@ -11,6 +11,12 @@ import { searchWeb, saveResearchToNotion } from "../tools/research.js";
 import { createIssue, listIssues } from "../tools/linear.js";
 import { searchNotion, createNotionPage } from "../tools/notion.js";
 import { searchMeetingTranscripts, scheduleRecordedMeeting } from "../tools/meetings.js";
+import {
+  proposeCalendarEvent,
+  proposeZoomMeeting,
+  proposeReminder,
+  createReminder,
+} from "../tools/proposals.js";
 
 // ── Tool map (keyed by LangChain tool name) ───────────────────────────────────
 
@@ -38,6 +44,10 @@ const toolMap: Record<string, any> = {
   create_notion_page: createNotionPage,
   search_meeting_transcripts: searchMeetingTranscripts,
   schedule_recorded_meeting: scheduleRecordedMeeting,
+  propose_calendar_event: proposeCalendarEvent,
+  propose_zoom_meeting: proposeZoomMeeting,
+  propose_reminder: proposeReminder,
+  create_reminder: createReminder,
 };
 
 // ── Executor node ─────────────────────────────────────────────────────────────

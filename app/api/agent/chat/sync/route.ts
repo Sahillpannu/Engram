@@ -2,7 +2,7 @@
  * Next.js Route Handler — proxies /api/agent/chat/sync → AGENT_URL/chat/sync
  *
  * Returns a plain JSON response (not SSE) so the dashboard can await it directly.
- * Shape: { response: string, sources: string[], thoughts: any[] }
+ * Shape: { response: string, sources: string[], thoughts: any[], actions: AgentAction[] }
  */
 import { NextRequest, NextResponse } from "next/server";
 import { requirePremiumAccess } from "@/lib/auth";

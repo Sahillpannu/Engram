@@ -120,13 +120,21 @@ export const draftEmail = tool(
   async ({ to, subject, body, tenant_id }) => {
     const raw = encodeEmail(to.join(", "), subject, body);
 
-    return corsairRun(tenant_id, "gmail.api.drafts.create", {
+    const result = await corsairRun(tenant_id, "gmail.api.drafts.create", {
       draft: {
         message: {
           raw
         }
       }
-    });
+    }) as Record<string, unknown>;
+
+    return {
+      type: "email_draft" as const,
+      draftId: String(result?.id ?? result?.draftId ?? ""),
+      to: to.join(", "),
+      subject,
+      body,
+    };
   },
   {
     name: "draft_email",

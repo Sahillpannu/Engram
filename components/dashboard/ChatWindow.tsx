@@ -16,11 +16,16 @@ import {
   ArrowUpRight,
   LogOut
 } from 'lucide-react';
+import type { AgentAction, ActionStatus } from '@/lib/agent-actions';
+import ActionCard from './ActionCard';
 
 export interface ChatMessage {
   id: string;
   sender: 'user' | 'ai';
   text: string;
+  actions?: AgentAction[];
+  actionStatus?: Record<number, ActionStatus>;
+  actionResults?: Record<number, string>;
   connections?: { from: string; to: string }[];
   isInsight?: boolean;
 }
@@ -42,6 +47,8 @@ interface ChatWindowProps {
   userName?: string;
   userInitials?: string;
   onLogout?: () => void;
+  onExecuteAction?: (messageId: string, actionIndex: number, action: AgentAction) => void;
+  onEditAction?: (messageId: string, actionIndex: number, action: AgentAction) => void;
 }
 
 export default function ChatWindow({
@@ -56,6 +63,8 @@ export default function ChatWindow({
   userName = 'Sarah Mitchell',
   userInitials = 'SM',
   onLogout,
+  onExecuteAction,
+  onEditAction,
 }: ChatWindowProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -517,6 +526,26 @@ export default function ChatWindow({
                       }}
                     >
                       {msg.text}
+
+                      {!isUser && msg.actions && msg.actions.length > 0 && (
+                        <div>
+                          {msg.actions.map((action, actionIdx) => (
+                            <ActionCard
+                              key={actionIdx}
+                              action={action}
+                              status={msg.actionStatus?.[actionIdx] ?? 'pending'}
+                              resultMessage={msg.actionResults?.[actionIdx]}
+                              isDarkMode={isDarkMode}
+                              onExecute={() => onExecuteAction?.(msg.id, actionIdx, action)}
+                              onEdit={
+                                action.type === 'email_draft'
+                                  ? () => onEditAction?.(msg.id, actionIdx, action)
+                                  : undefined
+                              }
+                            />
+                          ))}
+                        </div>
+                      )}
 
                       {/* Connections callout block */}
                       {!isUser && msg.connections && msg.connections.length > 0 && (

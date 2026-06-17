@@ -10,6 +10,11 @@ import { ingestConversation, runFullIngestion } from "./rag/ingest.js";
 import { extractCategory } from "./rag/store.js";
 import { localCorsair } from "./lib/corsair.js";
 import { processWebhook } from "corsair";
+import { extractActions, type ToolEvent } from "./lib/actions.js";
+import { sendEmail } from "./tools/gmail.js";
+import { createCalendarEvent } from "./tools/calendar.js";
+import { scheduleRecordedMeeting } from "./tools/meetings.js";
+import { createReminder } from "./tools/proposals.js";
 
 const app = new Hono();
 const PORT = Number(process.env.PORT ?? 8000);
@@ -182,6 +187,7 @@ app.post("/chat/sync", async (c) => {
 
     let finalResponse = "";
     const toolsUsed: string[] = [];
+    const toolEvents: ToolEvent[] = [];
 
     for await (const event of generator) {
       const eventName = event.event as string | undefined;
@@ -190,6 +196,13 @@ app.post("/chat/sync", async (c) => {
         const toolName = String(event.name ?? "");
         toolsUsed.push(toolName);
         console.log(`[AGENT] Tool: ${toolName}`);
+      } else if (eventName === "on_tool_end") {
+        const data = event.data as Record<string, unknown> | undefined;
+        toolEvents.push({
+          tool: String(event.name ?? ""),
+          input: (data?.input as Record<string, unknown>) ?? {},
+          output: data?.output,
+        });
       } else if (
         eventName === "on_chain_end" &&
         event.name === "responder"
@@ -215,10 +228,13 @@ app.post("/chat/sync", async (c) => {
       console.error("[RAG] Auto-ingest conversation failed:", ingestErr);
     }
 
+    const actions = extractActions(toolEvents);
+
     return c.json({
       response: finalResponse,
       sources: toolsUsed,
       thoughts: [],
+      actions,
     });
   } catch (err) {
     const errMsg = err instanceof Error ? err.message : String(err);
@@ -230,9 +246,148 @@ app.post("/chat/sync", async (c) => {
         response: `I encountered an error processing your request: ${errMsg}`,
         sources: [],
         thoughts: [],
+        actions: [],
       },
       500
     );
+  }
+});
+
+// ── POST /actions/execute ───────────────────────────────────────────────────
+// Execute a confirmed action from the UI (email send, calendar, zoom, reminder).
+
+app.post("/actions/execute", async (c) => {
+  const body = await c.req.json().catch(() => null);
+
+  if (!body) {
+    return c.json({ error: "Invalid JSON body" }, 400);
+  }
+
+  const { type, payload, tenant_id } = body as {
+    type?: string;
+    payload?: Record<string, unknown>;
+    tenant_id?: string;
+  };
+
+  if (!type || !payload || !tenant_id) {
+    return c.json(
+      { error: "Missing required fields: type, payload, tenant_id" },
+      400
+    );
+  }
+
+  try {
+    let message = "Action completed successfully.";
+
+    switch (type) {
+      case "email_send": {
+        const toRaw = payload.to;
+        const to = Array.isArray(toRaw)
+          ? toRaw
+          : String(toRaw ?? "")
+              .split(",")
+              .map((e) => e.trim())
+              .filter(Boolean);
+        await sendEmail.invoke({
+          to,
+          subject: String(payload.subject ?? ""),
+          body: String(payload.body ?? ""),
+          tenant_id,
+        });
+        message = `Email sent successfully to ${to.join(", ")}`;
+        break;
+      }
+      case "calendar_event": {
+        await createCalendarEvent.invoke({
+          summary: String(payload.summary ?? ""),
+          description: payload.description ? String(payload.description) : undefined,
+          startTime: String(payload.startTime ?? ""),
+          endTime: String(payload.endTime ?? ""),
+          attendees: (payload.attendees as string[]) ?? [],
+          location: payload.location ? String(payload.location) : undefined,
+          tenant_id,
+        });
+        message = `Calendar event "${payload.summary}" created successfully.`;
+        break;
+      }
+      case "zoom_meeting": {
+        const result = await scheduleRecordedMeeting.invoke({
+          topic: String(payload.topic ?? ""),
+          start_time: String(payload.startTime ?? payload.start_time ?? ""),
+          duration: Number(payload.duration ?? 60),
+          agenda: payload.agenda ? String(payload.agenda) : undefined,
+          tenant_id,
+        }) as Record<string, unknown>;
+        const joinUrl = result?.join_url ?? result?.message;
+        message = joinUrl
+          ? `Zoom meeting scheduled: ${joinUrl}`
+          : `Zoom meeting "${payload.topic}" scheduled successfully.`;
+        break;
+      }
+      case "reminder": {
+        await createReminder.invoke({
+          text: String(payload.text ?? ""),
+          remindAt: String(payload.remindAt ?? ""),
+          tenant_id,
+        });
+        message = `Reminder set: "${payload.text}"`;
+        break;
+      }
+      default:
+        return c.json({ error: `Unknown action type: ${type}` }, 400);
+    }
+
+    return c.json({ success: true, message });
+  } catch (err) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    console.error("[/actions/execute] Failed:", errMsg);
+    return c.json({ success: false, message: errMsg }, 500);
+  }
+});
+
+// ── POST /email/send ──────────────────────────────────────────────────────────
+// Thin alias for email_send action.
+
+app.post("/email/send", async (c) => {
+  const body = await c.req.json().catch(() => null);
+
+  if (!body) {
+    return c.json({ error: "Invalid JSON body" }, 400);
+  }
+
+  const { to, subject, body: emailBody, tenant_id } = body as {
+    to?: string | string[];
+    subject?: string;
+    body?: string;
+    tenant_id?: string;
+  };
+
+  if (!to || !subject || !emailBody || !tenant_id) {
+    return c.json(
+      { error: "Missing required fields: to, subject, body, tenant_id" },
+      400
+    );
+  }
+
+  const toList = Array.isArray(to)
+    ? to
+    : to.split(",").map((e) => e.trim()).filter(Boolean);
+
+  try {
+    await sendEmail.invoke({
+      to: toList,
+      subject,
+      body: emailBody,
+      tenant_id,
+    });
+    return c.json({
+      success: true,
+      message: `Email sent successfully to ${toList.join(", ")}`,
+    });
+  } catch (err) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    console.error("[/email/send] Failed:", errMsg);
+    return c.json({ success: false, message: errMsg }, 500);
   }
 });
 
