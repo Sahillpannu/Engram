@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, timestamp, jsonb, serial, unique } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -34,3 +34,14 @@ export const messages = pgTable("messages", {
   metadata: jsonb("metadata"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+export const userIntegrations = pgTable("user_integrations", {
+  id: serial("id").primaryKey(),
+  userId: uuid("user_id").references(() => users.id).notNull(),
+  provider: text("provider").notNull(), // "gmail", "googlecalendar"
+  connectedAt: timestamp("connected_at").defaultNow(),
+  tenantId: text("tenant_id").notNull(),
+}, (t) => ({
+  uniqUserProvider: unique("uniq_user_provider").on(t.userId, t.provider),
+}));
+

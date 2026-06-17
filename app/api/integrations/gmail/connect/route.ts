@@ -33,6 +33,7 @@ export async function POST(req: NextRequest) {
 
     const redirectUri = `${appUrl}/api/integrations/google/callback`
 
+    const stateObj = { tenantId, userId: payload.id }
     const params = new URLSearchParams({
       client_id: clientId,
       redirect_uri: redirectUri,
@@ -40,7 +41,7 @@ export async function POST(req: NextRequest) {
       scope: GOOGLE_SCOPES,
       access_type: "offline",
       prompt: "consent",
-      state: tenantId, // pass tenantId through the OAuth flow
+      state: JSON.stringify(stateObj), // pass tenantId and userId through the OAuth flow
     })
 
     const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`

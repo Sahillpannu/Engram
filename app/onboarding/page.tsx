@@ -11,7 +11,33 @@ export default function OnboardingPage() {
   const [connecting, setConnecting] = useState(false)
   const [connectError, setConnectError] = useState("")
 
-  const checkStatus = useCallback(async (autoRedirect = false) => {
+  const [userId, setUserId] = useState<string | null>(null)
+
+  // Fetch profile to resolve userId and check local storage onboarding completion
+  useEffect(() => {
+    const token = localStorage.getItem("token")
+    if (!token) {
+      router.push("/login")
+      return
+    }
+
+    fetch("/api/auth/me", {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+      .then(r => r.json())
+      .then(data => {
+        if (data.user?.id) {
+          setUserId(data.user.id)
+          const hasCompletedOnboarding = localStorage.getItem(`onboarding_complete_${data.user.id}`)
+          if (hasCompletedOnboarding) {
+            router.push("/dashboard")
+          }
+        }
+      })
+      .catch(err => console.error("Failed to fetch user profile:", err))
+  }, [router])
+
+  const checkStatus = useCallback(async () => {
     try {
       const token = localStorage.getItem("token")
       const res = await fetch("/api/integrations/status", {
@@ -20,17 +46,12 @@ export default function OnboardingPage() {
       const data = await res.json()
       setGmailConnected(!!data.gmail)
       setCalendarConnected(!!data.googlecalendar)
-
-      // If both already connected, skip onboarding automatically
-      if (autoRedirect && data.gmail && data.googlecalendar) {
-        router.push("/dashboard")
-      }
     } catch {
       // silently fail — status defaults to false
     } finally {
       setLoading(false)
     }
-  }, [router])
+  }, [])
 
   useEffect(() => {
     // Check if we just returned from an OAuth redirect
@@ -42,10 +63,10 @@ export default function OnboardingPage() {
       setConnectError(`Google OAuth error: ${oauthError.replace(/_/g, " ")}`)
     }
 
-    checkStatus(!justConnected) // auto-redirect only on first load without OAuth return
+    checkStatus()
     if (justConnected) {
       // Re-check after a short delay to let Corsair settle the new credentials
-      setTimeout(() => checkStatus(true), 2500)
+      setTimeout(() => checkStatus(), 2500)
     }
   }, [checkStatus])
 
@@ -76,6 +97,12 @@ export default function OnboardingPage() {
     }
   }
 
+  const handleContinue = () => {
+    if (userId) {
+      localStorage.setItem(`onboarding_complete_${userId}`, "true")
+    }
+    router.push("/dashboard")
+  }
 
   const bothConnected = gmailConnected && calendarConnected
   const anyConnected = gmailConnected || calendarConnected
@@ -336,7 +363,7 @@ export default function OnboardingPage() {
           </div>
           <button
             id="onboarding-go-to-dashboard"
-            onClick={() => router.push("/dashboard")}
+            onClick={handleContinue}
             style={{
               background: bothConnected
                 ? "linear-gradient(135deg, #10B981, #059669)"

@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server"
 import { corsairInstance } from "@/lib/corsair"
 import { getIntegrationById } from "@/lib/integrations/registry"
 import { requirePremiumAccess } from "@/lib/auth"
+import { db } from "@/lib/db"
+import { userIntegrations } from "@/lib/schema"
+import { eq, and } from "drizzle-orm"
 
 /**
  * GET /api/integrations/[id]/status
@@ -37,6 +40,34 @@ export async function GET(
 
     if (!integration) {
       return NextResponse.json({ error: "Integration not found" }, { status: 404 })
+    }
+
+    // Check DB for Google integrations (gmail and google_calendar)
+    if (id === "gmail" || id === "google_calendar") {
+      const providerKey = id === "gmail" ? "gmail" : "googlecalendar"
+      const userConn = await db
+        .select()
+        .from(userIntegrations)
+        .where(
+          and(
+            eq(userIntegrations.userId, payload.id),
+            eq(userIntegrations.provider, providerKey)
+          )
+        )
+        .limit(1)
+
+      if (userConn.length > 0) {
+        return NextResponse.json({
+          connected: true,
+          provider: id,
+          lastSynced: userConn[0].connectedAt?.toISOString() || new Date().toISOString(),
+        })
+      } else {
+        return NextResponse.json({
+          connected: false,
+          provider: id,
+        })
+      }
     }
 
     // Integrations without a Corsair plugin can never be connected.

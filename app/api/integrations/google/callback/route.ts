@@ -7,13 +7,16 @@
 
 import { NextRequest, NextResponse } from "next/server"
 import { corsairInstance } from "@/lib/corsair"
+import { db } from "@/lib/db"
+import { userIntegrations, users } from "@/lib/schema"
+import { eq } from "drizzle-orm"
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
 
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl
   const code = searchParams.get("code")
-  const tenantId = searchParams.get("state") // we passed tenantId as state
+  const stateStr = searchParams.get("state")
   const error = searchParams.get("error")
 
   // Google declined (user cancelled consent screen)
@@ -22,9 +25,28 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(`${APP_URL}/onboarding?error=${encodeURIComponent(error)}`)
   }
 
-  if (!code || !tenantId) {
-    console.error("[google/callback] Missing code or state (tenantId)")
+  if (!code || !stateStr) {
+    console.error("[google/callback] Missing code or state")
     return NextResponse.redirect(`${APP_URL}/onboarding?error=missing_params`)
+  }
+
+  let tenantId = ""
+  let userId = ""
+  try {
+    if (stateStr.startsWith("{")) {
+      const parsed = JSON.parse(stateStr)
+      tenantId = parsed.tenantId
+      userId = parsed.userId
+    } else {
+      tenantId = stateStr
+    }
+  } catch {
+    tenantId = stateStr
+  }
+
+  if (!tenantId) {
+    console.error("[google/callback] Missing tenantId")
+    return NextResponse.redirect(`${APP_URL}/onboarding?error=missing_tenant`)
   }
 
   // ── Step 1: Exchange code for tokens ──────────────────────────────────────
@@ -145,6 +167,44 @@ export async function GET(req: NextRequest) {
   if (!storedSuccessfully) {
     console.error(`[google/callback] ❌ All Corsair credential storage strategies failed for tenant: ${tenantId}`)
     // Don't block the user — redirect to onboarding anyway so they can see what happened
+  }
+
+  // ── Step 3.5: Save integrations connection state to database ──────────────
+  if (storedSuccessfully) {
+    // Resolve userId if not passed in state (fallback)
+    if (!userId && tokens.access_token) {
+      try {
+        const userInfoRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+          headers: { Authorization: `Bearer ${tokens.access_token}` },
+        })
+        if (userInfoRes.ok) {
+          const googleUser = await userInfoRes.json()
+          const email = googleUser.email
+          if (email) {
+            const userRows = await db.select().from(users).where(eq(users.email, email)).limit(1)
+            if (userRows.length > 0) {
+              userId = userRows[0].id
+            }
+          }
+        }
+      } catch (e) {
+        console.error("[google/callback] Fallback user lookup failed:", e)
+      }
+    }
+
+    if (userId) {
+      try {
+        await db.insert(userIntegrations).values([
+          { userId, provider: "gmail", tenantId },
+          { userId, provider: "googlecalendar", tenantId }
+        ]).onConflictDoNothing()
+        console.log(`[google/callback] Successfully marked gmail and googlecalendar connected in DB for user: ${userId}`)
+      } catch (dbErr) {
+        console.error("[google/callback] Failed to insert integrations into DB:", dbErr)
+      }
+    } else {
+      console.warn("[google/callback] Could not resolve userId, integrations status NOT saved in DB")
+    }
   }
 
   // ── Step 3: Fire-and-forget RAG sync ─────────────────────────────────────
