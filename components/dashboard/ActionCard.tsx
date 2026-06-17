@@ -24,6 +24,27 @@ const PRIMARY_LABELS: Record<AgentAction['type'], string> = {
   reminder: 'Create Reminder',
 };
 
+const theme = {
+  dark: {
+    text: '#E2E8F0',
+    label: '#94A3B8',
+    border: '#2A2B2E',
+    btnPrimary: '#3E5346',
+    btnPrimaryText: '#F7F5F0',
+    success: '#34D399',
+    error: '#94A3B8',
+  },
+  light: {
+    text: '#2D2B26',
+    label: '#615E56',
+    border: '#DDD9D0',
+    btnPrimary: '#3E5346',
+    btnPrimaryText: '#F7F5F0',
+    success: '#3E5346',
+    error: '#615E56',
+  },
+} as const;
+
 export default function ActionCard({
   action,
   status,
@@ -32,14 +53,14 @@ export default function ActionCard({
   onExecute,
   onEdit,
 }: ActionCardProps) {
-  const textColor = isDarkMode ? '#E2E8F0' : '#1F2937';
+  const t = isDarkMode ? theme.dark : theme.light;
   const isDone = status === 'completed';
   const isFailed = status === 'failed';
   const isExecuting = status === 'executing';
 
   if (isDone && resultMessage) {
     return (
-      <div style={{ marginTop: 12, fontSize: 13, color: '#22C55E', fontWeight: 500 }}>
+      <div style={{ marginTop: 12, fontSize: 13, color: t.success, fontWeight: 500 }}>
         ✅ {resultMessage}
       </div>
     );
@@ -70,9 +91,9 @@ export default function ActionCard({
               style={{
                 padding: '8px 14px',
                 borderRadius: 8,
-                border: `1px solid ${isDarkMode ? '#475569' : '#D1D5DB'}`,
+                border: `1px solid ${t.border}`,
                 background: 'transparent',
-                color: textColor,
+                color: t.text,
                 fontSize: 13,
                 fontWeight: 500,
                 cursor: isExecuting ? 'not-allowed' : 'pointer',
@@ -89,9 +110,9 @@ export default function ActionCard({
             style={{
               padding: '8px 14px',
               borderRadius: 8,
-              border: 'none',
-              background: '#2563EB',
-              color: '#FFFFFF',
+              border: `1px solid ${t.border}`,
+              background: t.btnPrimary,
+              color: t.btnPrimaryText,
               fontSize: 13,
               fontWeight: 600,
               cursor: isExecuting ? 'not-allowed' : 'pointer',
@@ -108,7 +129,7 @@ export default function ActionCard({
       )}
 
       {isFailed && resultMessage && (
-        <div style={{ marginTop: 8, fontSize: 12, color: '#EF4444' }}>
+        <div style={{ marginTop: 8, fontSize: 12, color: t.error }}>
           {resultMessage}
         </div>
       )}

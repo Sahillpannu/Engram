@@ -26,10 +26,13 @@ export default function EditEmailDraftModal({
     setBody(action.body);
   }, [action]);
 
-  const bg = isDarkMode ? '#1A1B1E' : '#FFFFFF';
-  const border = isDarkMode ? '#334155' : '#E5E7EB';
-  const textColor = isDarkMode ? '#E2E8F0' : '#1F2937';
-  const inputBg = isDarkMode ? '#0F172A' : '#F9FAFB';
+  const bg = isDarkMode ? '#1A1B1E' : '#F7F5F0';
+  const border = isDarkMode ? '#2A2B2E' : '#DDD9D0';
+  const textColor = isDarkMode ? '#E2E8F0' : '#2D2B26';
+  const labelColor = isDarkMode ? '#94A3B8' : '#615E56';
+  const inputBg = isDarkMode ? '#202124' : '#EAE5DB';
+  const btnPrimary = '#3E5346';
+  const btnPrimaryText = '#F7F5F0';
 
   const handleSave = () => {
     onSave({ ...action, to, subject, body });
@@ -61,11 +64,11 @@ export default function EditEmailDraftModal({
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 style={{ margin: '0 0 16px', fontSize: 16, fontWeight: 600, color: textColor }}>
+        <h3 style={{ margin: '0 0 16px', fontSize: 16, fontWeight: 600, color: isDarkMode ? '#A7F3D0' : '#212E26' }}>
           Edit Draft Email
         </h3>
 
-        <label style={{ display: 'block', fontSize: 12, color: textColor, marginBottom: 4 }}>To</label>
+        <label style={{ display: 'block', fontSize: 12, color: labelColor, marginBottom: 4 }}>To</label>
         <input
           value={to}
           onChange={(e) => setTo(e.target.value)}
@@ -81,7 +84,7 @@ export default function EditEmailDraftModal({
           }}
         />
 
-        <label style={{ display: 'block', fontSize: 12, color: textColor, marginBottom: 4 }}>Subject</label>
+        <label style={{ display: 'block', fontSize: 12, color: labelColor, marginBottom: 4 }}>Subject</label>
         <input
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
@@ -97,7 +100,7 @@ export default function EditEmailDraftModal({
           }}
         />
 
-        <label style={{ display: 'block', fontSize: 12, color: textColor, marginBottom: 4 }}>Body</label>
+        <label style={{ display: 'block', fontSize: 12, color: labelColor, marginBottom: 4 }}>Body</label>
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
@@ -137,9 +140,9 @@ export default function EditEmailDraftModal({
             style={{
               padding: '8px 14px',
               borderRadius: 8,
-              border: 'none',
-              background: '#2563EB',
-              color: '#FFFFFF',
+              border: `1px solid ${border}`,
+              background: btnPrimary,
+              color: btnPrimaryText,
               fontSize: 13,
               fontWeight: 600,
               cursor: 'pointer',

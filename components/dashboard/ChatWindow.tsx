@@ -76,7 +76,7 @@ export default function ChatWindow({
     userBubbleBg: '#202124',
     userBubbleBorder: '#2A2B2E',
     aiBubbleBg: '#252629',
-    aiBubbleBorder: '#6366F1',
+    aiBubbleBorder: '#2A2B2E',
     text: '#E2E8F0',
     titleText: '#F8FAFC',
     subtitleText: '#94A3B8',
