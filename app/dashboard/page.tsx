@@ -295,20 +295,20 @@ export default function DashboardPage() {
           'Authorization': `Bearer ${token}`
         }
       });
-      
+
       if (!res.ok) {
-        if (res.status === 401) {
-          const data = await res.json();
-          setCalendarConnectUrl(data.connectUrl || null);
-          throw new Error("Calendar not connected");
-        }
         throw new Error(`Failed to fetch calendar: ${res.statusText}`);
       }
-      
+
       const data = await res.json();
       if (data.success) {
         const events = Array.isArray(data.events) ? data.events : [];
         setCalendarEvents(events);
+        // Soft "not connected" state — show empty calendar with a connect prompt
+        if (data.notConnected) {
+          setCalendarConnectUrl(data.connectUrl || null);
+          setCalendarError('Calendar not connected — connect via Integrations to see events.');
+        }
       } else {
         throw new Error(data.error || 'Failed to fetch calendar');
       }
@@ -319,6 +319,7 @@ export default function DashboardPage() {
       setIsLoadingCalendar(false);
     }
   };
+
 
   const saveCalendarEvent = async (eventData: {
     title: string;

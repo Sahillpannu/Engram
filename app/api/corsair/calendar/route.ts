@@ -28,10 +28,15 @@ export async function GET(req: NextRequest) {
     })
 
     if (!result.success) {
-      return NextResponse.json(
-        { error: "Calendar not connected", connectUrl: result.signInLink },
-        { status: 401 }
-      )
+      // Calendar not yet connected — return empty events gracefully so the
+      // dashboard doesn't log a console error. The UI shows a connect prompt.
+      return NextResponse.json({
+        success: true,
+        events: [],
+        count: 0,
+        notConnected: true,
+        connectUrl: (result as any).signInLink || null,
+      })
     }
 
     let events: any[] = []
@@ -110,8 +115,8 @@ export async function POST(req: NextRequest) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Calendar not connected", connectUrl: result.signInLink },
-        { status: 401 }
+        { error: "Calendar not connected — please connect via Integrations.", connectUrl: (result as any).signInLink },
+        { status: 422 }
       )
     }
 
