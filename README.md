@@ -1,14 +1,22 @@
-# 🧠 Engram AI — The AI Brain Operating System
+<div align="center">
 
-> **Your AI agent is smart but forgetful. Engram gives it a brain.**
+<img src="assets/engram-logo.png" alt="Engram AI" width="280" />
 
-Engram AI is a personal and organizational AI operating system that connects your digital world, understands your information, and acts as an intelligent persistent agent. It combines conversational AI, long-term semantic memory, external application integrations, and a multi-tenant cloud architecture to create an AI that can remember, reason, retrieve knowledge, and take actions on behalf of users.
+# Engram AI
+
+*Your AI agent is smart but forgetful. Engram gives it a brain.*
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js)](https://nextjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?style=flat-square&logo=typescript)](https://typescriptlang.org)
 [![OpenAI](https://img.shields.io/badge/OpenAI-GPT--4.1-green?style=flat-square&logo=openai)](https://openai.com)
 [![Qdrant](https://img.shields.io/badge/Qdrant-Vector_DB-red?style=flat-square)](https://qdrant.tech)
 [![Corsair](https://img.shields.io/badge/Corsair-Integrations-purple?style=flat-square)](https://corsair.dev)
+
+**The AI Brain Operating System**
+
+</div>
+
+Engram AI is a personal and organizational AI operating system that connects your digital world, understands your information, and acts as an intelligent persistent agent. It combines conversational AI, long-term semantic memory, external application integrations, and a multi-tenant cloud architecture to create an AI that can remember, reason, retrieve knowledge, and take actions on behalf of users.
 
 ---
 
