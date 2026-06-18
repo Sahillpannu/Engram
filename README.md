@@ -464,6 +464,10 @@ NEXT_PUBLIC_APP_URL=
 CORSAIR_API_KEY=
 CORSAIR_INSTANCE_ID=
 
+# Webhook security (production — dev allows unsigned if unset)
+CORSAIR_WEBHOOK_SECRET=
+INTERNAL_WEBHOOK_SECRET=
+
 NEXT_PUBLIC_AGENT_URL=
 ```
 
@@ -596,6 +600,31 @@ Built using:
 - Neon for multi-tenant data
 - Vercel for frontend deployment
 - Railway for AI agent infrastructure
+
+---
+
+## 🎬 Demo Video Strategy (Submission)
+
+**Target length:** 0:00–1:30
+
+| Segment | Content |
+|---------|---------|
+| **0:00–0:15** | Painful native Google workflow (5 clicks to decline a meeting) |
+| **0:15–0:30** | Engram: `⌘K` → "Decline and suggest tomorrow" → Enter |
+| **0:30–1:30** | Rapid-fire: webhooks, MCP agent tool trail, vector search, unified email+calendar sidebar |
+
+---
+
+## 📣 Required Social Post
+
+Post on **X (Twitter)** and **LinkedIn** with:
+
+**Exact phrase (required):**
+> Builder Mode On | MacBook Giveaway Hackathon
+
+**Suggested tags:** `#CorsairHackathon` `#BuilderMode` `#EngramAI` `#AIProductivity`
+
+**Link:** https://engram-ai.vercel.app
 
 ---
 
