@@ -37,6 +37,32 @@ export default function OnboardingPage() {
       .catch(err => console.error("Failed to fetch user profile:", err))
   }, [router])
 
+  const redirectToDashboard = useCallback(
+    async (resolvedUserId?: string | null) => {
+      const token = localStorage.getItem("token")
+      if (!token) return
+
+      let id = resolvedUserId ?? userId
+      if (!id) {
+        try {
+          const meRes = await fetch("/api/auth/me", {
+            headers: { Authorization: `Bearer ${token}` },
+          })
+          const meData = await meRes.json()
+          id = meData.user?.id ?? null
+        } catch {
+          return
+        }
+      }
+
+      if (id) {
+        localStorage.setItem(`onboarding_complete_${id}`, "true")
+      }
+      router.push("/dashboard")
+    },
+    [router, userId]
+  )
+
   const checkStatus = useCallback(async () => {
     try {
       const token = localStorage.getItem("token")
@@ -44,14 +70,22 @@ export default function OnboardingPage() {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       })
       const data = await res.json()
-      setGmailConnected(!!data.gmail)
-      setCalendarConnected(!!data.googlecalendar)
+      const gmail = !!data.gmail
+      const calendar = !!data.googlecalendar
+      setGmailConnected(gmail)
+      setCalendarConnected(calendar)
+
+      // Credentials already configured — skip onboarding unless returning from OAuth
+      const params = new URLSearchParams(window.location.search)
+      if (gmail && calendar && params.get("connected") !== "google") {
+        await redirectToDashboard()
+      }
     } catch {
       // silently fail — status defaults to false
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [redirectToDashboard])
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -94,6 +128,10 @@ export default function OnboardingPage() {
         },
       })
       const data = await res.json()
+      if (res.status === 409 && data.alreadyConnected) {
+        await checkStatus()
+        return
+      }
       // Support both authUrl (new Google OAuth flow) and connectUrl (Corsair flow)
       const redirectUrl = data.authUrl || data.connectUrl
       if (redirectUrl) {
