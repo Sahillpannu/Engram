@@ -17,6 +17,7 @@ import {
   proposeReminder,
   createReminder,
 } from "../tools/proposals.js";
+import { resolveCalendarConflict } from "../tools/conflicts.js";
 
 // ── Tool map (keyed by LangChain tool name) ───────────────────────────────────
 
@@ -32,6 +33,7 @@ const toolMap: Record<string, any> = {
   get_availability: getAvailability,
   update_calendar_event: updateCalendarEvent,
   find_free_slots: findFreeSlots,
+  resolve_calendar_conflict: resolveCalendarConflict,
   get_events: getCalendarEvents, // alias
   create_event: createCalendarEvent, // alias
   search_slack: searchSlack,

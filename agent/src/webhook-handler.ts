@@ -113,6 +113,17 @@ export async function handleWebhook(
     console.log(`[WEBHOOK] Synced ${messagesSynced} messages via gmail.api.messages.list`);
     updateWebhookTime(tenantId);
 
+    // Notify Next.js SSE subscribers (replaces client polling)
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    fetch(`${appUrl}/api/internal/sync-notify`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-internal-secret": process.env.INTERNAL_WEBHOOK_SECRET || process.env.CORSAIR_WEBHOOK_SECRET || "",
+      },
+      body: JSON.stringify({ tenantId, type: "emails_updated" }),
+    }).catch(() => {});
+
     return {
       plugin: "gmail",
       action: "messages.synced",

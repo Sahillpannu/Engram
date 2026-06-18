@@ -38,6 +38,7 @@ interface ChatWindowProps {
     progress: number;
     query: string;
   };
+  toolTrail?: Array<{ tool: string; summary?: string }>;
   onClickTemplate: (prompt: string) => void;
   onNewThought: () => void;
   isDarkMode: boolean;
@@ -54,6 +55,7 @@ export default function ChatWindow({
   messages,
   selectedMemoryTitle,
   thinkingState,
+  toolTrail = [],
   onClickTemplate,
   onNewThought,
   isDarkMode,
@@ -562,9 +564,19 @@ export default function ChatWindow({
                     <span style={{ fontSize: '12px', fontWeight: 700, color: colors.titleText }}>
                       ENGRAM
                     </span>
-                    <span style={{ fontSize: '10px', color: '#9CA3AF' }}>Thinking...</span>
+                    <span style={{ fontSize: '10px', color: '#9CA3AF' }}>Working...</span>
                   </div>
 
+                  {toolTrail.length > 0 ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px' }}>
+                      {toolTrail.map((step, i) => (
+                        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <Check size={14} style={{ color: '#10B981' }} />
+                          <span>{step.summary || step.tool}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
                   <div
                     style={{
                       width: '100%',
@@ -636,6 +648,7 @@ export default function ChatWindow({
                       </div>
                     )}
                   </div>
+                  )}
                 </div>
               </div>
             )}

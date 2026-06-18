@@ -12,11 +12,11 @@ import { searchWeb, saveResearchToNotion } from "../tools/research.js";
 import { createIssue, listIssues } from "../tools/linear.js";
 import { searchNotion, createNotionPage } from "../tools/notion.js";
 import { searchMeetingTranscripts, scheduleRecordedMeeting } from "../tools/meetings.js";
-import {
-  proposeCalendarEvent,
+import { proposeCalendarEvent,
   proposeZoomMeeting,
   proposeReminder,
 } from "../tools/proposals.js";
+import { resolveCalendarConflict } from "../tools/conflicts.js";
 
 // ── LLM setup (direct provider, no proxy) ────────────────────────────────────
 
@@ -86,6 +86,7 @@ const allTools = [
   getAvailability,
   updateCalendarEvent,
   findFreeSlots,
+  resolveCalendarConflict,
   searchSlack,
   postToSlack,
   searchWeb,

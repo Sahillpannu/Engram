@@ -26,6 +26,14 @@ export default function EditEmailDraftModal({
     setBody(action.body);
   }, [action]);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   const bg = isDarkMode ? '#1A1B1E' : '#F7F5F0';
   const border = isDarkMode ? '#2A2B2E' : '#DDD9D0';
   const textColor = isDarkMode ? '#E2E8F0' : '#2D2B26';
@@ -41,6 +49,9 @@ export default function EditEmailDraftModal({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Edit email draft"
       style={{
         position: 'fixed',
         inset: 0,

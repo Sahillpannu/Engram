@@ -42,13 +42,13 @@ const STEPS = [
 ];
 
 const CARD: React.CSSProperties = {
-  background: 'rgba(255,255,255,0.025)',
-  border: '1px solid rgba(255,255,255,0.07)',
-  borderRadius: 20,
-  padding: 32,
+  background: '#121212',
+  border: '1px solid rgba(255,255,255,0.08)',
+  borderRadius: 16,
+  padding: 28,
   flex: 1,
   position: 'relative',
-  transition: 'border-color 0.2s ease',
+  transition: 'border-color 0.25s ease, background 0.25s ease',
 };
 
 export function HowItWorks() {
@@ -56,129 +56,219 @@ export function HowItWorks() {
     <section
       id="how-it-works"
       style={{
-        background: '#0b0b0f',
+        background: '#0a0a0a',
         padding: '120px 24px',
         borderTop: '1px solid rgba(255,255,255,0.06)',
       }}
     >
       <div style={{ maxWidth: 1200, margin: '0 auto' }}>
         <SectionHeader
-          label="The Engine"
-          title={<>Every input.<br />Processed in real-time.</>}
-          subtitle="Signal in. Memory grows. Actions fire."
+          label="Architecture"
+          title={<>How Engram Thinks</>}
+          subtitle="Signal in. Memory grows. Intelligence emerges."
           align="left"
         />
 
-        {/* Stepper — 5 cards in a row with arrow connectors */}
+        {/* Pipeline visualization */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            marginBottom: 40,
+            gap: 8,
+          }}
+        >
+          <span
+            style={{
+              fontSize: 11,
+              color: 'rgba(255,255,255,0.35)',
+              fontFamily: "'JetBrains Mono', monospace",
+              letterSpacing: '0.05em',
+            }}
+          >
+            Signal
+          </span>
+          <span style={{ color: 'rgba(255,255,255,0.15)' }}>→</span>
+          <span
+            style={{
+              fontSize: 11,
+              color: '#c9a84c',
+              fontFamily: "'JetBrains Mono', monospace",
+              letterSpacing: '0.05em',
+              fontWeight: 500,
+            }}
+          >
+            Memory
+          </span>
+          <span style={{ color: 'rgba(255,255,255,0.15)' }}>→</span>
+          <span
+            style={{
+              fontSize: 11,
+              color: '#c9a84c',
+              fontFamily: "'JetBrains Mono', monospace",
+              letterSpacing: '0.05em',
+              fontWeight: 500,
+            }}
+          >
+            Reasoning
+          </span>
+          <span style={{ color: 'rgba(255,255,255,0.15)' }}>→</span>
+          <span
+            style={{
+              fontSize: 11,
+              color: '#c9a84c',
+              fontFamily: "'JetBrains Mono', monospace",
+              letterSpacing: '0.05em',
+              fontWeight: 500,
+            }}
+          >
+            Action
+          </span>
+        </div>
+
+        {/* Stepper — 5 cards in a row with connector lines */}
         <div
           className="stepper-grid"
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(5, 1fr)',
-            gap: 16,
+            gap: 0,
             alignItems: 'stretch',
           }}
         >
           {STEPS.map((step, idx) => {
             const isLast = idx === STEPS.length - 1;
             return (
-              <div key={step.num} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {/* Number pill above card */}
-                <div
-                  style={{
-                    display: 'inline-flex',
-                    width: 'fit-content',
-                    background: 'rgba(255,255,255,0.05)',
-                    border: '1px solid rgba(255,255,255,0.08)',
-                    borderRadius: 6,
-                    padding: '3px 10px',
-                    fontSize: 11,
-                    fontFamily: "'SF Mono','Fira Code','JetBrains Mono',monospace",
-                    color: 'rgba(255,255,255,0.3)',
-                  }}
-                >
-                  {step.num}
-                </div>
+              <div
+                key={step.num}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  position: 'relative',
+                }}
+              >
+                {/* Connector line between cards */}
+                {!isLast && (
+                  <div
+                    className="connector-line"
+                    style={{
+                      position: 'absolute',
+                      right: 0,
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      width: 24,
+                      height: 2,
+                      background: step.active
+                        ? 'rgba(201,168,76,0.4)'
+                        : 'rgba(255,255,255,0.06)',
+                      zIndex: 1,
+                    }}
+                  />
+                )}
 
                 {/* Card */}
                 <div
                   style={{
                     ...CARD,
-                    background: step.active ? 'rgba(201,168,76,0.05)' : 'rgba(255,255,255,0.025)',
+                    marginRight: isLast ? 0 : 12,
+                    marginLeft: idx === 0 ? 0 : 12,
+                    background: step.active
+                      ? 'rgba(201,168,76,0.05)'
+                      : '#121212',
                     borderColor: step.active
                       ? 'rgba(201,168,76,0.35)'
-                      : 'rgba(255,255,255,0.07)',
+                      : 'rgba(255,255,255,0.08)',
                   }}
                   onMouseEnter={(e) => {
-                    if (!step.active)
+                    if (!step.active) {
                       (e.currentTarget as HTMLDivElement).style.borderColor =
                         'rgba(255,255,255,0.15)';
+                      (e.currentTarget as HTMLDivElement).style.background =
+                        'rgba(255,255,255,0.02)';
+                    }
                   }}
                   onMouseLeave={(e) => {
-                    if (!step.active)
+                    if (!step.active) {
                       (e.currentTarget as HTMLDivElement).style.borderColor =
-                        'rgba(255,255,255,0.07)';
+                        'rgba(255,255,255,0.08)';
+                      (e.currentTarget as HTMLDivElement).style.background = '#121212';
+                    }
                   }}
                 >
-                  {/* Arrow connector to next card */}
-                  {!isLast && (
-                    <div
-                      className="stepper-arrow"
-                      style={{
-                        position: 'absolute',
-                        right: -20,
-                        top: '50%',
-                        transform: 'translateY(-50%)',
-                        color: 'rgba(255,255,255,0.15)',
-                        fontSize: 16,
-                        zIndex: 2,
-                        pointerEvents: 'none',
-                      }}
-                    >
-                      →
-                    </div>
-                  )}
-
-                  {/* Icon circle */}
+                  {/* Step number pill */}
                   <div
                     style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: 10,
+                      display: 'inline-flex',
+                      width: 'fit-content',
                       background: step.active
                         ? 'rgba(201,168,76,0.12)'
                         : 'rgba(255,255,255,0.04)',
                       border: step.active
-                        ? '1px solid rgba(201,168,76,0.3)'
-                        : '1px solid rgba(255,255,255,0.08)',
+                        ? '1px solid rgba(201,168,76,0.25)'
+                        : '1px solid rgba(255,255,255,0.06)',
+                      borderRadius: 6,
+                      padding: '4px 10px',
+                      fontSize: 10,
+                      fontFamily: "'JetBrains Mono', monospace",
+                      color: step.active ? '#c9a84c' : 'rgba(255,255,255,0.4)',
+                      marginBottom: 20,
+                      fontWeight: 500,
+                      letterSpacing: '0.05em',
+                    }}
+                  >
+                    {step.num}
+                  </div>
+
+                  {/* Icon circle */}
+                  <div
+                    style={{
+                      width: 40,
+                      height: 40,
+                      borderRadius: 10,
+                      background: step.active
+                        ? '#c9a84c'
+                        : 'rgba(255,255,255,0.04)',
+                      border: step.active
+                        ? '1px solid rgba(201,168,76,0.5)'
+                        : '1px solid rgba(255,255,255,0.06)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: 16,
+                      fontSize: 18,
                       marginBottom: 16,
                     }}
                   >
-                    {step.icon}
+                    <span style={{ filter: step.active ? 'grayscale(0)' : 'grayscale(0.5)' }}>
+                      {step.icon}
+                    </span>
                   </div>
 
                   {/* Title */}
                   <div
                     style={{
-                      fontSize: 15,
-                      fontWeight: 600,
+                      fontSize: 14,
+                      fontWeight: 700,
                       color: step.active ? '#c9a84c' : '#fff',
-                      marginBottom: 8,
+                      marginBottom: 10,
                       letterSpacing: '-0.01em',
                       fontFamily: 'Inter, sans-serif',
-                      lineHeight: 1.3,
+                      lineHeight: 1.4,
                       display: 'flex',
                       alignItems: 'baseline',
-                      gap: 2,
+                      gap: 4,
                     }}
                   >
                     {step.title}
                     {step.active && (
-                      <span style={{ animation: 'blink 1s step-end infinite' }}>|</span>
+                      <span
+                        style={{
+                          animation: 'blink 1s step-end infinite',
+                          fontSize: 12,
+                        }}
+                      >
+                        |
+                      </span>
                     )}
                   </div>
 
@@ -186,8 +276,8 @@ export function HowItWorks() {
                   <div
                     style={{
                       fontSize: 13,
-                      color: 'rgba(255,255,255,0.4)',
-                      lineHeight: 1.65,
+                      color: 'rgba(255,255,255,0.45)',
+                      lineHeight: 1.6,
                       fontFamily: 'Inter, sans-serif',
                     }}
                   >
@@ -208,8 +298,9 @@ export function HowItWorks() {
         @media (max-width: 768px) {
           .stepper-grid {
             grid-template-columns: 1fr !important;
+            gap: 16px !important;
           }
-          .stepper-arrow {
+          .connector-line {
             display: none !important;
           }
         }

@@ -237,10 +237,19 @@ app.post("/chat/sync", async (c) => {
 
     const actions = extractActions(toolEvents);
 
+    const thoughts = toolEvents.map((te) => {
+      const name = te.tool.replace(/_/g, " ");
+      return `✓ ${name}`;
+    });
+
     return c.json({
       response: finalResponse,
       sources: toolsUsed,
-      thoughts: [],
+      thoughts,
+      toolTrail: toolEvents.map((te) => ({
+        tool: te.tool,
+        summary: typeof te.output === "string" ? te.output.slice(0, 120) : JSON.stringify(te.output).slice(0, 120),
+      })),
       actions,
     });
   } catch (err) {

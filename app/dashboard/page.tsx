@@ -1,13 +1,17 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import MemorySidebar, { Connector, getMemorySidebarWidth } from '@/components/dashboard/MemorySidebar';
 import { isEmailUnread } from '@/components/dashboard/sidebarStyles';
 import CenterWorkspace, { CalendarEvent } from '@/components/dashboard/CenterWorkspace';
 import ChatWindow, { ChatMessage } from '@/components/dashboard/ChatWindow';
 import PromptInput from '@/components/dashboard/PromptInput';
 import EditEmailDraftModal from '@/components/dashboard/EditEmailDraftModal';
+import CommandPalette, { useCommandPaletteToggle, defaultCommandIcons, type CommandAction } from '@/components/dashboard/CommandPalette';
+import ErrorBoundary from '@/components/dashboard/ErrorBoundary';
+import { useDashboardUrlState } from '@/hooks/useDashboardUrlState';
 import type { AgentAction, EmailDraftAction } from '@/lib/agent-actions';
 import { Memory } from '@/components/dashboard/MemoryCard';
 import { ActivityItem } from '@/components/dashboard/BrainActivity';
@@ -221,9 +225,17 @@ export default function DashboardPage() {
   const [activeChannel, setActiveChannel] = useState<string | null>('email');
   const [activeWorkspace, setActiveWorkspace] = useState<string>('inbox');
   const [isEmailExpanded, setIsEmailExpanded] = useState<boolean>(true);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [selectedEmailIds, setSelectedEmailIds] = useState<string[]>([]);
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [toolTrail, setToolTrail] = useState<Array<{ tool: string; summary?: string }>>([]);
+  const { threadFromUrl, dateFromUrl, workspaceFromUrl, setUrlState } = useDashboardUrlState();
+
+  useCommandPaletteToggle(() => setCommandPaletteOpen((o) => !o));
 
   const handleSelectWorkspace = (workspace: string) => {
     setActiveWorkspace(workspace);
+    setUrlState({ workspace });
     if (workspace === 'calendar') {
       setActiveNav('calendar');
       setActiveChannel(null);
@@ -232,6 +244,10 @@ export default function DashboardPage() {
       setActiveChannel('email');
     }
   };
+
+  useEffect(() => {
+    if (workspaceFromUrl) setActiveWorkspace(workspaceFromUrl);
+  }, [workspaceFromUrl]);
 
   useEffect(() => {
     if (activeNav === 'calendar') {
@@ -248,7 +264,6 @@ export default function DashboardPage() {
   const [isLoadingEmails, setIsLoadingEmails] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [gmailConnectUrl, setGmailConnectUrl] = useState<string | null>(null);
-  const lastEmailUpdate = React.useRef<number>(0);
 
   const fetchEmails = async () => {
     if (!userEmail) return;
@@ -279,40 +294,127 @@ export default function DashboardPage() {
       } else {
         throw new Error(data.error || 'Failed to fetch emails');
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to load emails';
       console.error('[Dashboard] Error fetching emails:', err);
-      setEmailError(err.message || 'Failed to load emails');
+      setEmailError(msg);
+      toast.error(msg, {
+        action: { label: 'Retry', onClick: () => fetchEmails() },
+      });
     } finally {
       setIsLoadingEmails(false);
     }
   };
 
+  const archiveEmails = async (ids: string[]) => {
+    if (!ids.length) return;
+    const prev = emails;
+    setEmails((e) => e.filter((em: { id?: string }) => !ids.includes(em.id || '')));
+    setSelectedEmailIds([]);
+
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch('/api/corsair/gmail/actions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ action: ids.length > 1 ? 'bulk_archive' : 'archive', messageIds: ids }),
+      });
+      if (!res.ok) throw new Error('Archive failed');
+      toast.success(ids.length > 1 ? `Archived ${ids.length} emails` : 'Email archived');
+    } catch {
+      setEmails(prev);
+      toast.error('Failed to archive', {
+        action: { label: 'Retry', onClick: () => archiveEmails(ids) },
+      });
+    }
+  };
+
+  const snoozeFocusedEmail = async (id: string) => {
+    const prev = emails;
+    setEmails((e) => e.filter((em: { id?: string }) => em.id !== id));
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch('/api/corsair/gmail/actions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ action: 'snooze', messageId: id, snoozeHours: 24 }),
+      });
+      if (!res.ok) throw new Error('Snooze failed');
+      toast.success('Snoozed until tomorrow');
+    } catch {
+      setEmails(prev);
+      toast.error('Failed to snooze', {
+        action: { label: 'Retry', onClick: () => snoozeFocusedEmail(id) },
+      });
+    }
+  };
+
+  const handleToggleEmailSelect = (id: string, shiftKey?: boolean) => {
+    setSelectedEmailIds((prev) => {
+      if (shiftKey && prev.length > 0) {
+        const allIds = emails.map((e: { id?: string }) => e.id || '').filter(Boolean);
+        const start = allIds.indexOf(prev[prev.length - 1]);
+        const end = allIds.indexOf(id);
+        if (start >= 0 && end >= 0) {
+          const [a, b] = start < end ? [start, end] : [end, start];
+          return Array.from(new Set([...prev, ...allIds.slice(a, b + 1)]));
+        }
+      }
+      return prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+    });
+  };
+
   useEffect(() => {
     if (activeNav === 'inbox' && activeChannel === 'email' && userEmail) {
       fetchEmails();
-
-      const tenantId = getTenantId(userName, userEmail);
-      const agentUrl = process.env.NEXT_PUBLIC_AGENT_URL || 'http://localhost:8000';
-
-      // Poll a tiny webhook timestamp endpoint; fetch emails only after a webhook.
-      const interval = setInterval(async () => {
-        try {
-          const res = await fetch(`${agentUrl}/webhook-time/${encodeURIComponent(tenantId)}`);
-          if (!res.ok) return;
-
-          const data = await res.json() as { lastUpdate?: number };
-          const lastUpdate = Number(data.lastUpdate ?? 0);
-
-          if (lastUpdate > lastEmailUpdate.current) {
-            lastEmailUpdate.current = lastUpdate;
-            fetchEmails();
-          }
-        } catch {}
-      }, 10000);
-
-      return () => clearInterval(interval);
     }
   }, [activeNav, activeChannel, userEmail, userName]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Webhook-driven SSE — replaces setInterval polling
+  useEffect(() => {
+    if (!userEmail) return;
+    const token = localStorage.getItem('token');
+    if (!token) return;
+    let cancelled = false;
+
+    const listen = async () => {
+      while (!cancelled) {
+        try {
+          const res = await fetch('/api/sync/stream', {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (!res.ok || !res.body) {
+            await new Promise((r) => setTimeout(r, 3000));
+            continue;
+          }
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = '';
+          while (!cancelled) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            if (/emails_updated|sync_complete|webhook_received/.test(buffer)) {
+              if (activeNav === 'inbox' && activeChannel === 'email') fetchEmails();
+              if (activeNav === 'calendar') fetchCalendar();
+              buffer = '';
+            }
+          }
+        } catch {
+          await new Promise((r) => setTimeout(r, 3000));
+        }
+      }
+    };
+
+    listen();
+    return () => { cancelled = true; };
+  }, [userEmail, activeNav, activeChannel]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Real Calendar integration states
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
@@ -566,20 +668,46 @@ export default function DashboardPage() {
         return;
       }
 
-      // 2. Compose/Open chat on "c" or "C"
+      // 2. Compose on "c" — opens email draft when in inbox
       if (e.key.toLowerCase() === 'c') {
         e.preventDefault();
-        handleNewThought();
-        const chatInput = document.getElementById('chat-prompt-input');
-        if (chatInput) {
-          (chatInput as HTMLInputElement).focus();
+        if (activeNav === 'inbox' && activeChannel === 'email') {
+          setComposeOpen(true);
+        } else {
+          handleNewThought();
+          const chatInput = document.getElementById('chat-prompt-input');
+          if (chatInput) (chatInput as HTMLInputElement).focus();
         }
         return;
       }
 
-      // 3. Clear selected thought/memory on "Escape"
+      // Archive selected or first visible email on "e"
+      if (e.key.toLowerCase() === 'e' && activeNav === 'inbox') {
+        e.preventDefault();
+        const target = selectedEmailIds[0] || (emails[0] as { id?: string })?.id;
+        if (target) archiveEmails([target]);
+        return;
+      }
+
+      // Snooze on "s"
+      if (e.key.toLowerCase() === 's' && activeNav === 'inbox') {
+        e.preventDefault();
+        const target = selectedEmailIds[0] || (emails[0] as { id?: string })?.id;
+        if (target) snoozeFocusedEmail(target);
+        return;
+      }
+
+      // 3. Clear selected thought/memory on "Escape" — also close overlays
       if (e.key === 'Escape') {
         e.preventDefault();
+        if (commandPaletteOpen) {
+          setCommandPaletteOpen(false);
+          return;
+        }
+        if (composeOpen) {
+          setComposeOpen(false);
+          return;
+        }
         handleNewThought();
         return;
       }
@@ -601,7 +729,7 @@ export default function DashboardPage() {
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [handleNewThought, handleSelectWorkspace]);
+  }, [handleNewThought, handleSelectWorkspace, activeNav, activeChannel, selectedEmailIds, emails, archiveEmails, snoozeFocusedEmail, commandPaletteOpen, composeOpen]);
 
   // Connector sync simulation trigger
   const handleConnect = (id: string) => {
@@ -1061,6 +1189,7 @@ export default function DashboardPage() {
     }]);
 
     // 2. Start thinking animation
+    setToolTrail([]);
     setThinkingState({
       isThinking: true,
       step: 1,
@@ -1103,11 +1232,14 @@ export default function DashboardPage() {
       const data = await res.json() as {
         response?: string;
         sources?: string[];
+        thoughts?: string[];
+        toolTrail?: Array<{ tool: string; summary?: string }>;
         actions?: AgentAction[];
         error?: string;
       };
 
       clearInterval(progressTimer);
+      setToolTrail(data.toolTrail || data.thoughts?.map((t) => ({ tool: t, summary: t })) || []);
 
       const aiResponseText = data.response || data.error || 'No response received from the agent.';
 
@@ -1133,7 +1265,7 @@ export default function DashboardPage() {
         sender: 'ai',
         text: aiResponseText,
         actions: data.actions ?? [],
-        connections: [],
+        connections: (data.sources || []).map((s) => ({ from: s, to: 'Corsair' })),
       }]);
 
     } catch (err) {
@@ -1296,6 +1428,35 @@ export default function DashboardPage() {
     [emails]
   );
 
+  const runSpotlightSearch = async (query: string) => {
+    const token = localStorage.getItem('token');
+    try {
+      const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (data.emails?.length) {
+        setActiveNav('inbox');
+        setActiveChannel('email');
+        setEmails(data.emails);
+        toast.success(`Found ${data.emails.length} emails (${data.latencyMs}ms)`);
+      } else {
+        handleSendMessage(`Search my workspace for: ${query}`);
+      }
+    } catch {
+      handleSendMessage(`Search my workspace for: ${query}`);
+    }
+  };
+
+  const commandActions: CommandAction[] = [
+    { id: 'inbox', label: 'Go to Inbox', hint: 'g i', group: 'Navigation', icon: defaultCommandIcons.mail, run: () => handleSelectWorkspace('inbox') },
+    { id: 'calendar', label: 'Go to Calendar', group: 'Navigation', icon: defaultCommandIcons.calendar, run: () => { setActiveNav('calendar'); setUrlState({ workspace: 'calendar' }); } },
+    { id: 'compose', label: 'Compose email', hint: 'c', group: 'Email', icon: defaultCommandIcons.compose, run: () => setComposeOpen(true) },
+    { id: 'archive', label: 'Archive selected email', hint: 'e', group: 'Email', icon: defaultCommandIcons.archive, run: () => { const id = selectedEmailIds[0]; if (id) archiveEmails([id]); } },
+    { id: 'decline', label: 'Decline meeting and suggest tomorrow', group: 'AI', icon: defaultCommandIcons.ai, run: () => handleSendMessage('Decline my next conflicting meeting and suggest tomorrow with a polite reschedule email') },
+    { id: 'triage', label: 'Triage my inbox', group: 'AI', icon: defaultCommandIcons.ai, run: () => handleSendMessage('Summarize urgent and action-required emails in my inbox') },
+  ];
+
   return (
     <div
       className={!isDarkMode ? 'dashboard-light-mode' : ''}
@@ -1419,6 +1580,7 @@ export default function DashboardPage() {
             userInitials={userInitials}
           />
         ) : (
+          <ErrorBoundary isDarkMode={isDarkMode} fallbackTitle="Failed to load workspace">
           <CenterWorkspace
             activeNav={activeNav}
             activeChannel={activeChannel}
@@ -1440,7 +1602,17 @@ export default function DashboardPage() {
             isZoomConnected={integrationApps.find(a => a.id === 'zoom')?.status === 'connected'}
             onConnectZoom={() => handleConnectIntegration('zoom')}
             tenantId={getTenantId(userName, userEmail)}
+            selectedThreadId={threadFromUrl}
+            onThreadSelect={(id) => setUrlState({ thread: id })}
+            selectedEmailIds={selectedEmailIds}
+            onToggleEmailSelect={handleToggleEmailSelect}
+            onArchiveEmails={archiveEmails}
+            onSnoozeEmail={snoozeFocusedEmail}
+            composeOpen={composeOpen}
+            onComposeOpenChange={setComposeOpen}
+            calendarDateFromUrl={dateFromUrl}
           />
+          </ErrorBoundary>
         )}
       </div>
 
@@ -1484,6 +1656,7 @@ export default function DashboardPage() {
               messages={messages}
               selectedMemoryTitle={activeMemory ? activeMemory.title : null}
               thinkingState={thinkingState}
+              toolTrail={toolTrail}
               onClickTemplate={handleSendMessage}
               onNewThought={handleNewThought}
               isDarkMode={isDarkMode}
@@ -1516,6 +1689,14 @@ export default function DashboardPage() {
           onClose={() => setEditingDraft(null)}
         />
       )}
+
+      <CommandPalette
+        open={commandPaletteOpen}
+        onClose={() => setCommandPaletteOpen(false)}
+        isDarkMode={isDarkMode}
+        onSearch={runSpotlightSearch}
+        actions={commandActions}
+      />
     </div>
   );
 }

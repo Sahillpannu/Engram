@@ -53,7 +53,8 @@ interface CalendarWorkspaceProps {
     endTime: string;
     attendees?: string[];
     location?: string;
-  }) => Promise<any>;
+  }) => Promise<unknown>;
+  initialDate?: string;
 }
 
 export default function CalendarWorkspace({
@@ -65,9 +66,12 @@ export default function CalendarWorkspace({
   calendarConnectUrl = null,
   onRefetchCalendar,
   onSaveCalendarEvent,
+  initialDate,
 }: CalendarWorkspaceProps) {
-  // Calendar state hooks
-  const [currentDate, setCurrentDate] = React.useState(new Date());
+  const parsedInitial = initialDate ? new Date(initialDate) : new Date();
+  const [currentDate, setCurrentDate] = React.useState(
+    !isNaN(parsedInitial.getTime()) ? parsedInitial : new Date()
+  );
   const [selectedDay, setSelectedDay] = React.useState<Date | null>(null);
   const [isModalOpen, setIsModalOpen] = React.useState(false);
   const [searchEventQuery, setSearchEventQuery] = React.useState('');
@@ -81,6 +85,15 @@ export default function CalendarWorkspace({
   });
   const [isSaving, setIsSaving] = React.useState(false);
   const [saveError, setSaveError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (!isModalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsModalOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isModalOpen]);
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
@@ -687,7 +700,11 @@ export default function CalendarWorkspace({
 
       {/* NEW EVENT DIALOG (MODAL OVERLAY) */}
       {isModalOpen && selectedDay && (
-        <div style={{
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Create calendar event"
+          style={{
           position: 'fixed',
           top: 0, left: 0, right: 0, bottom: 0,
           backgroundColor: 'rgba(0,0,0,0.4)',

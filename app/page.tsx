@@ -14,7 +14,7 @@ export default function Home() {
   useScrollReveal();
 
   return (
-    <main style={{ background: '#0b0b0f', minHeight: '100vh' }}>
+    <main style={{ background: '#0a0a0a', minHeight: '100vh' }}>
       <HeroSection />
       <Ticker />
       <FeaturesBento />

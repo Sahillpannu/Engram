@@ -13,6 +13,7 @@ export const metadata: Metadata = {
 };
 
 import GoogleAuthProviderWrapper from '@/components/GoogleAuthProviderWrapper';
+import AppToaster from '@/components/AppToaster';
 
 export default function RootLayout({
   children,
@@ -24,6 +25,7 @@ export default function RootLayout({
       <body>
         <GoogleAuthProviderWrapper>
           {children}
+          <AppToaster />
         </GoogleAuthProviderWrapper>
       </body>
     </html>

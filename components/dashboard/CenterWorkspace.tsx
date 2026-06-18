@@ -3,6 +3,9 @@ import CalendarWorkspace from './CalendarWorkspace';
 import ZoomWorkspace from './ZoomWorkspace';
 import DailyBriefWorkspace from './DailyBriefWorkspace';
 import ComposeEmailPanel from './ComposeEmailPanel';
+import ContactContextSidebar from './ContactContextSidebar';
+import { TRIAGE_BADGE_STYLES } from '@/lib/triage-styles';
+import type { TriagePriority } from '@/lib/webhook-schemas';
 import { parseSenderDisplayName, isEmailUnread } from './sidebarStyles';
 import { 
   Mail, 
@@ -65,6 +68,8 @@ interface DashboardEmail {
   date: string;
   category?: string;
   labelIds?: string[];
+  triagePriority?: TriagePriority | string | null;
+  threadId?: string;
 }
 
 interface SelectedEmailState {
@@ -103,6 +108,15 @@ interface CenterWorkspaceProps {
   isZoomConnected?: boolean;
   onConnectZoom?: () => void;
   tenantId?: string;
+  selectedThreadId?: string | null;
+  onThreadSelect?: (threadId: string | null) => void;
+  selectedEmailIds?: string[];
+  onToggleEmailSelect?: (id: string, shiftKey?: boolean) => void;
+  onArchiveEmails?: (ids: string[]) => Promise<void>;
+  onSnoozeEmail?: (id: string) => Promise<void>;
+  composeOpen?: boolean;
+  onComposeOpenChange?: (open: boolean) => void;
+  calendarDateFromUrl?: string | null;
 }
 
 export default function CenterWorkspace({
@@ -126,6 +140,15 @@ export default function CenterWorkspace({
   isZoomConnected = false,
   onConnectZoom,
   tenantId,
+  selectedThreadId,
+  onThreadSelect,
+  selectedEmailIds = [],
+  onToggleEmailSelect,
+  onArchiveEmails,
+  onSnoozeEmail,
+  composeOpen,
+  onComposeOpenChange,
+  calendarDateFromUrl,
 }: CenterWorkspaceProps) {
   const colors = isDarkMode ? {
     bg: '#141517',
@@ -145,10 +168,39 @@ export default function CenterWorkspace({
 
   const [selectedEmailState, setSelectedEmailState] = React.useState<SelectedEmailState | null>(null);
   const [showComposeDraft, setShowComposeDraft] = React.useState(false);
+  const composeToRef = React.useRef<HTMLInputElement>(null);
+
+  const setComposeOpen = (open: boolean) => {
+    setShowComposeDraft(open);
+    onComposeOpenChange?.(open);
+  };
 
   React.useEffect(() => {
-    setShowComposeDraft(false);
-  }, [activeWorkspace, activeNav, activeChannel]);
+    if (composeOpen) setShowComposeDraft(true);
+  }, [composeOpen]);
+
+  React.useEffect(() => {
+    if (showComposeDraft && composeToRef.current) {
+      composeToRef.current.focus();
+    }
+  }, [showComposeDraft]);
+
+  React.useEffect(() => {
+    setComposeOpen(false);
+  }, [activeWorkspace, activeNav, activeChannel]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  React.useEffect(() => {
+    if (!selectedThreadId || !emails.length) return;
+    const match = emails.find((e) => e.id === selectedThreadId || e.threadId === selectedThreadId);
+    if (match) {
+      setSelectedEmailState({
+        email: match,
+        activeWorkspace,
+        activeNav,
+        activeChannel,
+      });
+    }
+  }, [selectedThreadId, emails, activeWorkspace, activeNav, activeChannel]);
 
   const selectedEmail =
     selectedEmailState?.activeWorkspace === activeWorkspace &&
@@ -251,7 +303,7 @@ export default function CenterWorkspace({
           isDarkMode={isDarkMode}
           userEmail={userEmail}
           tenantId={tenantId ?? 'default'}
-          onClose={() => setShowComposeDraft(false)}
+          onClose={() => setComposeOpen(false)}
         />
       );
     }
@@ -273,10 +325,14 @@ export default function CenterWorkspace({
       }
 
       return (
-        <div style={{ padding: '32px', height: '100%', overflowY: 'auto' }}>
+        <div style={{ display: 'flex', height: '100%', overflow: 'hidden' }}>
+        <div style={{ flex: 1, padding: '32px', height: '100%', overflowY: 'auto' }}>
           {/* Back Button */}
           <button
-            onClick={() => setSelectedEmailState(null)}
+            onClick={() => {
+              setSelectedEmailState(null);
+              onThreadSelect?.(null);
+            }}
             style={{
               background: 'transparent',
               border: 'none',
@@ -476,6 +532,12 @@ export default function CenterWorkspace({
             </div>
           </div>
         </div>
+        <ContactContextSidebar
+          isDarkMode={isDarkMode}
+          selectedEmail={selectedEmail}
+          calendarEvents={calendarEvents}
+        />
+        </div>
       );
     }
 
@@ -523,7 +585,7 @@ export default function CenterWorkspace({
               </button>
             )}
             <button
-              onClick={() => setShowComposeDraft(true)}
+              onClick={() => setComposeOpen(true)}
               title="New draft"
               style={{
                 background: isDarkMode ? 'rgba(16, 185, 129, 0.12)' : 'rgba(62, 83, 70, 0.1)',
@@ -681,9 +743,10 @@ export default function CenterWorkspace({
                  activeWorkspace === 'spam' ? 'Your spam folder is clean' :
                  activeWorkspace === 'trash' ? 'Trash is empty' : 'No emails found'}
               </h3>
-              <p style={{ fontSize: '13px', color: colors.subText, margin: 0, maxWidth: '280px', lineHeight: 1.4 }}>
-                {activeWorkspace === 'inbox' ? 'No emails found in this folder.' :
-                 activeWorkspace === 'drafts' ? 'Write a new email or ask the AI agent to draft one.' :
+              <p style={{ fontSize: '13px', color: colors.subText, margin: 0, maxWidth: '320px', lineHeight: 1.5 }}>
+                {activeWorkspace === 'inbox'
+                  ? 'Press c to compose · e to archive · s to snooze · ⌘K for commands'
+                  : activeWorkspace === 'drafts' ? 'Write a new email or ask the AI agent to draft one.' :
                  activeWorkspace === 'sent' ? 'Messages you send will appear here.' :
                  activeWorkspace === 'spam' ? 'Spam messages are deleted automatically after 30 days.' :
                  activeWorkspace === 'trash' ? 'Delete messages to move them to trash.' : 'No emails found.'}
@@ -692,6 +755,26 @@ export default function CenterWorkspace({
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {selectedEmailIds.length > 0 && onArchiveEmails && (
+              <div style={{ display: 'flex', gap: '8px', marginBottom: '4px' }}>
+                <button
+                  type="button"
+                  onClick={() => onArchiveEmails(selectedEmailIds)}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: '8px',
+                    border: `1px solid ${colors.border}`,
+                    backgroundColor: colors.iconBg,
+                    color: colors.text,
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Archive {selectedEmailIds.length} selected
+                </button>
+              </div>
+            )}
             {filteredEmails.map((email) => {
               // Parse date formatted nicely
               let timeStr = 'Some time ago';
@@ -718,32 +801,56 @@ export default function CenterWorkspace({
 
               const senderName = parseSenderDisplayName(email.from);
               const unread = isEmailUnread(email.labelIds);
+              const triageKey = (email.triagePriority || email.category) as TriagePriority | undefined;
+              const triage = triageKey && TRIAGE_BADGE_STYLES[triageKey as TriagePriority]
+                ? TRIAGE_BADGE_STYLES[triageKey as TriagePriority]
+                : null;
+              const emailId = email.id || '';
+              const isSelected = selectedEmailIds.includes(emailId);
 
               return (
                 <div key={email.id} style={{
                   padding: '14px 16px',
                   borderRadius: '12px',
-                  backgroundColor: colors.cardBg,
-                  border: `1px solid ${colors.border}`,
+                  backgroundColor: isSelected ? (isDarkMode ? '#252629' : '#EAE5DB') : colors.cardBg,
+                  border: `1px solid ${isSelected ? (isDarkMode ? '#34D399' : '#3E5346') : colors.border}`,
                   display: 'flex',
-                  flexDirection: 'column',
-                  gap: '4px',
+                  flexDirection: 'row',
+                  gap: '10px',
                   cursor: 'pointer',
                   transition: 'border-color 0.2s, background-color 0.2s',
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.borderColor = isDarkMode ? 'rgba(16, 185, 129, 0.35)' : 'rgba(62, 83, 70, 0.35)';
+                  if (!isSelected) e.currentTarget.style.borderColor = isDarkMode ? 'rgba(16, 185, 129, 0.35)' : 'rgba(62, 83, 70, 0.35)';
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.borderColor = colors.border;
+                  if (!isSelected) e.currentTarget.style.borderColor = colors.border;
                 }}
-                onClick={() => setSelectedEmailState({
-                  email,
-                  activeWorkspace,
-                  activeNav,
-                  activeChannel,
-                })}
+                onClick={(e) => {
+                  if ((e.target as HTMLElement).closest('input[type=checkbox]')) return;
+                  setSelectedEmailState({
+                    email,
+                    activeWorkspace,
+                    activeNav,
+                    activeChannel,
+                  });
+                  onThreadSelect?.(email.id || email.threadId || null);
+                }}
                 >
+                {onToggleEmailSelect && (
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={(e) => {
+                      e.stopPropagation();
+                      onToggleEmailSelect(emailId, (e.nativeEvent as MouseEvent).shiftKey);
+                    }}
+                    onClick={(e) => e.stopPropagation()}
+                    aria-label={`Select email from ${senderName}`}
+                    style={{ marginTop: '4px', accentColor: isDarkMode ? '#34D399' : '#3E5346' }}
+                  />
+                )}
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
                   {/* Line 1: sender + time */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
@@ -769,6 +876,19 @@ export default function CenterWorkspace({
                       }}>
                         {senderName}
                       </span>
+                      {triage && triageKey !== 'primary' && (
+                        <span style={{
+                          fontSize: '10px',
+                          fontWeight: 700,
+                          padding: '2px 6px',
+                          borderRadius: '4px',
+                          backgroundColor: triage.bg,
+                          color: triage.color,
+                          flexShrink: 0,
+                        }}>
+                          {triage.label}
+                        </span>
+                      )}
                     </div>
                     <span style={{ fontSize: '12px', color: colors.subText, whiteSpace: 'nowrap', flexShrink: 0 }}>
                       {timeStr}
@@ -800,6 +920,7 @@ export default function CenterWorkspace({
                     {decodeHtmlEntities(email.snippet)}
                   </p>
                 </div>
+                </div>
               );
             })}
           </div>
@@ -820,6 +941,7 @@ export default function CenterWorkspace({
         calendarConnectUrl={calendarConnectUrl}
         onRefetchCalendar={onRefetchCalendar}
         onSaveCalendarEvent={onSaveCalendarEvent}
+        initialDate={calendarDateFromUrl || undefined}
       />
     );
   }

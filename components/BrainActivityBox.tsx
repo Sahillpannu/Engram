@@ -301,7 +301,7 @@ export default function BrainActivityBox() {
                       <p style={{ fontFamily: 'Inter, sans-serif', fontSize: 11, color: '#6b7280', marginTop: 4 }}>
                         {step === 'Chunking' && 'Split into 847 tokens'}
                         {step === 'Embedding' && 'text-embedding-3-small · 1536 dims'}
-                        {step === 'Storing' && 'pgvector · cosine index'}
+                        {step === 'Storing' && 'Qdrant · cosine index'}
                       </p>
                     </>
                   )}

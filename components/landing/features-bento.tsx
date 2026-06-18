@@ -5,31 +5,31 @@ import { SectionHeader } from './section-header';
 
 // ─── Shared card style ───────────────────────────────────────────────────────
 const CARD: React.CSSProperties = {
-  background: 'rgba(255,255,255,0.025)',
-  border: '1px solid rgba(255,255,255,0.07)',
-  borderRadius: 20,
-  padding: 32,
+  background: '#121212',
+  border: '1px solid rgba(255,255,255,0.08)',
+  borderRadius: 18,
+  padding: 36,
   overflow: 'hidden',
   position: 'relative',
-  transition: 'border-color 0.2s ease',
+  transition: 'border-color 0.25s ease',
 };
 
 const LABEL: React.CSSProperties = {
   fontSize: 11,
-  letterSpacing: '0.12em',
+  letterSpacing: '0.14em',
   textTransform: 'uppercase',
   color: '#c9a84c',
-  marginBottom: 12,
-  fontWeight: 500,
+  marginBottom: 14,
+  fontWeight: 600,
   fontFamily: 'Inter, sans-serif',
   display: 'flex',
   alignItems: 'center',
-  gap: 6,
+  gap: 8,
 };
 
 const CARD_TITLE: React.CSSProperties = {
   fontSize: 22,
-  fontWeight: 600,
+  fontWeight: 700,
   color: '#ffffff',
   lineHeight: 1.2,
   marginBottom: 12,
@@ -39,7 +39,7 @@ const CARD_TITLE: React.CSSProperties = {
 
 const BODY: React.CSSProperties = {
   fontSize: 15,
-  color: 'rgba(255,255,255,0.5)',
+  color: 'rgba(255,255,255,0.55)',
   lineHeight: 1.7,
   fontFamily: 'Inter, sans-serif',
 };
@@ -54,9 +54,9 @@ const TERM_LINES = [
 
 // ─── Email rows ───────────────────────────────────────────────────────────────
 const EMAIL_ROWS = [
-  { dot: '#ef4444', text: 'Urgent: API rate limit reached', time: '2m ago' },
-  { dot: '#f59e0b', text: 'Re: Team sync agenda review', time: '14m ago' },
-  { dot: '#22c55e', text: 'GitHub: 3 pull requests merged', time: '1h ago' },
+  { dot: '#ef4444', text: 'Urgent: API rate limit reached', time: '2m ago', urgent: true },
+  { dot: '#f59e0b', text: 'Re: Team sync agenda review', time: '14m ago', urgent: false },
+  { dot: '#22c55e', text: 'GitHub: 3 pull requests merged', time: '1h ago', urgent: false },
 ];
 
 // ─── Calendar slots ───────────────────────────────────────────────────────────
@@ -67,8 +67,8 @@ const CAL_DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
 // ─── Hover helper ─────────────────────────────────────────────────────────────
 function hoverCard(e: React.MouseEvent, enter: boolean) {
   (e.currentTarget as HTMLDivElement).style.borderColor = enter
-    ? 'rgba(255,255,255,0.15)'
-    : 'rgba(255,255,255,0.07)';
+    ? 'rgba(255,255,255,0.18)'
+    : 'rgba(255,255,255,0.08)';
 }
 
 export function FeaturesBento() {
@@ -94,7 +94,7 @@ export function FeaturesBento() {
   }, []);
 
   return (
-    <section id="features" style={{ background: '#0b0b0f', padding: '120px 24px' }}>
+    <section id="features" style={{ background: '#0a0a0a', padding: '120px 24px' }}>
       <div style={{ maxWidth: 1200, margin: '0 auto' }}>
 
         <SectionHeader
@@ -114,29 +114,43 @@ export function FeaturesBento() {
             gap: 20,
           }}
         >
-          {/* Card 1 — Memory (2 cols × 2 rows) */}
+          {/* Card 1 — Memory (2 cols × 2 rows) - Hero Card with gold atmosphere */}
           <div
             className="mobile-col-span-1"
-            style={{ ...CARD, gridColumn: '1 / 3', gridRow: '1 / 3', padding: 40 }}
-            onMouseEnter={(e) => hoverCard(e, true)}
-            onMouseLeave={(e) => hoverCard(e, false)}
+            style={{
+              ...CARD,
+              gridColumn: '1 / 3',
+              gridRow: '1 / 3',
+              padding: 40,
+              background: 'linear-gradient(180deg, rgba(201,168,76,0.06) 0%, #121212 40%)',
+              borderColor: 'rgba(201,168,76,0.12)',
+            }}
+            onMouseEnter={(e) => {
+              (e.currentTarget as HTMLDivElement).style.borderColor = 'rgba(201,168,76,0.25)';
+            }}
+            onMouseLeave={(e) => {
+              (e.currentTarget as HTMLDivElement).style.borderColor = 'rgba(201,168,76,0.12)';
+            }}
           >
-            <div style={LABEL}>🧠 MEMORY</div>
+            <div style={LABEL}>
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#c9a84c' }} />
+              Memory
+            </div>
             <div style={CARD_TITLE}>The brain that never forgets.</div>
             <p style={BODY}>
               Every email, meeting, and conversation embedded into Qdrant. Semantic search
               across your entire history. The longer you use Engram, the smarter it gets.
             </p>
 
-            {/* Terminal window */}
+            {/* Terminal window - Professional developer console */}
             <div
               style={{
-                marginTop: 32,
-                background: 'rgba(0,0,0,0.55)',
-                borderRadius: 14,
-                padding: '20px 24px',
+                marginTop: 36,
+                background: '#0a0a0a',
+                borderRadius: 12,
+                padding: '22px 24px',
                 border: '1px solid rgba(255,255,255,0.06)',
-                minHeight: 150,
+                minHeight: 160,
               }}
             >
               {/* Window chrome */}
@@ -145,10 +159,12 @@ export function FeaturesBento() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  marginBottom: 16,
+                  marginBottom: 18,
+                  paddingBottom: 14,
+                  borderBottom: '1px solid rgba(255,255,255,0.06)',
                 }}
               >
-                <div style={{ display: 'flex', gap: 6 }}>
+                <div style={{ display: 'flex', gap: 8 }}>
                   {['#ff5f57', '#febc2e', '#28c840'].map((c, i) => (
                     <div key={i} style={{ width: 10, height: 10, borderRadius: '50%', background: c }} />
                   ))}
@@ -156,11 +172,12 @@ export function FeaturesBento() {
                 <span
                   style={{
                     fontSize: 11,
-                    color: 'rgba(255,255,255,0.2)',
-                    fontFamily: "'SF Mono','Fira Code',monospace",
+                    color: 'rgba(255,255,255,0.25)',
+                    fontFamily: "'JetBrains Mono', monospace",
+                    letterSpacing: '0.05em',
                   }}
                 >
-                  memory.query
+                  memory.query — bash
                 </span>
               </div>
 
@@ -169,15 +186,16 @@ export function FeaturesBento() {
                 <div
                   key={i}
                   style={{
-                    fontFamily: "'SF Mono','Fira Code','JetBrains Mono',monospace",
+                    fontFamily: "'JetBrains Mono', monospace",
                     fontSize: 13,
-                    marginBottom: 5,
-                    lineHeight: 1.6,
+                    marginBottom: 6,
+                    lineHeight: 1.7,
                     color: line.startsWith('✓')
                       ? '#22c55e'
                       : line.startsWith('→')
                       ? '#c9a84c'
-                      : 'rgba(255,255,255,0.6)',
+                      : 'rgba(255,255,255,0.7)',
+                    letterSpacing: '0.02em',
                   }}
                 >
                   {line}
@@ -189,11 +207,12 @@ export function FeaturesBento() {
                 <div
                   style={{
                     display: 'inline-block',
-                    width: 7,
-                    height: 14,
+                    width: 8,
+                    height: 16,
                     background: '#c9a84c',
                     animation: 'blink 1s step-end infinite',
                     verticalAlign: 'text-bottom',
+                    marginTop: 4,
                   }}
                 />
               )}
@@ -206,13 +225,16 @@ export function FeaturesBento() {
             onMouseEnter={(e) => hoverCard(e, true)}
             onMouseLeave={(e) => hoverCard(e, false)}
           >
-            <div style={LABEL}>✉ EMAIL</div>
+            <div style={LABEL}>
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#c9a84c' }} />
+              Email
+            </div>
             <div style={{ ...CARD_TITLE, fontSize: 18 }}>Inbox triage, automated.</div>
             <p style={{ ...BODY, fontSize: 14 }}>
               Every email scored by urgency. Replies drafted. Noise filtered.
             </p>
 
-            <div style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ marginTop: 22, display: 'flex', flexDirection: 'column', gap: 8 }}>
               {EMAIL_ROWS.map((item, i) => (
                 <div
                   key={i}
@@ -220,11 +242,10 @@ export function FeaturesBento() {
                     display: 'flex',
                     alignItems: 'center',
                     gap: 12,
-                    padding: '10px 14px',
+                    padding: '12px 14px',
                     borderRadius: 10,
-                    borderLeft: `2px solid ${item.dot}`,
-                    paddingLeft: 12,
-                    background: 'rgba(255,255,255,0.02)',
+                    background: item.urgent ? 'rgba(239,68,68,0.06)' : 'rgba(255,255,255,0.03)',
+                    border: item.urgent ? '1px solid rgba(239,68,68,0.15)' : '1px solid rgba(255,255,255,0.05)',
                   }}
                 >
                   <div
@@ -239,22 +260,23 @@ export function FeaturesBento() {
                   <span
                     style={{
                       fontSize: 12,
-                      color: 'rgba(255,255,255,0.7)',
+                      color: item.urgent ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.65)',
                       flex: 1,
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                       whiteSpace: 'nowrap',
                       fontFamily: 'Inter, sans-serif',
+                      fontWeight: item.urgent ? 500 : 400,
                     }}
                   >
                     {item.text}
                   </span>
                   <span
                     style={{
-                      fontSize: 11,
-                      color: 'rgba(255,255,255,0.25)',
+                      fontSize: 10,
+                      color: 'rgba(255,255,255,0.3)',
                       flexShrink: 0,
-                      fontFamily: 'Inter, sans-serif',
+                      fontFamily: "'JetBrains Mono', monospace",
                     }}
                   >
                     {item.time}
@@ -270,19 +292,22 @@ export function FeaturesBento() {
             onMouseEnter={(e) => hoverCard(e, true)}
             onMouseLeave={(e) => hoverCard(e, false)}
           >
-            <div style={LABEL}>📅 SCHEDULING</div>
+            <div style={LABEL}>
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#c9a84c' }} />
+              Scheduling
+            </div>
             <div style={{ ...CARD_TITLE, fontSize: 18 }}>Scheduling without back-and-forth.</div>
             <p style={{ ...BODY, fontSize: 14 }}>
               Paste a thread. Get three time slots. Draft invite ready.
             </p>
 
-            <div style={{ marginTop: 18 }}>
+            <div style={{ marginTop: 20 }}>
               <div
                 style={{
                   display: 'grid',
                   gridTemplateColumns: 'repeat(5, 1fr)',
-                  gap: 5,
-                  marginBottom: 5,
+                  gap: 6,
+                  marginBottom: 8,
                 }}
               >
                 {CAL_DAYS.map((d) => (
@@ -290,10 +315,10 @@ export function FeaturesBento() {
                     key={d}
                     style={{
                       fontSize: 9,
-                      color: 'rgba(255,255,255,0.3)',
+                      color: 'rgba(255,255,255,0.35)',
                       textAlign: 'center',
-                      letterSpacing: '0.08em',
-                      fontFamily: 'Inter, sans-serif',
+                      letterSpacing: '0.1em',
+                      fontFamily: "'JetBrains Mono', monospace",
                       fontWeight: 500,
                     }}
                   >
@@ -307,27 +332,28 @@ export function FeaturesBento() {
                   style={{
                     display: 'grid',
                     gridTemplateColumns: 'repeat(5, 1fr)',
-                    gap: 5,
-                    marginBottom: 5,
+                    gap: 6,
+                    marginBottom: 6,
                   }}
                 >
                   {row.map((s, ci) => (
                     <div
                       key={ci}
                       style={{
-                        height: 40,
+                        height: 36,
                         borderRadius: 8,
-                        background: s?.gold ? '#c9a84c' : 'rgba(255,255,255,0.04)',
+                        background: s?.gold ? '#c9a84c' : 'rgba(255,255,255,0.03)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontSize: 11,
+                        fontSize: 10,
                         fontWeight: 700,
-                        fontFamily: 'Inter, sans-serif',
-                        color: s?.gold ? '#000' : 'transparent',
+                        fontFamily: "'JetBrains Mono', monospace",
+                        color: s?.gold ? '#000000' : 'transparent',
                         border: s?.gold
                           ? '1px solid #c9a84c'
-                          : '1px solid rgba(255,255,255,0.05)',
+                          : '1px solid rgba(255,255,255,0.04)',
+                        letterSpacing: '0.02em',
                       }}
                     >
                       {s?.t ?? ''}
@@ -349,13 +375,16 @@ export function FeaturesBento() {
             marginTop: 20,
           }}
         >
-          {/* Card 5 — Meetings */}
+          {/* Card 5 — Meetings - CI/CD job feel */}
           <div
             style={CARD}
             onMouseEnter={(e) => hoverCard(e, true)}
             onMouseLeave={(e) => hoverCard(e, false)}
           >
-            <div style={LABEL}>▶ MEETINGS</div>
+            <div style={LABEL}>
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#c9a84c' }} />
+              Meetings
+            </div>
             <div style={{ ...CARD_TITLE, fontSize: 20 }}>Zoom ends. Engram acts.</div>
             <p style={BODY}>
               Transcript read, recap written, follow-ups drafted, decisions logged. Before you
@@ -363,72 +392,93 @@ export function FeaturesBento() {
             </p>
             <div
               style={{
-                marginTop: 24,
-                padding: '14px 16px',
-                background: 'rgba(0,0,0,0.4)',
-                borderRadius: 10,
-                fontFamily: "'SF Mono','Fira Code',monospace",
+                marginTop: 28,
+                padding: '18px 20px',
+                background: '#0a0a0a',
+                borderRadius: 12,
+                border: '1px solid rgba(255,255,255,0.06)',
+                fontFamily: "'JetBrains Mono', monospace",
                 fontSize: 12,
-                color: 'rgba(255,255,255,0.4)',
+                color: 'rgba(255,255,255,0.5)',
               }}
             >
               <div
                 style={{
                   display: 'flex',
                   justifyContent: 'space-between',
-                  marginBottom: 10,
-                  paddingBottom: 10,
+                  marginBottom: 14,
+                  paddingBottom: 12,
                   borderBottom: '1px solid rgba(255,255,255,0.06)',
                 }}
               >
-                <span>zoom_transcript_921.txt</span>
-                <span style={{ color: '#22c55e' }}>● processed</span>
+                <span style={{ color: 'rgba(255,255,255,0.7)', letterSpacing: '0.02em' }}>
+                  zoom_transcript_921.txt
+                </span>
+                <span style={{ color: '#22c55e', fontWeight: 500 }}>● completed</span>
               </div>
-              <div style={{ color: '#22c55e', marginBottom: 4 }}>✓ Recap sent to #product-team</div>
-              <div style={{ color: '#22c55e' }}>+ 2 action items synced to Notion</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div style={{ color: '#22c55e', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span style={{ fontSize: 10 }}>✓</span>
+                  <span>Summary generated</span>
+                </div>
+                <div style={{ color: '#22c55e', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span style={{ fontSize: 10 }}>✓</span>
+                  <span>Action items synced</span>
+                </div>
+                <div style={{ color: '#22c55e', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span style={{ fontSize: 10 }}>✓</span>
+                  <span>Tasks created</span>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Card 6 — Infrastructure */}
+          {/* Card 6 — Infrastructure - Cloud infrastructure feel */}
           <div
             style={CARD}
             onMouseEnter={(e) => hoverCard(e, true)}
             onMouseLeave={(e) => hoverCard(e, false)}
           >
-            <div style={LABEL}>⬡ INFRASTRUCTURE</div>
+            <div style={LABEL}>
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#c9a84c' }} />
+              Infrastructure
+            </div>
             <div style={{ ...CARD_TITLE, fontSize: 20 }}>Your data. Isolated. Always.</div>
-            <p style={BODY}>Every user gets their own Corsair tenant. Zero data leakage guaranteed.</p>
+            <p style={BODY}>
+              Every user gets an isolated memory space. Zero data leakage guaranteed.
+            </p>
 
-            {/* User rows */}
-            <div style={{ marginTop: 24, display: 'flex', flexDirection: 'column' }}>
+            {/* User containers */}
+            <div style={{ marginTop: 28, display: 'flex', flexDirection: 'column', gap: 10 }}>
               {[
-                { init: 'H', initColor: '#c9a84c', email: 'hitesh@engram.ai' },
-                { init: 'S', initColor: '#4285f4', email: 'sarah@company.com' },
-                { init: 'A', initColor: '#22c55e', email: 'alex@startup.io' },
+                { init: 'H', initColor: '#c9a84c', email: 'hitesh@engram.ai', status: 'active' },
+                { init: 'S', initColor: '#4285f4', email: 'sarah@company.com', status: 'active' },
+                { init: 'A', initColor: '#22c55e', email: 'alex@startup.io', status: 'active' },
               ].map((u, i, arr) => (
                 <div
                   key={i}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 12,
-                    padding: '10px 0',
-                    borderBottom:
-                      i < arr.length - 1 ? '1px solid rgba(255,255,255,0.06)' : 'none',
+                    gap: 14,
+                    padding: '12px 16px',
+                    background: '#0a0a0a',
+                    borderRadius: 10,
+                    border: '1px solid rgba(255,255,255,0.05)',
                   }}
                 >
                   <div
                     style={{
-                      width: 30,
-                      height: 30,
-                      borderRadius: '50%',
+                      width: 32,
+                      height: 32,
+                      borderRadius: 8,
                       background: u.initColor,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: 12,
+                      fontSize: 13,
                       fontWeight: 700,
-                      color: '#050508',
+                      color: '#000000',
                       flexShrink: 0,
                       fontFamily: 'Inter, sans-serif',
                     }}
@@ -437,28 +487,30 @@ export function FeaturesBento() {
                   </div>
                   <span
                     style={{
-                      fontSize: 13,
+                      fontSize: 12,
                       color: 'rgba(255,255,255,0.6)',
                       flex: 1,
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                       whiteSpace: 'nowrap',
-                      fontFamily: 'Inter, sans-serif',
+                      fontFamily: "'JetBrains Mono', monospace",
+                      letterSpacing: '0.02em',
                     }}
                   >
                     {u.email}
                   </span>
                   <span
                     style={{
-                      fontSize: 10,
+                      fontSize: 9,
                       color: '#22c55e',
-                      background: 'rgba(34,197,94,0.1)',
-                      border: '1px solid rgba(34,197,94,0.2)',
+                      background: 'rgba(34,197,94,0.08)',
+                      border: '1px solid rgba(34,197,94,0.15)',
                       borderRadius: 100,
-                      padding: '2px 8px',
-                      fontFamily: 'Inter, sans-serif',
+                      padding: '3px 10px',
+                      fontFamily: "'JetBrains Mono', monospace",
                       fontWeight: 500,
                       flexShrink: 0,
+                      letterSpacing: '0.05em',
                     }}
                   >
                     isolated
@@ -467,16 +519,16 @@ export function FeaturesBento() {
               ))}
             </div>
 
-            <div style={{ marginTop: 16, textAlign: 'center' }}>
+            <div style={{ marginTop: 18, textAlign: 'center' }}>
               <span
                 style={{
-                  fontSize: 11,
-                  color: '#c9a84c',
-                  letterSpacing: '0.08em',
-                  fontFamily: 'Inter, sans-serif',
+                  fontSize: 10,
+                  color: 'rgba(255,255,255,0.3)',
+                  letterSpacing: '0.1em',
+                  fontFamily: "'JetBrains Mono', monospace",
                 }}
               >
-                ● powered by corsair.dev
+                powered by corsair.dev
               </span>
             </div>
           </div>
@@ -487,7 +539,10 @@ export function FeaturesBento() {
             onMouseEnter={(e) => hoverCard(e, true)}
             onMouseLeave={(e) => hoverCard(e, false)}
           >
-            <div style={LABEL}>⌘ AGENT</div>
+            <div style={LABEL}>
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#c9a84c' }} />
+              Agent
+            </div>
             <div style={{ ...CARD_TITLE, fontSize: 20 }}>One chat. Every tool.</div>
             <p style={BODY}>
               Type a command. Engram executes across Gmail, Calendar, Slack, and Drive
@@ -497,19 +552,20 @@ export function FeaturesBento() {
             {/* Chat mockup */}
             <div
               style={{
-                marginTop: 24,
-                background: 'rgba(0,0,0,0.4)',
+                marginTop: 28,
+                background: '#0a0a0a',
                 borderRadius: 12,
-                padding: 16,
+                padding: 18,
+                border: '1px solid rgba(255,255,255,0.06)',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: 10,
+                gap: 12,
               }}
             >
               <div
                 style={{
                   fontSize: 13,
-                  color: 'rgba(255,255,255,0.5)',
+                  color: 'rgba(255,255,255,0.6)',
                   lineHeight: 1.5,
                   fontFamily: 'Inter, sans-serif',
                 }}
@@ -518,27 +574,29 @@ export function FeaturesBento() {
               </div>
               <div
                 style={{
-                  fontSize: 13,
+                  fontSize: 12,
                   color: '#c9a84c',
                   fontFamily: 'Inter, sans-serif',
+                  fontWeight: 500,
                 }}
               >
                 Running across 4 meetings from Mon–Fri...
               </div>
               <div
                 style={{
-                  fontFamily: "'SF Mono','Fira Code',monospace",
+                  fontFamily: "'JetBrains Mono', monospace",
                   fontSize: 11,
-                  color: 'rgba(255,255,255,0.35)',
-                  background: 'rgba(0,0,0,0.3)',
+                  color: 'rgba(255,255,255,0.4)',
+                  background: 'rgba(255,255,255,0.03)',
                   borderRadius: 8,
-                  padding: '8px 12px',
+                  padding: '10px 14px',
+                  letterSpacing: '0.02em',
                 }}
               >
                 <div>&gt; fireflies.db.transcripts.search</div>
-                <div style={{ marginTop: 3 }}>&gt; gmail.api.drafts.create × 3</div>
+                <div style={{ marginTop: 4 }}>&gt; gmail.api.drafts.create × 3</div>
               </div>
-              <div style={{ fontSize: 13, color: '#22c55e', fontFamily: 'Inter, sans-serif' }}>
+              <div style={{ fontSize: 12, color: '#22c55e', fontFamily: 'Inter, sans-serif', fontWeight: 500 }}>
                 ✓ Done. 3 draft emails created. 2 follow-ups flagged.
               </div>
 
@@ -548,8 +606,8 @@ export function FeaturesBento() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  background: 'rgba(255,255,255,0.04)',
-                  border: '1px solid rgba(255,255,255,0.08)',
+                  background: 'rgba(255,255,255,0.03)',
+                  border: '1px solid rgba(255,255,255,0.06)',
                   borderRadius: 8,
                   padding: '10px 14px',
                   marginTop: 4,
@@ -557,8 +615,8 @@ export function FeaturesBento() {
               >
                 <span
                   style={{
-                    fontSize: 12,
-                    color: 'rgba(255,255,255,0.2)',
+                    fontSize: 11,
+                    color: 'rgba(255,255,255,0.25)',
                     fontFamily: 'Inter, sans-serif',
                   }}
                 >
@@ -566,8 +624,9 @@ export function FeaturesBento() {
                 </span>
                 <span
                   style={{
-                    fontSize: 12,
+                    fontSize: 11,
                     color: 'rgba(255,255,255,0.2)',
+                    fontFamily: "'JetBrains Mono', monospace",
                   }}
                 >
                   ⏎

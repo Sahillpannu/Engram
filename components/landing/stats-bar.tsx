@@ -3,23 +3,35 @@
 import React from 'react';
 
 const STATS = [
-  { value: '20', unit: ' tools', label: 'Registered agent capabilities' },
-  { value: '1,536', unit: ' dims', label: 'OpenAI embedding dimensions' },
+  { value: '20', unit: 'tools', label: 'Registered agent capabilities' },
+  { value: '1536', unit: 'dims', label: 'OpenAI embedding dimensions' },
   { value: '<100', unit: 'ms', label: 'Average retrieval time' },
-  { value: '100', unit: '%', label: 'Data isolation per tenant' },
+  { value: '100', unit: '%', label: 'Tenant data isolation' },
 ];
 
 export function StatsBar() {
   return (
     <section
       style={{
-        background: '#0b0b0f',
-        borderTop: '1px solid rgba(201,168,76,0.2)',
+        background: '#0a0a0a',
+        borderTop: '1px solid rgba(255,255,255,0.06)',
         borderBottom: '1px solid rgba(255,255,255,0.06)',
-        backgroundImage:
-          'repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 40px)',
+        position: 'relative',
       }}
     >
+      {/* Subtle grid texture background */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          backgroundImage: `
+            repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 60px),
+            repeating-linear-gradient(90deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 60px)
+          `,
+          pointerEvents: 'none',
+        }}
+      />
+
       <div
         className="stats-grid"
         style={{
@@ -27,6 +39,8 @@ export function StatsBar() {
           margin: '0 auto',
           display: 'grid',
           gridTemplateColumns: 'repeat(4, 1fr)',
+          position: 'relative',
+          zIndex: 1,
         }}
       >
         {STATS.map((s, i) => (
@@ -34,40 +48,61 @@ export function StatsBar() {
             key={i}
             className="stats-item"
             style={{
-              padding: '40px 32px',
+              padding: '64px 32px',
               textAlign: 'center',
               borderRight:
                 i < 3 ? '1px solid rgba(255,255,255,0.06)' : 'none',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 12,
             }}
           >
+            {/* Large number */}
             <div
               style={{
-                fontSize: 60,
-                fontWeight: 800,
-                color: '#ffffff',
-                letterSpacing: '-0.04em',
-                lineHeight: 1,
-                fontFamily: 'Inter, sans-serif',
+                display: 'flex',
+                alignItems: 'baseline',
+                justifyContent: 'center',
+                gap: 8,
               }}
             >
-              {s.value}
               <span
                 style={{
-                  fontSize: 24,
+                  fontSize: 72,
+                  fontWeight: 800,
+                  color: '#ffffff',
+                  letterSpacing: '-0.04em',
+                  lineHeight: 1,
+                  fontFamily: 'Inter, sans-serif',
+                }}
+              >
+                {s.value}
+              </span>
+              <span
+                style={{
+                  fontSize: 18,
                   color: '#c9a84c',
-                  fontWeight: 700,
+                  fontWeight: 600,
+                  letterSpacing: '0.02em',
+                  fontFamily: 'Inter, sans-serif',
+                  textTransform: 'lowercase',
                 }}
               >
                 {s.unit}
               </span>
             </div>
+
+            {/* Label */}
             <div
               style={{
-                fontSize: 12,
-                color: 'rgba(255,255,255,0.3)',
-                marginTop: 10,
+                fontSize: 11,
+                color: 'rgba(255,255,255,0.35)',
+                letterSpacing: '0.14em',
+                textTransform: 'uppercase',
                 lineHeight: 1.5,
                 fontFamily: 'Inter, sans-serif',
+                fontWeight: 500,
               }}
             >
               {s.label}
@@ -75,12 +110,14 @@ export function StatsBar() {
           </div>
         ))}
       </div>
+
       <style>{`
         @media (max-width: 768px) {
           .stats-grid {
             grid-template-columns: 1fr 1fr !important;
           }
           .stats-item {
+            padding: 48px 24px !important;
             border-bottom: 1px solid rgba(255,255,255,0.06);
           }
           .stats-item:nth-child(even) {
@@ -100,6 +137,7 @@ export function StatsBar() {
           .stats-item {
             border-right: none !important;
             border-bottom: 1px solid rgba(255,255,255,0.06) !important;
+            padding: 40px 24px !important;
           }
           .stats-item:last-child {
             border-bottom: none !important;
