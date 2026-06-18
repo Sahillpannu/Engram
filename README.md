@@ -605,7 +605,18 @@ Built using:
 
 ---
 
-## 🎬 Demo Video Strategy (Submission)
+## 🎬 Demo Videos (Hackathon Submission)
+
+### Instagram Reels
+
+- **Reel 1:** https://www.instagram.com/reel/DZc5shzJcgr/
+- **Reel 2:** https://www.instagram.com/reel/DZiT5xDvIff/
+
+### X (Twitter) Demo Video
+
+- **Demo Video:** https://x.com/hiteshdhayall/status/2067598078614614055
+
+### Demo Strategy
 
 **Target length:** 0:00–1:30
 
