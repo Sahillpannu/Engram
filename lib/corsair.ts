@@ -32,13 +32,13 @@ export function corsairTenant(tenantId: string) {
  * Logic mirrors getTenantId() in app/dashboard/page.tsx.
  */
 export function getTenantIdFromPayload(name?: string | null, email?: string | null): string {
+  if (email) {
+    const prefix = email.split("@")[0].toLowerCase().replace(/[^a-z0-9]/g, "-")
+    if (prefix) return prefix
+  }
   if (name) {
     const firstWord = name.trim().split(/\s+/)[0].toLowerCase()
     if (firstWord) return firstWord
-  }
-  if (email) {
-    const prefix = email.split("@")[0].toLowerCase()
-    if (prefix) return prefix
   }
   return "default"
 }

@@ -402,7 +402,8 @@ app.post("/email/send", async (c) => {
 
 app.post("/rag/sync", async (c) => {
   const body = await c.req.json().catch(() => null);
-  const tenantId = body?.tenantId || "hitesh";
+  const tenantId = body?.tenantId;
+  if (!tenantId) return c.json({ error: "Missing tenantId" }, 400);
   console.log(`[RAG API] Starting sync for tenant=${tenantId}`);
   try {
     await runFullIngestion(tenantId);
@@ -644,6 +645,7 @@ console.log("Tenant: dynamic per-request (from tenant_id body field)");
 
 await ensureCollection();
 
+// TODO(multi-tenant): "hitesh" fallback should be removed once daily summaries are generated dynamically per active user.
 const KNOWN_TENANTS = (process.env.KNOWN_TENANTS || "hitesh")
   .split(",")
   .map((tenantId) => tenantId.trim())

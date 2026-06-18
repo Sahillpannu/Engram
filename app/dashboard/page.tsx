@@ -148,13 +148,13 @@ const getInitials = (name: string): string => {
 };
 
 const getTenantId = (name: string, email: string): string => {
+  if (email) {
+    const prefix = email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, "-");
+    if (prefix) return prefix;
+  }
   if (name) {
     const firstWord = name.trim().split(/\s+/)[0].toLowerCase();
     if (firstWord) return firstWord;
-  }
-  if (email) {
-    const prefix = email.split('@')[0].toLowerCase();
-    if (prefix) return prefix;
   }
   return 'default';
 };

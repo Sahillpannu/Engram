@@ -68,7 +68,7 @@ export async function corsairRun(
   operation: string,
   params: Record<string, unknown>
 ): Promise<unknown> {
-  const resolvedTenantId = "hitesh";
+  const resolvedTenantId = tenantId;
 
   // Pre-execution request logging
   console.log("[Corsair]");
