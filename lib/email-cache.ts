@@ -6,6 +6,7 @@ import type { TriagePriority } from "./webhook-schemas";
 import {
   decodeHtmlEntities,
   extractEmailAddress,
+  hydrateGmailMessage,
   normalizeGmailDbItem,
 } from "./email-utils";
 import { heuristicTriage } from "./triage";
@@ -108,9 +109,10 @@ export async function syncEmailsFromCorsair(
   }
 
   const result = await t.run("gmail.db.messages.search", {
-    data: {},
+    data: { internalDate: { gt: "0" } },
     limit: Math.max(limit, 100),
     offset: 0,
+    orderBy: { createdAt: "desc" },
   });
 
   if (!result.success) return 0;
@@ -118,10 +120,21 @@ export async function syncEmailsFromCorsair(
   const rawEmails = Array.isArray(result.data) ? result.data : [];
   let synced = 0;
 
-  for (const item of rawEmails) {
-    const msg = normalizeGmailDbItem(item);
-    if (!msg) continue;
+  const parsed = rawEmails
+    .map((item) => ({ item, msg: normalizeGmailDbItem(item) }))
+    .filter(
+      (entry): entry is { item: (typeof rawEmails)[number]; msg: NonNullable<ReturnType<typeof normalizeGmailDbItem>> } =>
+        entry.msg !== null
+    );
 
+  const hydrated = await Promise.all(
+    parsed.map(async ({ item, msg }) => ({
+      item,
+      msg: await hydrateGmailMessage(t, msg),
+    }))
+  );
+
+  for (const { item, msg } of hydrated) {
     if (msg.labelIds.includes("SPAM") || msg.labelIds.includes("TRASH")) continue;
 
     const heuristic = heuristicTriage(msg.from, msg.subject, msg.snippet || msg.body);

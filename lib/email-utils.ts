@@ -37,25 +37,75 @@ export type NormalizedGmailMessage = {
   receivedAt: Date;
 };
 
+type GmailMessageFields = {
+  id?: string;
+  subject?: string;
+  from?: string;
+  to?: string;
+  date?: string;
+  createdAt?: string;
+  snippet?: string;
+  body?: string;
+  labelIds?: string[];
+  threadId?: string;
+  internalDate?: string;
+  payload?: { headers?: GmailHeader[] };
+};
+
+function parseReceivedAt(
+  d: GmailMessageFields,
+  headers: ReturnType<typeof parseGmailHeaders>,
+  fallbackCreated?: string
+): Date {
+  if (d.internalDate) {
+    const ms = parseInt(String(d.internalDate), 10);
+    if (!isNaN(ms)) return new Date(ms);
+  }
+  const rawDate = d.date || headers.date || d.createdAt || fallbackCreated;
+  if (rawDate) {
+    const parsed = new Date(rawDate);
+    if (!isNaN(parsed.getTime())) return parsed;
+  }
+  return new Date();
+}
+
+/** True when Corsair DB row is missing headers and needs gmail.api.messages.get. */
+export function needsGmailHydration(msg: NormalizedGmailMessage): boolean {
+  return (
+    !msg.from ||
+    msg.from === "Unknown Sender" ||
+    !msg.subject ||
+    msg.subject === "(No Subject)"
+  );
+}
+
+/** Normalize a gmail.api.messages.get response (headers under payload). */
+export function normalizeGmailApiDetail(
+  detail: GmailMessageFields & { id: string },
+  fallbackCreated?: string
+): NormalizedGmailMessage {
+  const headers = parseGmailHeaders(detail.payload?.headers);
+  const labels = detail.labelIds || [];
+
+  return {
+    id: detail.id,
+    subject: detail.subject || headers.subject || "(No Subject)",
+    from: detail.from || headers.from || "Unknown Sender",
+    to: detail.to || headers.to || "",
+    snippet: detail.snippet || "",
+    body: detail.body || detail.snippet || "",
+    labelIds: labels,
+    threadId: detail.threadId || detail.id,
+    receivedAt: parseReceivedAt(detail, headers, fallbackCreated),
+  };
+}
+
 /** Normalize Corsair gmail.db.messages.search rows (headers live under data.payload). */
 export function normalizeGmailDbItem(item: {
   entity_id?: string;
   created_at?: string;
   labelIds?: string[];
-  data?: {
-    id?: string;
-    subject?: string;
-    from?: string;
-    to?: string;
-    date?: string;
-    createdAt?: string;
-    snippet?: string;
-    body?: string;
-    labelIds?: string[];
-    threadId?: string;
-    internalDate?: string;
-    payload?: { headers?: GmailHeader[] };
-  };
+  data?: GmailMessageFields;
 }): NormalizedGmailMessage | null {
   const d = item.data || {};
   const messageId = d.id || item.entity_id;
@@ -63,18 +113,6 @@ export function normalizeGmailDbItem(item: {
 
   const headers = parseGmailHeaders(d.payload?.headers);
   const labels = d.labelIds || item.labelIds || [];
-
-  let receivedAt = new Date();
-  if (d.internalDate) {
-    const ms = parseInt(d.internalDate, 10);
-    if (!isNaN(ms)) receivedAt = new Date(ms);
-  } else {
-    const rawDate = d.date || headers.date || d.createdAt || item.created_at;
-    if (rawDate) {
-      const parsed = new Date(rawDate);
-      if (!isNaN(parsed.getTime())) receivedAt = parsed;
-    }
-  }
 
   return {
     id: messageId,
@@ -85,8 +123,50 @@ export function normalizeGmailDbItem(item: {
     body: d.body || d.snippet || "",
     labelIds: labels,
     threadId: d.threadId || messageId,
-    receivedAt,
+    receivedAt: parseReceivedAt(d, headers, item.created_at),
   };
+}
+
+type GmailTenantRunner = {
+  run: (
+    operation: string,
+    params: Record<string, unknown>
+  ) => Promise<{ success: boolean; data?: unknown }>;
+};
+
+/** Fetch metadata from Gmail API when DB rows lack subject/from headers. */
+export async function hydrateGmailMessage(
+  tenant: GmailTenantRunner,
+  msg: NormalizedGmailMessage
+): Promise<NormalizedGmailMessage> {
+  if (!needsGmailHydration(msg)) return msg;
+
+  try {
+    const result = await tenant.run("gmail.api.messages.get", {
+      userId: "me",
+      id: msg.id,
+      format: "metadata",
+    });
+
+    if (!result.success || !result.data || typeof result.data !== "object") {
+      return msg;
+    }
+
+    const detail = result.data as GmailMessageFields & { id?: string };
+    const hydrated = normalizeGmailApiDetail(
+      { ...detail, id: detail.id || msg.id },
+      msg.receivedAt.toISOString()
+    );
+
+    return {
+      ...hydrated,
+      snippet: hydrated.snippet || msg.snippet,
+      body: hydrated.body || msg.body || msg.snippet,
+      labelIds: hydrated.labelIds.length ? hydrated.labelIds : msg.labelIds,
+    };
+  } catch {
+    return msg;
+  }
 }
 
 export function decodeHtmlEntities(text: string): string {

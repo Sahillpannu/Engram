@@ -34,9 +34,15 @@ export async function GET(req: NextRequest) {
 
     let emails = await getCachedEmails(payload.id, { query, limit });
 
-    // Background sync if cache empty or forced
-    if (emails.length === 0 || forceSync) {
-      if (!forceSync) {
+    const cacheLooksIncomplete =
+      emails.length > 0 &&
+      emails.filter(
+        (e) => e.from === "Unknown Sender" || e.subject === "(No Subject)"
+      ).length >= Math.ceil(emails.length * 0.8);
+
+    // Background sync if cache empty, forced, or stored without Gmail headers
+    if (emails.length === 0 || forceSync || cacheLooksIncomplete) {
+      if (!forceSync && !cacheLooksIncomplete) {
         enqueueJob(
           "sync_emails",
           { limit },

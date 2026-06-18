@@ -3,7 +3,7 @@ import { requirePremiumAccess } from "@/lib/auth";
 import { searchCachedData } from "@/lib/email-cache";
 import { getTenantIdFromPayload, corsairInstance } from "@/lib/corsair";
 import { corsairRunWithRetry } from "@/lib/retry-fetch";
-import { normalizeGmailDbItem } from "@/lib/email-utils";
+import { normalizeGmailDbItem, hydrateGmailMessage } from "@/lib/email-utils";
 
 /** Spotlight search: local Postgres cache (<100ms) + optional live Corsair query. */
 export async function GET(req: NextRequest) {
@@ -41,16 +41,20 @@ export async function GET(req: NextRequest) {
     );
 
     if (result.success && Array.isArray(result.data)) {
-      liveEmails = result.data
-        .map((item) => normalizeGmailDbItem(item))
-        .filter((msg): msg is NonNullable<typeof msg> => msg !== null)
-        .slice(0, 10)
-        .map((msg) => ({
-          id: msg.id,
-          subject: msg.subject,
-          from: msg.from,
-          snippet: msg.snippet,
-        }));
+      const normalized = await Promise.all(
+        result.data
+          .map((item) => normalizeGmailDbItem(item))
+          .filter((msg): msg is NonNullable<typeof msg> => msg !== null)
+          .slice(0, 10)
+          .map((msg) => hydrateGmailMessage(t, msg))
+      );
+
+      liveEmails = normalized.map((msg) => ({
+        id: msg.id,
+        subject: msg.subject,
+        from: msg.from,
+        snippet: msg.snippet,
+      }));
     }
   } catch {
     /* local cache is sufficient */
