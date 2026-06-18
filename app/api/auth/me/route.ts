@@ -6,6 +6,7 @@ import { verifyJwt, extractBearerToken } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { users } from '@/lib/schema';
 import { eq } from 'drizzle-orm';
+import { DEMO_USER_EMAIL, ensureDemoUserInDb } from '@/lib/user-persistence';
 
 export async function GET(request: NextRequest) {
   try {
@@ -13,12 +14,13 @@ export async function GET(request: NextRequest) {
     const token = extractBearerToken(authHeader);
     const decoded = verifyJwt(token);
 
-    if (decoded.id === 'demo-user' || decoded.isDemoUser) {
+    if (decoded.isDemoUser || decoded.id === 'demo-user') {
+      const demoUser = await ensureDemoUserInDb();
       return NextResponse.json({
         user: {
-          id: 'demo-user',
-          email: 'demo@engram.ai',
-          name: 'Chaicode Demo',
+          id: demoUser.id,
+          email: demoUser.email,
+          name: demoUser.name,
           isDemoUser: true,
           subscriptionStatus: 'active',
         },
@@ -35,13 +37,14 @@ export async function GET(request: NextRequest) {
     }
 
     const isHitesh = user.email.toLowerCase() === 'hiteshdhayal@gmail.com';
+    const isDemo = user.email === DEMO_USER_EMAIL;
     return NextResponse.json({
       user: {
         id: user.id,
         email: user.email,
         name: user.name || decoded.name || '',
-        isDemoUser: false,
-        subscriptionStatus: isHitesh ? 'active' : (user.subscriptionStatus || 'inactive'),
+        isDemoUser: isDemo,
+        subscriptionStatus: isHitesh || isDemo ? 'active' : (user.subscriptionStatus || 'inactive'),
       },
     });
   } catch (error: unknown) {

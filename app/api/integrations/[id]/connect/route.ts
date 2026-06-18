@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
-import { corsairInstance, getTenantIdFromPayload } from "@/lib/corsair"
+import { corsairInstance, getTenantIdFromPayload, provisionTenant } from "@/lib/corsair"
 import { getIntegrationById } from "@/lib/integrations/registry"
 import { requirePremiumAccess } from "@/lib/auth"
+import { startGoogleWorkspaceOAuth } from "@/lib/corsair-oauth"
 
 // The Corsair SDK uses a strict literal union for plugin IDs.
 // We cast our registry strings to satisfy it.
@@ -37,6 +38,25 @@ export async function POST(
         comingSoon: true,
         provider: id,
         message: `${integration.name} is not yet available — it will be added soon.`,
+      })
+    }
+
+    // Gmail + Calendar use the unified Corsair OAuth flow (not connectLink).
+    if (id === "gmail" || id === "google_calendar") {
+      await provisionTenant(payload.name, payload.email, payload.id)
+      const { url, state, plugin } = await startGoogleWorkspaceOAuth(
+        payload.id,
+        tenantId,
+        "/dashboard"
+      )
+      return NextResponse.json({
+        success: true,
+        connectUrl: url,
+        authUrl: url,
+        expiresAt: null,
+        provider: id,
+        plugin,
+        state,
       })
     }
 

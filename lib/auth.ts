@@ -8,6 +8,7 @@ import { eq } from 'drizzle-orm';
 import { NextRequest } from 'next/server';
 import { db } from './db';
 import { users } from './schema';
+import { ensureDemoUserInDb } from './user-persistence';
 
 const JWT_SECRET = process.env.JWT_SECRET ?? 'fallback_super_secret_key_for_hackathon';
 
@@ -98,11 +99,12 @@ export async function login(email: string, password: string): Promise<AuthResult
   // Special Demo Account Access Bypass (Hackathon requirements)
   if (email === 'chaicode' && password === 'hitesh_will_win') {
     console.log(`[AUTH] Special demo account login: user=${email}`);
+    const demoUser = await ensureDemoUserInDb();
     const token = jwt.sign(
       {
-        id: "demo-user",
-        email: "demo@engram.ai",
-        name: "Chaicode Demo",
+        id: demoUser.id,
+        email: demoUser.email,
+        name: demoUser.name,
         isDemoUser: true,
         subscriptionStatus: "active",
       },
@@ -113,9 +115,9 @@ export async function login(email: string, password: string): Promise<AuthResult
       success: true,
       token,
       user: {
-        id: "demo-user",
-        email: "demo@engram.ai",
-        name: "Chaicode Demo",
+        id: demoUser.id,
+        email: demoUser.email,
+        name: demoUser.name,
       },
     };
   }

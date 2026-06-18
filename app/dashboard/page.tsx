@@ -889,7 +889,7 @@ export default function DashboardPage() {
     ]);
 
     try {
-      // Gmail and Calendar share the custom Google OAuth flow (correct tenant ID).
+      // Gmail and Calendar use the Corsair OAuth flow via /api/integrations/gmail/connect.
       if (id === 'gmail' || id === 'google_calendar') {
         const res = await fetch('/api/integrations/gmail/connect', {
           method: 'POST',

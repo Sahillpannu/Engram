@@ -1,22 +1,13 @@
 // app/api/integrations/gmail/connect/route.ts
 // POST /api/integrations/gmail/connect
 //
-// Builds a Google OAuth URL using our own Google Cloud project credentials
-// and returns it so the client can redirect the user to Google's consent screen.
-// Replaces the Corsair connectLink flow for Gmail + Calendar.
+// Starts the official Corsair OAuth flow for Gmail + Google Calendar.
+// Corsair generates the provider URL, exchanges tokens, and stores credentials.
 
 import { NextRequest, NextResponse } from "next/server"
-import { requirePremiumAccess, extractBearerToken, verifyJwt } from "@/lib/auth"
-import { getTenantIdFromPayload } from "@/lib/corsair"
-
-const GOOGLE_SCOPES = [
-  "https://www.googleapis.com/auth/gmail.readonly",
-  "https://www.googleapis.com/auth/gmail.send",
-  "https://www.googleapis.com/auth/gmail.compose",
-  "https://www.googleapis.com/auth/gmail.modify",
-  "https://www.googleapis.com/auth/calendar",
-  "https://www.googleapis.com/auth/calendar.events",
-].join(" ")
+import { requirePremiumAccess } from "@/lib/auth"
+import { getTenantIdFromPayload, provisionTenant } from "@/lib/corsair"
+import { startGoogleWorkspaceOAuth } from "@/lib/corsair-oauth"
 
 export async function POST(req: NextRequest) {
   try {
@@ -33,43 +24,55 @@ export async function POST(req: NextRequest) {
       // use default returnTo
     }
 
-    const clientId = process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
+    await provisionTenant(payload.name, payload.email, payload.id)
 
-    if (!clientId) {
-      console.error("[gmail/connect] GOOGLE_CLIENT_ID is not set")
-      return NextResponse.json({ error: "Google OAuth not configured" }, { status: 500 })
-    }
+    // #region agent log
+    fetch("http://127.0.0.1:7726/ingest/d4b9be98-e243-4672-ba35-e9673ce72f1a", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Debug-Session-Id": "10b2f7" },
+      body: JSON.stringify({
+        sessionId: "10b2f7",
+        runId: "post-fix",
+        hypothesisId: "H4",
+        location: "app/api/integrations/gmail/connect/route.ts:POST",
+        message: "connect route entry",
+        data: {
+          userId: payload.id,
+          tenantId,
+          emailPrefix: payload.email?.split("@")[0] ?? null,
+          returnTo,
+        },
+        timestamp: Date.now(),
+      }),
+    }).catch(() => {})
+    // #endregion
 
-    const redirectUri = `${appUrl}/api/integrations/google/callback`
+    const { url, state, plugin } = await startGoogleWorkspaceOAuth(
+      payload.id,
+      tenantId,
+      returnTo
+    )
 
-    const stateObj = { tenantId, userId: payload.id, returnTo }
-    const params = new URLSearchParams({
-      client_id: clientId,
-      redirect_uri: redirectUri,
-      response_type: "code",
-      scope: GOOGLE_SCOPES,
-      access_type: "offline",
-      prompt: "consent",
-      state: JSON.stringify(stateObj), // pass tenantId and userId through the OAuth flow
-    })
+    console.log(`[gmail/connect] Corsair OAuth started for plugin=${plugin}, tenant=${tenantId}`)
 
-    const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`
-
-    console.log(`[gmail/connect] Generated OAuth URL for tenant: ${tenantId}`)
-
-    // Return as connectUrl so the existing onboarding frontend works without changes
     return NextResponse.json({
       success: true,
-      connectUrl: authUrl,
-      authUrl,
+      connectUrl: url,
+      authUrl: url,
       provider: "gmail",
+      plugin,
+      state,
     })
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Failed to generate connect link"
     console.error("[gmail/connect] Error:", error)
-    return NextResponse.json(
-      { error: error.message || "Failed to generate connect link" },
-      { status: error.message === "No token provided" || error.message === "Invalid or expired token" ? 401 : 500 }
-    )
+
+    if (message === "Google Workspace is already connected") {
+      return NextResponse.json({ error: message, alreadyConnected: true }, { status: 409 })
+    }
+
+    const status =
+      message === "No token provided" || message === "Invalid or expired token" ? 401 : 500
+    return NextResponse.json({ error: message }, { status })
   }
 }

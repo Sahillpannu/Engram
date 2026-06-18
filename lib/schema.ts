@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, jsonb, serial, unique } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, timestamp, jsonb, serial, unique, boolean } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -7,6 +7,9 @@ export const users = pgTable("users", {
   name: text("name"),
   authProvider: text("auth_provider"),
   subscriptionStatus: text("subscription_status").default("inactive").notNull(),
+  corsairTenantId: text("corsair_tenant_id"),
+  connectedIntegrations: jsonb("connected_integrations").$type<string[]>().default([]),
+  onboardingComplete: boolean("onboarding_complete").default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

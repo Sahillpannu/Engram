@@ -1,4 +1,5 @@
 import { createClient } from "@corsair-dev/app"
+import { syncNeonTenantForUser } from "./user-persistence"
 
 if (!process.env.CORSAIR_DEV_KEY) {
   throw new Error("CORSAIR_DEV_KEY is not set")
@@ -48,7 +49,11 @@ export function getTenantIdFromPayload(name?: string | null, email?: string | nu
  * Silently ignores "already exists" errors so it is safe to call on every login.
  * Failures are logged but never thrown — auth should never fail because of this.
  */
-export async function provisionTenant(name?: string | null, email?: string | null): Promise<string> {
+export async function provisionTenant(
+  name?: string | null,
+  email?: string | null,
+  userId?: string | null
+): Promise<string> {
   const tenantId = getTenantIdFromPayload(name, email)
   try {
     // Check if tenant already exists
@@ -64,5 +69,15 @@ export async function provisionTenant(name?: string | null, email?: string | nul
       console.error(`[CORSAIR] Failed to create tenant ${tenantId}:`, createErr)
     }
   }
+
+  const neonSync = await syncNeonTenantForUser(email, tenantId, userId)
+  if (!neonSync.userSynced) {
+    console.warn(`[CORSAIR] Neon user tenant sync skipped for tenant: ${tenantId}`)
+  } else if (!neonSync.tenantSynced) {
+    console.warn(`[CORSAIR] Neon tenants row sync incomplete for tenant: ${tenantId}`)
+  } else {
+    console.log(`[CORSAIR] Neon tenant synced for tenant: ${tenantId}`)
+  }
+
   return tenantId
 }

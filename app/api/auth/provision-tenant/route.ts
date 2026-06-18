@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
     const payload = verifyJwt(token)
 
     // Provision (or verify) the tenant for this user
-    const tenantId = await provisionTenant(payload.name, payload.email)
+    const tenantId = await provisionTenant(payload.name, payload.email, payload.id)
 
     return NextResponse.json({ success: true, tenantId })
   } catch (error: unknown) {

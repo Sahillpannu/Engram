@@ -12,7 +12,9 @@ export async function POST(request: NextRequest) {
 
     // Fire-and-forget: provision the Corsair tenant for this Google user.
     // Errors are caught inside provisionTenant and never break the auth flow.
-    provisionTenant(result.user.name, result.user.email).catch(() => {});
+    provisionTenant(result.user.name, result.user.email, result.user.id).catch((err) => {
+      console.error('[auth/google] provisionTenant failed:', err);
+    });
 
     return NextResponse.json(result);
   } catch (error: unknown) {
