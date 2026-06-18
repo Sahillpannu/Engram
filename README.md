@@ -1,20 +1,18 @@
 <div align="center">
 
-<img src="assets/engram-logo.png" alt="Engram AI" width="280"/>
-
-# Engram AI
+# 🧠 Engram AI
 
 ### Your AI agent is smart but forgetful. Engram gives it a brain.
 
-[![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js)]
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?style=flat-square&logo=typescript)]
-[![OpenAI](https://img.shields.io/badge/OpenAI-GPT--4.1-green?style=flat-square&logo=openai)]
-[![Qdrant](https://img.shields.io/badge/Qdrant-Vector_DB-red?style=flat-square)]
-[![Corsair](https://img.shields.io/badge/Corsair-OAuth_Integrations-purple?style=flat-square)]
+[![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js)](https://nextjs.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?style=flat-square&logo=typescript)](https://typescriptlang.org)
+[![OpenAI](https://img.shields.io/badge/OpenAI-GPT--4.1-green?style=flat-square&logo=openai)](https://openai.com)
+[![Qdrant](https://img.shields.io/badge/Qdrant-Vector_DB-red?style=flat-square)](https://qdrant.tech)
+[![Corsair](https://img.shields.io/badge/Corsair-OAuth_Integrations-purple?style=flat-square)](https://corsair.dev)
 
-### The AI Brain Operating System
+## The AI Brain Operating System
 
-A multi-tenant AI operating system that connects your emails, calendar, meetings, documents, and conversations into a persistent memory layer that can **remember, reason, and take actions on your behalf**.
+A multi-tenant AI operating system that transforms your emails, meetings, calendar, and conversations into a persistent memory layer that can remember, reason, and take actions on your behalf.
 
 </div>
 
@@ -22,47 +20,50 @@ A multi-tenant AI operating system that connects your emails, calendar, meetings
 
 # The Problem
 
-Today's AI assistants suffer from **digital amnesia**.
+Today's AI assistants are intelligent but suffer from **digital amnesia**.
 
-They are intelligent, but they don't know:
+They don't remember:
 
-- What emails you received last week
-- What meetings you attended
-- What decisions you made
-- What projects you're working on
-- Who the important people in your life are
+- Important emails you received weeks ago
+- Decisions made in previous meetings
+- Ongoing projects and commitments
+- People, companies, and relationships in your life
+- Context from previous conversations
 
-Every new conversation starts from zero.
+Every new chat starts from zero.
 
 ---
 
 # The Solution
 
-Engram creates a **personal AI brain**.
+Engram builds your **personal AI brain**.
 
-It continuously ingests your digital life, converts information into semantic memory, and allows an AI agent to search, reason over, and act on your behalf.
+It continuously collects information from your digital world, filters valuable knowledge, converts it into long-term memory, and enables an AI agent to reason over it.
 
 ```
-Email
+Gmail
 Calendar
 Meetings
 Conversations
-     |
-     |
-     ↓
+      |
+      ↓
 Ingestion Pipeline
-     |
-     ↓
-Embeddings
-(OpenAI text-embedding-3-small)
-     |
-     ↓
+      |
+      ↓
+LLM Memory Filter
+(GPT-4.1-mini)
+      |
+      ↓
+OpenAI Embeddings
+(text-embedding-3-small)
+      |
+      ↓
 Qdrant Vector Memory
-     |
-     ↓
-GPT-4.1 Agent + Tools
-     |
-     ↓
+      |
+      ↓
+GPT-4.1 Agent
+      |
+      ↓
 Answers + Actions
 ```
 
@@ -70,51 +71,76 @@ Answers + Actions
 
 # 🚀 Current Capabilities
 
-## AI Agent
+## 🤖 AI Agent
 
 - GPT-4.1 powered reasoning
 - Multi-step tool execution
 - Tool chaining
-- Natural language email and calendar management
-- Persistent conversational memory
 - Context-aware responses
+- Persistent conversational memory
+- Natural language productivity assistant
 
 ---
 
-## Google Workspace
+## 📧 Gmail Intelligence
 
-### Gmail
+Engram can:
 
-- Read emails
-- Search inbox
-- Retrieve complete email threads
-- Draft replies
-- Send emails
-- Real-time Gmail synchronization using Google Pub/Sub
+- Search your inbox
+- Read complete email threads
+- Draft intelligent responses
+- Send emails directly from the UI
+- Understand email context
+- Sync new emails in real time using Google Pub/Sub
 
-### Google Calendar
+---
+
+## 📅 Google Calendar Intelligence
 
 - View upcoming events
 - Create meetings
 - Update existing events
 - Check availability
 - Find free time slots
+- Manage your schedule using natural language
 
 ---
 
-## Meeting Intelligence
+## 🎥 Meeting Intelligence
 
-Engram can process meeting data and create long-term memories from:
+Integrations:
 
-- Zoom meetings
+- Zoom recordings
 - Fireflies transcripts
-- AI-generated meeting summaries
+
+Capabilities:
+
+- Search meeting transcripts
+- Extract decisions and action items
+- Generate meeting insights
+- Schedule recorded meeting processing
 
 ---
 
-## Long-Term Memory (RAG)
+## 🌅 Daily Intelligence
 
-Every important piece of information becomes searchable memory.
+Engram generates a personalized daily brief every morning.
+
+It includes:
+
+- Important unread emails
+- Meetings scheduled for today
+- Yesterday's progress from memory
+- Important updates
+- Motivational quote
+
+Daily briefs can also be generated manually anytime.
+
+---
+
+## 🧠 Long-Term Memory
+
+Everything valuable becomes searchable memory.
 
 Sources:
 
@@ -125,53 +151,64 @@ Sources:
 
 Features:
 
-- OpenAI `text-embedding-3-small`
-- Qdrant vector database
 - Semantic search
+- Vector retrieval
 - Metadata filtering
-- Tenant-scoped retrieval
+- LLM memory filtering
 - Automatic memory growth
+- Tenant-isolated memory
 
 ---
 
-# 🔐 Multi-Tenant Architecture
+# 🔧 Agent Tools
 
-Engram is built as a true SaaS platform.
+Engram currently includes **22 specialized tools**.
 
-Every user receives their own isolated:
+## Knowledge Tools
 
-- AI memory
-- Qdrant vectors
-- Corsair integrations
-- OAuth credentials
-- Conversations
+- Query semantic memory
+- Search historical context
+- Retrieve relevant information
 
-```
-User Login
-     |
-     ↓
-Neon User Record
-     |
-     ↓
-Tenant Creation
-     |
-     ↓
-Corsair Tenant
-     |
-     ↓
-Qdrant Namespace
-     |
-     ↓
-Isolated AI Brain
-```
+## Gmail Tools
+
+- Search emails
+- Get email details
+- Draft emails
+- Send emails
+
+## Calendar Tools
+
+- Get calendar events
+- Create events
+- Update events
+- Check availability
+- Find free slots
+
+## Meeting Tools
+
+- Schedule recorded Zoom meetings
+- Search transcripts
+- Analyze discussions
+
+## Daily Intelligence Tools
+
+- Generate daily brief
+- Generate yesterday progress summary
+
+## Productivity Tools
+
+- Integration actions
+- Cross-application workflows
+- Agent reasoning tools
 
 ---
 
-# 🔑 Secure Google OAuth Architecture
+# 🔐 Secure Google Workspace OAuth
 
-Engram uses Corsair's hosted OAuth 2.0 infrastructure.
+Engram uses **Corsair Hosted OAuth 2.0**.
 
-The application **never stores Google access tokens or refresh tokens.**
+The application never stores Google access tokens or refresh tokens.
 
 Authentication flow:
 
@@ -194,166 +231,70 @@ Encrypted Credential Storage
 Automatic Token Refresh
             |
             ↓
-Tenant Scoped Gmail / Calendar APIs
+Tenant-scoped Gmail & Calendar APIs
 ```
 
 ---
 
-# 🧠 Agent Architecture
+# 🏢 Multi-Tenant Architecture
+
+Engram is designed as a true SaaS application.
+
+Every user receives isolated:
+
+- Gmail connections
+- Calendar data
+- AI memory
+- Qdrant vectors
+- Conversations
+- Agent context
 
 ```
-                         User
-                          |
-                          |
-                     Next.js UI
-                          |
-                          |
-                  JWT Authentication
-                          |
-                          |
-                    Neon PostgreSQL
-                          |
-            +-------------+-------------+
-            |                           |
-            |                           |
-        AI Agent                   Corsair Cloud
-            |                           |
-            |                           |
-        GPT-4.1                  OAuth + Integrations
-            |                           |
-            |                           |
-        Qdrant                    Gmail / Calendar
-            |
-            |
-     Long-Term Memory
+User Login
+     |
+     ↓
+Neon User Record
+     |
+     ↓
+Corsair Tenant
+     |
+     ↓
+Google Integrations
+     |
+     ↓
+Qdrant Memory Namespace
+     |
+     ↓
+Personal AI Brain
 ```
-
----
-
-# ⚡ Agent Tools
-
-Engram includes 20+ specialized tools.
-
-## Knowledge
-
-- Query semantic memory
-- Search historical conversations
-- Retrieve contextual information
-
-## Email
-
-- Search emails
-- Read email details
-- Draft responses
-- Send emails
-
-## Calendar
-
-- Get events
-- Create meetings
-- Update events
-- Check availability
-- Find free slots
-
-## Meetings
-
-- Search transcripts
-- Analyze discussions
-- Extract decisions
-
-## Productivity
-
-- Web search
-- Slack search and posting
-- Notion search and document creation
-- GitHub issue management
-
----
-
-# 🗄 Database Design
-
-## Neon PostgreSQL
-
-Stores application state.
-
-### users
-
-```
-id
-email
-name
-password_hash
-corsair_tenant_id
-subscription_status
-created_at
-```
-
----
-
-### tenants
-
-```
-id
-owner_user_id
-tenant_slug
-created_at
-```
-
----
-
-### user_integrations
-
-```
-id
-user_id
-provider
-status
-created_at
-```
-
----
-
-## Qdrant
-
-Stores:
-
-- Semantic embeddings
-- Email memories
-- Calendar memories
-- Meeting transcripts
-- AI conversations
-
-Every vector is filtered by:
-
-```
-tenant_id
-```
-
-ensuring zero cross-user data leakage.
 
 ---
 
 # 📡 Real-Time Gmail Pipeline
 
-Engram receives new email events instantly.
+New emails are automatically processed.
 
 ```
 New Email
     |
     ↓
-Google Gmail API
+Gmail API
     |
     ↓
 Google Pub/Sub
     |
     ↓
-Railway Webhook Endpoint
+Railway Webhook
     |
     ↓
-Engram Agent
+Email Processing Pipeline
     |
     ↓
-Processing Pipeline
+LLM Memory Filter
+(GPT-4.1-mini)
+    |
+    ↓
+OpenAI Embeddings
     |
     ↓
 Qdrant Memory
@@ -361,42 +302,131 @@ Qdrant Memory
 
 ---
 
-# 🏗 Tech Stack
+# 🧠 Agent Architecture
 
-| Layer | Technology |
-|---|---|
-| Frontend | Next.js 16, React, TailwindCSS |
-| Backend | Node.js, TypeScript |
-| AI Agent | GPT-4.1 |
-| Embeddings | OpenAI text-embedding-3-small |
-| Memory | Qdrant Cloud |
-| Integrations | Corsair Cloud |
-| Database | Neon PostgreSQL |
-| ORM | Drizzle |
-| Authentication | JWT + Google Sign In |
-| Deployment | Vercel + Railway |
-| Meetings | Zoom + Fireflies |
+```
+                       User
+                        |
+                        |
+                  Next.js Frontend
+                        |
+                        |
+                JWT Authentication
+                        |
+                        |
+                Neon PostgreSQL
+                        |
+        +---------------+---------------+
+        |                               |
+        |                               |
+    AI Agent                      Corsair Cloud
+        |                               |
+        |                               |
+    GPT-4.1                     OAuth & Integrations
+        |                               |
+        |                               |
+    Qdrant                   Gmail / Calendar
+        |
+        |
+ Long-Term Memory
+```
 
 ---
 
-# 🧪 Running Locally
+# 🗄 Database Architecture
+
+## Neon PostgreSQL
+
+### users
+
+Stores:
+
+- User ID
+- Email
+- Name
+- Authentication information
+- Corsair tenant ID
+- Subscription status
+
+---
+
+### tenants
+
+Stores:
+
+- Tenant ownership
+- Tenant mapping
+- User relationships
+
+---
+
+### user_integrations
+
+Stores:
+
+- Connected services
+- Integration status
+- User mappings
+
+---
+
+## Qdrant Vector Database
+
+Stores:
+
+- Email memories
+- Meeting memories
+- Calendar memories
+- Conversations
+
+Every memory contains:
+
+```
+tenant_id
+```
+
+ensuring complete isolation between users.
+
+---
+
+# ⚙️ Tech Stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | Next.js 16, React, Tailwind CSS |
+| Backend | Node.js, TypeScript |
+| AI Reasoning | OpenAI GPT-4.1 |
+| Memory Filtering | GPT-4.1-mini |
+| Embeddings | text-embedding-3-small |
+| Vector Database | Qdrant Cloud |
+| Integrations | Corsair Hosted OAuth |
+| Database | Neon PostgreSQL |
+| ORM | Drizzle ORM |
+| Authentication | JWT + Google Login |
+| Meetings | Zoom + Fireflies |
+| Scheduling | node-cron |
+| Deployment | Vercel + Railway |
+
+---
+
+# 🛠 Running Locally
 
 ## Requirements
 
 - Node.js 20+
 - pnpm
-- OpenAI API Key
+- OpenAI API key
 - Qdrant account
 - Corsair account
 - Neon database
-- Google Cloud Project
+- Google Cloud project
 
 ---
 
 ## Clone Repository
 
 ```bash
-git clone https://github.com/yourusername/engram-ai.git
+git clone https://github.com/hiteshdhayal/engram-ai.git
 
 cd engram-ai
 ```
@@ -415,7 +445,6 @@ Agent:
 
 ```bash
 cd agent
-
 pnpm install
 ```
 
@@ -426,10 +455,11 @@ pnpm install
 ### Frontend `.env.local`
 
 ```env
-NEXT_PUBLIC_APP_URL=
+DATABASE_URL=
+
 JWT_SECRET=
 
-DATABASE_URL=
+NEXT_PUBLIC_APP_URL=
 
 CORSAIR_API_KEY=
 CORSAIR_INSTANCE_ID=
@@ -459,17 +489,16 @@ PORT=8000
 
 ## Start Development
 
-Terminal 1:
+Frontend:
 
 ```bash
 pnpm dev
 ```
 
-Terminal 2:
+Agent:
 
 ```bash
 cd agent
-
 pnpm run dev
 ```
 
@@ -481,77 +510,81 @@ Visit:
 http://localhost:3000
 ```
 
-Create an account, connect Google Workspace, and your AI brain will start growing.
+Connect your Google Workspace account and start building your AI brain.
 
 ---
 
-# 🌎 Deployment Architecture
-
-Production setup:
+# 🌍 Production Architecture
 
 ```
-                Users
-                  |
-                  |
-              Vercel
-          Next.js Frontend
-                  |
-                  |
-              Railway
-              AI Agent
-                  |
-       +----------+-----------+
-       |                      |
-    OpenAI                 Qdrant
-       |
-   GPT-4.1
+                    Users
+                      |
+                      ↓
+                   Vercel
+               Next.js Frontend
+                      |
+                      ↓
+                  Railway
+                  AI Agent
+                      |
+          +-----------+-----------+
+          |                       |
+       OpenAI                  Qdrant
+          |
+       GPT-4.1
 
-Corsair Cloud
-       |
- Gmail / Calendar
+
+              Corsair Cloud
+                     |
+              Gmail & Calendar
 ```
 
 ---
 
 # 🛣 Roadmap
 
-## Short Term
+## Completed
 
-- [ ] Memory search UI
+- ✅ Real multi-user onboarding
+- ✅ Secure multi-tenant architecture
+- ✅ Billing & subscription support
+- ✅ Gmail real-time synchronization
+- ✅ Gmail sending from UI
+- ✅ Google Calendar integration
+- ✅ Daily intelligence generation
+- ✅ Long-term vector memory
+- ✅ Meeting transcript intelligence
+
+## Upcoming
+
 - [ ] Push notifications
 - [ ] Mobile responsiveness
-- [ ] Better onboarding flow
+- [ ] Better onboarding experience
 - [ ] Automatic Gmail watch renewal
-
----
-
-## Long Term
-
-- [ ] Hybrid search (Vector + BM25 + RRF)
+- [ ] Advanced memory search
 - [ ] Knowledge graph memory
-- [ ] Autonomous daily memory consolidation
-- [ ] Slack deep memory ingestion
-- [ ] Notion knowledge ingestion
+- [ ] Hybrid search (Vector + BM25)
 - [ ] Mobile application
 
 ---
 
-# Comparison
+# 🆚 Engram vs Traditional AI Assistants
 
-## Engram vs Traditional AI Chatbots
-
-| Capability | Engram | ChatGPT |
+| Capability | Engram | Traditional AI |
 |---|---|---|
-| Persistent memory | ✅ | Limited |
+| Persistent long-term memory | ✅ | ❌ |
 | Gmail access | ✅ | ❌ |
-| Calendar actions | ✅ | ❌ |
+| Calendar management | ✅ | ❌ |
+| Meeting intelligence | ✅ | ❌ |
+| Daily intelligence | ✅ | ❌ |
+| LLM memory filtering | ✅ | ❌ |
+| Real-time email sync | ✅ | ❌ |
 | Multi-user SaaS | ✅ | ❌ |
-| Real-time sync | ✅ | ❌ |
-| Own your data | ✅ | ❌ |
+| Tenant-isolated memory | ✅ | ❌ |
 
 ---
 
-# Built For
+# 🏆 Built For
 
 ## Corsair Hackathon 2026
 
@@ -560,23 +593,26 @@ Built using:
 - Corsair for OAuth and integrations
 - OpenAI for reasoning and embeddings
 - Qdrant for semantic memory
-- Neon for multi-tenant user data
+- Neon for multi-tenant data
 - Vercel for frontend deployment
-- Railway for AI agent deployment
+- Railway for AI agent infrastructure
 
 ---
 
-# Author
+# 👨‍💻 Author
 
 ## Hitesh Dhayal
 
 Full-stack engineer building the future of personal AI systems.
 
+- GitHub: https://github.com/hiteshdhayal
+- Engram: https://engram-ai.vercel.app
+
 ---
 
 <div align="center">
 
-## Engram AI
+# Engram AI
 
 ### Wake up smarter than when you went to sleep.
 
