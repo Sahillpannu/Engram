@@ -1,6 +1,7 @@
 import React from 'react';
 import CalendarWorkspace from './CalendarWorkspace';
 import ZoomWorkspace from './ZoomWorkspace';
+import DailyBriefWorkspace from './DailyBriefWorkspace';
 import { 
   Mail, 
   Sparkles, 
@@ -97,6 +98,7 @@ interface CenterWorkspaceProps {
   }) => Promise<unknown>;
   isZoomConnected?: boolean;
   onConnectZoom?: () => void;
+  tenantId?: string;
 }
 
 export default function CenterWorkspace({
@@ -119,6 +121,7 @@ export default function CenterWorkspace({
   onSaveCalendarEvent,
   isZoomConnected = false,
   onConnectZoom,
+  tenantId = 'hitesh',
 }: CenterWorkspaceProps) {
   const colors = isDarkMode ? {
     bg: '#141517',
@@ -186,7 +189,7 @@ export default function CenterWorkspace({
 
   // If nothing specific is selected, show an empty branded state
   if (
-    (activeNav !== 'inbox' && activeNav !== 'calendar' && activeNav !== 'zoom') || 
+    (activeNav !== 'inbox' && activeNav !== 'calendar' && activeNav !== 'zoom' && activeNav !== 'daily-brief') || 
     (activeNav === 'inbox' && activeChannel !== 'email')
   ) {
     return (
@@ -741,6 +744,15 @@ export default function CenterWorkspace({
         isZoomConnected={!!isZoomConnected}
         onConnectZoom={onConnectZoom || (() => {})}
         onSendMessage={onSendMessage}
+      />
+    );
+  }
+
+  if (activeNav === 'daily-brief') {
+    return (
+      <DailyBriefWorkspace
+        isDarkMode={isDarkMode}
+        tenantId={tenantId || 'hitesh'}
       />
     );
   }
