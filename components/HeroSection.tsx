@@ -38,34 +38,13 @@ export default function HeroSection() {
         <source src="/background2.mp4" type="video/mp4" />
       </video>
 
-      {/* Background image overlay */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: 'linear-gradient(to bottom, rgba(5, 5, 8, 0.35) 0%, rgba(5, 5, 8, 0.55) 40%, rgba(5, 5, 8, 0.75) 70%, rgba(5, 5, 8, 0.90) 100%)',
-          zIndex: 1,
-          pointerEvents: 'none',
-        }}
-      />
-
-      {/* Background radial */}
-      <div
-        style={{
-          position: 'absolute',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          width: 800,
-          height: 800,
-          background: 'radial-gradient(ellipse, rgba(201,168,76,0.04) 0%, transparent 70%)',
-          pointerEvents: 'none',
-          zIndex: 1,
-        }}
-      />
+      {/* Dark overlay — restores the cinematic dark tint over the video */}
+      <div style={{
+        position: 'absolute',
+        inset: 0,
+        background: 'rgba(0, 0, 0, 0.55)',
+        zIndex: 1,
+      }} />
 
       {/* Content wrapper */}
       <div

@@ -2,25 +2,27 @@
 
 import { useScrollReveal } from '@/hooks/useScrollReveal';
 import HeroSection from '@/components/HeroSection';
-import AgentDemoSection from '@/components/AgentDemoSection';
-import HowItWorksSection from '@/components/HowItWorksSection';
-import BrainActivityBox from '@/components/BrainActivityBox';
-import FeatureCardsSection from '@/components/FeatureCardsSection';
-import StatsSection from '@/components/StatsSection';
-import ClosingCTASection from '@/components/ClosingCTASection';
+import { Ticker } from '@/components/landing/ticker';
+import { FeaturesBento } from '@/components/landing/features-bento';
+import { HowItWorks } from '@/components/landing/how-it-works';
+import { StatsBar } from '@/components/landing/stats-bar';
+import { Integrations } from '@/components/landing/integrations';
+import { CTA } from '@/components/landing/cta';
+import { Footer } from '@/components/landing/footer';
 
 export default function Home() {
   useScrollReveal();
 
   return (
-    <main>
+    <main style={{ background: '#0b0b0f', minHeight: '100vh' }}>
       <HeroSection />
-      <AgentDemoSection />
-      <HowItWorksSection />
-      <BrainActivityBox />
-      <FeatureCardsSection />
-      <StatsSection />
-      <ClosingCTASection />
+      <Ticker />
+      <FeaturesBento />
+      <HowItWorks />
+      <StatsBar />
+      <Integrations />
+      <CTA />
+      <Footer />
     </main>
   );
 }

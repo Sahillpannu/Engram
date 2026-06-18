@@ -26,10 +26,19 @@ html {
 }
 
 body {
-  background-color: var(--bg-void);
+  background: #0b0b0f;
   color: var(--white-90);
   font-family: 'Inter', sans-serif;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'ss01', 'ss02', 'cv01', 'cv02';
+}
+
+/* Custom focus ring */
+*:focus-visible {
+  outline: 1px solid rgba(201,168,76,0.5);
+  outline-offset: 2px;
 }
 
 /* Dashboard page overrides the body background */
@@ -55,8 +64,8 @@ body {
 
 /* Selection highlight */
 ::selection {
-  background: rgba(201, 168, 76, 0.3);
-  color: white;
+  background: rgba(201, 168, 76, 0.25);
+  color: #fff;
 }
 
 /* Font families */
@@ -157,6 +166,14 @@ body {
 .animate-arrow-bounce {
   animation: arrowBounce 1.5s ease-in-out infinite;
 }
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.animate-marquee {
+  animation: marquee 35s linear infinite;
+}
+
 
 /* Reveal animations */
 .reveal {
