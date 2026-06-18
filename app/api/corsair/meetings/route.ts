@@ -29,17 +29,18 @@ export async function GET(req: NextRequest) {
     const upcomingOnly = searchParams.get("upcoming") === "1";
     const limit = parseInt(searchParams.get("limit") || "50", 10);
 
-    let query = db
-      .select()
-      .from(cachedMeetings)
-      .where(eq(cachedMeetings.userId, payload.id));
+    const conditions = [eq(cachedMeetings.userId, payload.id)];
 
     if (upcomingOnly) {
-      const now = new Date();
-      query = query.where(gte(cachedMeetings.date, now));
+      conditions.push(gte(cachedMeetings.date, new Date()));
     }
 
-    let rows = await query.orderBy(desc(cachedMeetings.date)).limit(limit);
+    const rows = await db
+      .select()
+      .from(cachedMeetings)
+      .where(and(...conditions))
+      .orderBy(desc(cachedMeetings.date))
+      .limit(limit);
 
     // If no meetings cached or force sync, trigger async sync
     if ((rows.length === 0 || forceSync) && !upcomingOnly) {

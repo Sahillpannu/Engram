@@ -3,8 +3,8 @@ import { z } from "zod";
 import { searchMemory } from "../rag/store.js";
 import { localCorsair } from "../lib/corsair.js";
 import { dispatchFirefliesBot } from "../ingestion/meetings.js";
-import { db } from "../../../lib/db.js";
-import { cachedMeetings } from "../../../lib/schema.js";
+import { db } from "../../lib/db.js";
+import { cachedMeetings } from "../../lib/schema.js";
 import { eq, gte, and } from "drizzle-orm";
 
 const DEMO_MODE = process.env.DEMO_MODE === "true";

@@ -1,9 +1,9 @@
 import { localCorsair } from "../lib/corsair.js";
 import { storeMemory, searchMemory } from "../rag/store.js";
-import { db } from "../../../lib/db.js";
-import { cachedMeetings } from "../../../lib/schema.js";
+import { db } from "../../lib/db.js";
+import { cachedMeetings, users } from "../../lib/schema.js";
 import { eq, and } from "drizzle-orm";
-import { publishSync } from "../../../lib/sync-bus.js";
+import { publishSync } from "../../lib/sync-bus.js";
 
 const DEMO_MODE = process.env.DEMO_MODE === "true";
 
@@ -402,14 +402,13 @@ export async function resolveUserIdFromTenant(tenantId: string): Promise<string 
       return result[0].userId;
     }
 
-    // Fallback: try to find via users table corsairTenantId
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const usersResult = await (db as any).query.users.findMany({
-      where: (u: any) => eq(u.corsairTenantId, tenantId),
-      limit: 1,
-    });
+    const [userRow] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.corsairTenantId, tenantId))
+      .limit(1);
 
-    return usersResult[0]?.id || null;
+    return userRow?.id || null;
   } catch {
     return null;
   }
