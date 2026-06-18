@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import WorkspaceItem from './WorkspaceItem';
+import { sidebarSectionLabelStyle } from './sidebarStyles';
 
 interface EmailWorkspaceDropdownProps {
   isExpanded: boolean;
@@ -20,6 +21,8 @@ interface EmailWorkspaceDropdownProps {
   onSelectWorkspace: (value: string) => void;
   isMobile?: boolean;
   isDarkMode?: boolean;
+  inboxUnreadCount?: number;
+  draftsCount?: number;
 }
 
 export default function EmailWorkspaceDropdown({
@@ -29,6 +32,8 @@ export default function EmailWorkspaceDropdown({
   onSelectWorkspace,
   isMobile = false,
   isDarkMode = true,
+  inboxUnreadCount = 0,
+  draftsCount = 0,
 }: EmailWorkspaceDropdownProps) {
   const [isHovered, setIsHovered] = React.useState(false);
 
@@ -37,8 +42,8 @@ export default function EmailWorkspaceDropdown({
   const hoverBg = isDarkMode ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)';
 
   const workspaceItems = [
-    { label: 'Inbox', icon: Inbox, value: 'inbox' },
-    { label: 'Drafts', icon: FileText, value: 'drafts' },
+    { label: 'Inbox', icon: Inbox, value: 'inbox', badgeCount: inboxUnreadCount },
+    { label: 'Drafts', icon: FileText, value: 'drafts', badgeCount: draftsCount },
     { label: 'Sent', icon: Send, value: 'sent' },
     { label: 'Spam', icon: AlertCircle, value: 'spam' },
     { label: 'Trash', icon: Trash2, value: 'trash' },
@@ -124,12 +129,8 @@ export default function EmailWorkspaceDropdown({
               {!isMobile && (
                 <div
                   style={{
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    color: labelColor,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.7px',
-                    padding: '8px 16px 4px 16px',
+                    ...sidebarSectionLabelStyle(labelColor),
+                    padding: '8px 12px 4px 12px',
                   }}
                 >
                   Workspace
@@ -148,6 +149,7 @@ export default function EmailWorkspaceDropdown({
                     onClick={() => onSelectWorkspace(item.value)}
                     isMobile={isMobile}
                     isDarkMode={isDarkMode}
+                    badgeCount={item.badgeCount}
                   />
                 ))}
               </div>

@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import MemorySidebar, { Connector } from '@/components/dashboard/MemorySidebar';
+import MemorySidebar, { Connector, getMemorySidebarWidth } from '@/components/dashboard/MemorySidebar';
+import { isEmailUnread } from '@/components/dashboard/sidebarStyles';
 import CenterWorkspace, { CalendarEvent } from '@/components/dashboard/CenterWorkspace';
 import ChatWindow, { ChatMessage } from '@/components/dashboard/ChatWindow';
 import PromptInput from '@/components/dashboard/PromptInput';
@@ -16,26 +17,30 @@ import { INTEGRATIONS_REGISTRY } from '@/lib/integrations/registry';
 
 type ActiveNav = 'inbox' | 'calendar' | 'zoom' | 'daily-brief' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null;
 
+const ONBOARDING_CONNECTED_INTEGRATIONS = new Set(['gmail', 'google_calendar']);
+
+const connectedNow = () => new Date();
+
 // ─── Initial Mock Connectors ─────────────────
 const initialConnectors: Connector[] = [
   {
     id: 'conn-gmail',
     name: 'Gmail',
     icon: 'gmail',
-    status: 'disconnected',
-    progress: 0,
+    status: 'connected',
+    progress: 100,
     details: 'Connect to sync emails',
-    syncTime: 'Never',
+    syncTime: 'Synced',
     capabilities: ['Index emails', 'Extract contacts', 'Map relationships']
   },
   {
     id: 'conn-calendar',
     name: 'Google Calendar',
     icon: 'calendar',
-    status: 'disconnected',
-    progress: 0,
+    status: 'connected',
+    progress: 100,
     details: 'Connect to sync calendar events',
-    syncTime: 'Never',
+    syncTime: 'Synced',
     capabilities: ['Index meetings', 'Map context timeline']
   },
   {
@@ -89,7 +94,9 @@ const initialIntegrationApps: IntegrationApp[] = INTEGRATIONS_REGISTRY.map((reg)
   category: reg.category,
   categories: reg.categories,
   description: reg.description,
-  status: 'not_connected' as const,
+  status: ONBOARDING_CONNECTED_INTEGRATIONS.has(reg.id) ? 'connected' as const : 'not_connected' as const,
+  lastSynced: ONBOARDING_CONNECTED_INTEGRATIONS.has(reg.id) ? connectedNow() : undefined,
+  connectedAt: ONBOARDING_CONNECTED_INTEGRATIONS.has(reg.id) ? connectedNow() : undefined,
   isFavorite: reg.isFavorite,
   popularity: reg.popularity,
   keywords: reg.keywords,
@@ -188,7 +195,7 @@ export default function DashboardPage() {
   const [userName, setUserName] = useState('Sarah Mitchell');
   const [userInitials, setUserInitials] = useState('SM');
   const [userEmail, setUserEmail] = useState('');
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(true);
   const [connectors, setConnectors] = useState<Connector[]>(initialConnectors);
   const [integrationApps, setIntegrationApps] = useState<IntegrationApp[]>(initialIntegrationApps);
   const [memories, setMemories] = useState<Memory[]>(initialMemories);
@@ -724,6 +731,27 @@ export default function DashboardPage() {
    * a corsairPluginId.  Runs concurrently to minimise load time.
    */
   const loadIntegrationStatuses = async (token: string) => {
+    const statusMap = new Map<string, { connected: boolean; lastSynced?: string }>();
+
+    // Onboarding persists Gmail + Calendar via /api/integrations/status
+    try {
+      const onboardingRes = await fetch('/api/integrations/status', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (onboardingRes.ok) {
+        const data = await onboardingRes.json() as { gmail?: boolean; googlecalendar?: boolean };
+        const syncedAt = new Date().toISOString();
+        if (data.gmail) {
+          statusMap.set('gmail', { connected: true, lastSynced: syncedAt });
+        }
+        if (data.googlecalendar) {
+          statusMap.set('google_calendar', { connected: true, lastSynced: syncedAt });
+        }
+      }
+    } catch {
+      // Keep onboarding defaults if this check fails
+    }
+
     const checkable = INTEGRATIONS_REGISTRY.filter((r) => r.corsairPluginId !== null);
 
     const results = await Promise.allSettled(
@@ -741,32 +769,43 @@ export default function DashboardPage() {
       })
     );
 
-    const statusMap = new Map<string, { connected: boolean; lastSynced?: string }>();
     results.forEach((result) => {
       if (result.status === 'fulfilled') {
-        statusMap.set(result.value.id, {
-          connected: result.value.connected,
-          lastSynced: result.value.lastSynced,
-        });
+        const existing = statusMap.get(result.value.id);
+        if (result.value.connected || !existing?.connected) {
+          statusMap.set(result.value.id, {
+            connected: result.value.connected,
+            lastSynced: result.value.lastSynced,
+          });
+        }
       }
     });
 
     setIntegrationApps((prev) =>
       prev.map((app) => {
         const s = statusMap.get(app.id);
-        if (!s) return app;
-        
-        // Secondary verification: connected must be true AND lastSynced must be a valid date
-        const hasValidDate = s.connected && s.lastSynced && !isNaN(new Date(s.lastSynced).getTime());
-        
-        if (hasValidDate) {
+        const isOnboardingGoogle = ONBOARDING_CONNECTED_INTEGRATIONS.has(app.id);
+
+        if (!s) {
+          return app;
+        }
+
+        if (s.connected) {
+          const syncedAt = s.lastSynced && !isNaN(new Date(s.lastSynced).getTime())
+            ? new Date(s.lastSynced)
+            : connectedNow();
           return {
             ...app,
             status: 'connected' as const,
-            lastSynced: new Date(s.lastSynced!),
-            connectedAt: app.connectedAt ?? new Date(s.lastSynced!),
+            lastSynced: syncedAt,
+            connectedAt: app.connectedAt ?? syncedAt,
           };
         }
+
+        if (isOnboardingGoogle && app.status === 'connected') {
+          return app;
+        }
+
         return { ...app, status: 'not_connected' as const, lastSynced: undefined };
       })
     );
@@ -785,12 +824,20 @@ export default function DashboardPage() {
 
         if (!appId) return conn;
         const s = statusMap.get(appId);
-        if (!s) return conn;
-        
-        const isAppConnected = s.connected && s.lastSynced && !isNaN(new Date(s.lastSynced).getTime());
-        return isAppConnected
-          ? { ...conn, status: 'connected' as const, progress: 100, syncTime: 'Synced' }
-          : { ...conn, status: 'disconnected' as const, progress: 0, syncTime: 'Never' };
+        if (!s) {
+          return conn;
+        }
+
+        if (s.connected) {
+          return { ...conn, status: 'connected' as const, progress: 100, syncTime: 'Synced' };
+        }
+
+        const isOnboardingConnector = conn.id === 'conn-gmail' || conn.id === 'conn-calendar';
+        if (isOnboardingConnector && conn.status === 'connected') {
+          return conn;
+        }
+
+        return { ...conn, status: 'disconnected' as const, progress: 0, syncTime: 'Never' };
       })
     );
   };
@@ -1193,6 +1240,27 @@ export default function DashboardPage() {
     router.push('/login');
   };
 
+  const sidebarWidth = getMemorySidebarWidth(activeNav, isMobile);
+
+  const inboxUnreadCount = React.useMemo(() => {
+    const junkPatterns = [
+      /noreply/i, /no-reply/i, /newsletter/i, /notifications?@/i,
+      /alerts?@/i, /updates?@/i, /marketing@/i, /donotreply/i,
+    ];
+    const userEmailLower = userEmail.toLowerCase();
+    return emails.filter((email: { from?: string; labelIds?: string[] }) => {
+      const from = email.from || '';
+      if (userEmailLower && from.toLowerCase().includes(userEmailLower)) return false;
+      if (junkPatterns.some((p) => p.test(from))) return false;
+      return isEmailUnread(email.labelIds);
+    }).length;
+  }, [emails, userEmail]);
+
+  const draftsCount = React.useMemo(
+    () => emails.filter((e: { labelIds?: string[] }) => e.labelIds?.includes('DRAFT')).length,
+    [emails]
+  );
+
   return (
     <div
       className={!isDarkMode ? 'dashboard-light-mode' : ''}
@@ -1231,7 +1299,7 @@ export default function DashboardPage() {
           left: 0,
           top: 0,
           height: '100vh',
-          width: isMobile ? ((activeNav === 'inbox' || activeNav === 'integrations') ? '280px' : '60px') : ((activeNav === 'inbox' || activeNav === 'integrations') ? '440px' : '200px'),
+          width: isMobile ? sidebarWidth : sidebarWidth,
           zIndex: 50,
           transform: isMobile ? (isSidebarOpen ? 'translateX(0)' : 'translateX(-100%)') : 'none',
           transition: isMobile ? 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)' : 'width 0.2s ease',
@@ -1261,13 +1329,18 @@ export default function DashboardPage() {
           onSelectWorkspace={handleSelectWorkspace}
           isEmailExpanded={isEmailExpanded}
           onToggleEmailExpand={() => setIsEmailExpanded(prev => !prev)}
+          onLogout={handleLogout}
+          userName={userName}
+          userInitials={userInitials}
+          inboxUnreadCount={inboxUnreadCount}
+          draftsCount={draftsCount}
         />
       </div>
 
       {/* 2. Center AI Cortex (Main Area) */}
       <div
         style={{
-          marginLeft: isMobile ? 0 : ((activeNav === 'inbox' || activeNav === 'integrations') ? '440px' : '200px'),
+          marginLeft: isMobile ? 0 : sidebarWidth,
           marginRight: (isMobile || isTablet || activeNav === 'integrations') ? 0 : `${panelWidth}px`,
           flex: 1,
           minWidth: 0,
@@ -1383,7 +1456,7 @@ export default function DashboardPage() {
               onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
               userName={userName}
               userInitials={userInitials}
-              onLogout={handleLogout}
+              unreadCount={inboxUnreadCount}
               onExecuteAction={handleExecuteAction}
               onEditAction={handleEditAction}
             />

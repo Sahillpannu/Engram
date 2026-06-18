@@ -54,7 +54,6 @@ export default function OnboardingPage() {
   }, [])
 
   useEffect(() => {
-    // Check if we just returned from an OAuth redirect
     const params = new URLSearchParams(window.location.search)
     const justConnected = params.get("connected")
     const oauthError = params.get("error")
@@ -64,11 +63,23 @@ export default function OnboardingPage() {
     }
 
     checkStatus()
-    if (justConnected) {
-      // Re-check after a short delay to let Corsair settle the new credentials
-      setTimeout(() => checkStatus(), 2500)
+    if (justConnected === "google") {
+      // Recheck after Corsair settles, then auto-redirect to dashboard
+      setTimeout(async () => {
+        await checkStatus()
+        // Mark onboarding complete and go to dashboard
+        const token = localStorage.getItem("token")
+        if (token) {
+          const res = await fetch("/api/auth/me", { headers: { Authorization: `Bearer ${token}` } })
+          const data = await res.json()
+          if (data.user?.id) {
+            localStorage.setItem(`onboarding_complete_${data.user.id}`, "true")
+          }
+        }
+        router.push("/dashboard")
+      }, 2500)
     }
-  }, [checkStatus])
+  }, [checkStatus, router])
 
   const handleConnect = async () => {
     setConnecting(true)

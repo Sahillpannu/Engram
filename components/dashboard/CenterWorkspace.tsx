@@ -2,10 +2,14 @@ import React from 'react';
 import CalendarWorkspace from './CalendarWorkspace';
 import ZoomWorkspace from './ZoomWorkspace';
 import DailyBriefWorkspace from './DailyBriefWorkspace';
+import ComposeEmailPanel from './ComposeEmailPanel';
+import { parseSenderDisplayName, isEmailUnread } from './sidebarStyles';
 import { 
   Mail, 
   Sparkles, 
-  ChevronLeft
+  ChevronLeft,
+  RefreshCw,
+  PenLine,
 } from 'lucide-react';
 
 // --- Email entity/HTML entity helpers (from prompt) ---
@@ -140,6 +144,12 @@ export default function CenterWorkspace({
   };
 
   const [selectedEmailState, setSelectedEmailState] = React.useState<SelectedEmailState | null>(null);
+  const [showComposeDraft, setShowComposeDraft] = React.useState(false);
+
+  React.useEffect(() => {
+    setShowComposeDraft(false);
+  }, [activeWorkspace, activeNav, activeChannel]);
+
   const selectedEmail =
     selectedEmailState?.activeWorkspace === activeWorkspace &&
     selectedEmailState?.activeNav === activeNav &&
@@ -234,6 +244,17 @@ export default function CenterWorkspace({
         window.location.hash = 'integrations';
       }
     };
+
+    if (showComposeDraft) {
+      return (
+        <ComposeEmailPanel
+          isDarkMode={isDarkMode}
+          userEmail={userEmail}
+          tenantId={tenantId}
+          onClose={() => setShowComposeDraft(false)}
+        />
+      );
+    }
 
     if (selectedEmail) {
       let detailTimeStr = 'Some time ago';
@@ -467,28 +488,72 @@ export default function CenterWorkspace({
               {activeWorkspace === 'inbox' ? 'Inbox' : activeWorkspace}
             </h2>
           </div>
-          {onRefetchEmails && !isLoadingEmails && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {onRefetchEmails && (
+              <button
+                onClick={onRefetchEmails}
+                disabled={isLoadingEmails}
+                title="Refresh emails"
+                style={{
+                  background: 'transparent',
+                  border: `1px solid ${colors.border}`,
+                  borderRadius: '8px',
+                  color: colors.subText,
+                  cursor: isLoadingEmails ? 'not-allowed' : 'pointer',
+                  width: '36px',
+                  height: '36px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  transition: 'background 0.2s ease, color 0.2s ease, border-color 0.2s ease',
+                  opacity: isLoadingEmails ? 0.6 : 1,
+                }}
+                onMouseEnter={(e) => {
+                  if (!isLoadingEmails) {
+                    e.currentTarget.style.background = colors.iconBg;
+                    e.currentTarget.style.color = colors.text;
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = 'transparent';
+                  e.currentTarget.style.color = colors.subText;
+                }}
+              >
+                <RefreshCw size={16} className={isLoadingEmails ? 'animate-spin' : ''} />
+              </button>
+            )}
             <button
-              onClick={onRefetchEmails}
+              onClick={() => setShowComposeDraft(true)}
+              title="New draft"
               style={{
-                background: 'transparent',
-                border: 'none',
-                color: colors.subText,
+                background: isDarkMode ? 'rgba(16, 185, 129, 0.12)' : 'rgba(62, 83, 70, 0.1)',
+                border: `1px solid ${isDarkMode ? 'rgba(16, 185, 129, 0.3)' : 'rgba(62, 83, 70, 0.25)'}`,
+                borderRadius: '8px',
+                color: isDarkMode ? '#34D399' : '#3E5346',
                 cursor: 'pointer',
-                fontSize: '13px',
+                height: '36px',
+                padding: '0 14px',
                 display: 'flex',
                 alignItems: 'center',
+                justifyContent: 'center',
                 gap: '6px',
-                padding: '4px 8px',
-                borderRadius: '6px',
-                transition: 'background 0.2s',
+                fontSize: '13px',
+                fontWeight: 600,
+                transition: 'background 0.2s ease, transform 0.15s ease',
               }}
-              onMouseEnter={(e) => e.currentTarget.style.background = colors.iconBg}
-              onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = isDarkMode ? 'rgba(16, 185, 129, 0.2)' : 'rgba(62, 83, 70, 0.16)';
+                e.currentTarget.style.transform = 'translateY(-1px)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = isDarkMode ? 'rgba(16, 185, 129, 0.12)' : 'rgba(62, 83, 70, 0.1)';
+                e.currentTarget.style.transform = 'translateY(0)';
+              }}
             >
-              Refresh
+              <PenLine size={15} />
+              Draft
             </button>
-          )}
+          </div>
         </div>
         
         {isLoadingEmails ? (
@@ -651,29 +716,23 @@ export default function CenterWorkspace({
                 // Ignore
               }
 
-              // Extract sender name from From header
-              let senderName = email.from;
-              let senderEmail = '';
-              const match = email.from.match(/^(.*?)\s*<(.*?)>$/);
-              if (match) {
-                senderName = match[1].replace(/['"]/g, '');
-                senderEmail = match[2];
-              }
+              const senderName = parseSenderDisplayName(email.from);
+              const unread = isEmailUnread(email.labelIds);
 
               return (
                 <div key={email.id} style={{
-                  padding: '16px 20px',
+                  padding: '14px 16px',
                   borderRadius: '12px',
                   backgroundColor: colors.cardBg,
                   border: `1px solid ${colors.border}`,
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: '8px',
+                  gap: '4px',
                   cursor: 'pointer',
-                  transition: 'border-color 0.2s',
+                  transition: 'border-color 0.2s, background-color 0.2s',
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.borderColor = isDarkMode ? '#6366F1' : '#B88E10';
+                  e.currentTarget.style.borderColor = isDarkMode ? 'rgba(16, 185, 129, 0.35)' : 'rgba(62, 83, 70, 0.35)';
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.borderColor = colors.border;
@@ -685,29 +744,58 @@ export default function CenterWorkspace({
                   activeChannel,
                 })}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px' }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                      <span style={{ fontSize: '14px', fontWeight: 600, color: colors.text }}>
-                        {decodeHtmlEntities(email.subject)}
-                      </span>
-                      <span style={{ fontSize: '12px', color: colors.subText }}>
-                        From: {senderName} {senderEmail ? `<${senderEmail}>` : ''}
+                  {/* Line 1: sender + time */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
+                      {unread && (
+                        <span
+                          style={{
+                            width: 7,
+                            height: 7,
+                            borderRadius: '50%',
+                            backgroundColor: isDarkMode ? '#34D399' : '#3E5346',
+                            flexShrink: 0,
+                          }}
+                          aria-label="Unread"
+                        />
+                      )}
+                      <span style={{
+                        fontSize: '13px',
+                        fontWeight: unread ? 600 : 500,
+                        color: colors.text,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}>
+                        {senderName}
                       </span>
                     </div>
-                    <span style={{ fontSize: '12px', color: colors.subText, whiteSpace: 'nowrap' }}>
+                    <span style={{ fontSize: '12px', color: colors.subText, whiteSpace: 'nowrap', flexShrink: 0 }}>
                       {timeStr}
                     </span>
                   </div>
-                  <p style={{ 
-                    fontSize: '13px', 
-                    color: colors.subText, 
+                  {/* Line 2: subject */}
+                  <span style={{
+                    fontSize: '14px',
+                    fontWeight: unread ? 600 : 500,
+                    color: colors.text,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                    paddingLeft: unread ? 15 : 0,
+                  }}>
+                    {decodeHtmlEntities(email.subject) || '(No subject)'}
+                  </span>
+                  {/* Line 3: preview */}
+                  <p style={{
+                    fontSize: '13px',
+                    color: colors.subText,
                     margin: 0,
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
-                    display: '-webkit-box',
-                    WebkitLineClamp: 2,
-                    WebkitBoxOrient: 'vertical',
-                    lineHeight: '1.4'
+                    whiteSpace: 'nowrap',
+                    lineHeight: '1.4',
+                    paddingLeft: unread ? 15 : 0,
                   }}>
                     {decodeHtmlEntities(email.snippet)}
                   </p>

@@ -25,8 +25,22 @@ import {
   Calendar
 } from 'lucide-react';
 import { IntegrationApp } from '../integrations/IntegrationCard';
-import Sidebar from './Sidebar';
+import IconRail, { ICON_RAIL_WIDTH } from './IconRail';
+import Sidebar, { SIDEBAR_PANEL_WIDTH, SIDEBAR_PANEL_WIDTH_MOBILE } from './Sidebar';
 import EmailWorkspaceDropdown from './EmailWorkspaceDropdown';
+
+export const SUB_PANEL_WIDTH = 240;
+export const SUB_PANEL_WIDTH_MOBILE = 220;
+
+export function getMemorySidebarWidth(
+  activeNav: ActiveNav,
+  isMobile: boolean,
+): number {
+  const hasSubPanel = activeNav === 'inbox' || activeNav === 'integrations';
+  const sidebarW = isMobile ? SIDEBAR_PANEL_WIDTH_MOBILE : SIDEBAR_PANEL_WIDTH;
+  const subW = isMobile ? SUB_PANEL_WIDTH_MOBILE : SUB_PANEL_WIDTH;
+  return ICON_RAIL_WIDTH + sidebarW + (hasSubPanel ? subW : 0);
+}
 
 type ActiveNav = 'inbox' | 'calendar' | 'zoom' | 'daily-brief' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null;
 
@@ -61,6 +75,11 @@ interface MemorySidebarProps {
   onSelectWorkspace: (workspace: string) => void;
   isEmailExpanded: boolean;
   onToggleEmailExpand: () => void;
+  onLogout?: () => void;
+  userName?: string;
+  userInitials?: string;
+  inboxUnreadCount?: number;
+  draftsCount?: number;
 }
 
 export default function MemorySidebar({
@@ -83,6 +102,11 @@ export default function MemorySidebar({
   onSelectWorkspace,
   isEmailExpanded,
   onToggleEmailExpand,
+  onLogout,
+  userName = 'User',
+  userInitials = 'U',
+  inboxUnreadCount = 0,
+  draftsCount = 0,
 }: MemorySidebarProps) {
   const [activeCategory, setActiveCategory] = useState<'open' | 'awaiting' | 'snoozed' | 'sla' | 'resolved'>('open');
 
@@ -207,27 +231,38 @@ export default function MemorySidebar({
         fontFamily: 'Inter, sans-serif',
       }}
     >
-      {/* COLUMN 1: LEFT NAVIGATION PANEL */}
+      {/* COLUMN 0: Icon-only primary nav rail */}
+      <IconRail
+        isDarkMode={isDarkMode}
+        activeNav={activeNav}
+        activeChannel={activeChannel}
+        setActiveNav={setActiveNav}
+        setActiveChannel={setActiveChannel}
+        onToggleTheme={onToggleTheme}
+        onLogout={onLogout}
+        userName={userName}
+        userInitials={userInitials}
+      />
+
+      {/* COLUMN 1: Manage + footer */}
       <div
         style={{
-          width: isMobile ? '60px' : '200px',
+          width: isMobile ? SIDEBAR_PANEL_WIDTH_MOBILE : SIDEBAR_PANEL_WIDTH,
           borderRight: (activeNav === 'inbox' || activeNav === 'integrations') ? `1px solid ${colors.innerBorder}` : 'none',
           display: 'flex',
           flexDirection: 'column',
           padding: isMobile ? '16px 6px 20px' : '20px 12px 20px',
-          justifyContent: 'space-between',
           backgroundColor: colors.col1Bg,
           transition: 'width 0.2s ease, padding 0.2s ease',
+          flexShrink: 0,
+          minHeight: 0,
         }}
       >
         <Sidebar
           isMobile={isMobile}
           isDarkMode={isDarkMode}
-          onToggleTheme={onToggleTheme}
           activeNav={activeNav}
           setActiveNav={setActiveNav}
-          activeChannel={activeChannel}
-          setActiveChannel={setActiveChannel}
           colors={colors}
         />
       </div>
@@ -236,7 +271,7 @@ export default function MemorySidebar({
       {activeNav === 'inbox' && (
         <div
           style={{
-            width: isMobile ? '220px' : '240px',
+            width: isMobile ? SUB_PANEL_WIDTH_MOBILE : SUB_PANEL_WIDTH,
             backgroundColor: colors.col2Bg,
             display: 'flex',
             flexDirection: 'column',
@@ -274,6 +309,8 @@ export default function MemorySidebar({
             onSelectWorkspace={onSelectWorkspace}
             isMobile={isMobile}
             isDarkMode={isDarkMode}
+            inboxUnreadCount={inboxUnreadCount}
+            draftsCount={draftsCount}
           />
         </div>
       )}
@@ -281,7 +318,7 @@ export default function MemorySidebar({
       {activeNav === 'integrations' && (
         <div
           style={{
-            width: isMobile ? '220px' : '240px',
+            width: isMobile ? SUB_PANEL_WIDTH_MOBILE : SUB_PANEL_WIDTH,
             backgroundColor: colors.col2Bg,
             display: 'flex',
             flexDirection: 'column',

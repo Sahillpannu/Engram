@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { LucideIcon } from 'lucide-react';
+import { workspaceActiveStyle, workspaceActiveTextColor } from './sidebarStyles';
 
 interface WorkspaceItemProps {
   label: string;
@@ -11,26 +12,24 @@ interface WorkspaceItemProps {
   onClick: () => void;
   isMobile?: boolean;
   isDarkMode?: boolean;
+  badgeCount?: number;
 }
 
 export default function WorkspaceItem({
   label,
   icon: IconComp,
-  value,
   isActive,
   onClick,
   isMobile = false,
   isDarkMode = true,
+  badgeCount,
 }: WorkspaceItemProps) {
-  // Styles for text and icon color
-  const textColor = isActive 
-    ? '#FFFFFF' 
-    : (isDarkMode ? '#BDBDBD' : '#615E56');
-
-  const activeBackground = 'linear-gradient(90deg, rgba(62, 83, 70, 0.85), rgba(33, 46, 38, 0.85))';
-  const hoverBackground = isDarkMode ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)';
+  const textColor = workspaceActiveTextColor(isDarkMode, isActive);
+  const activeStyles = workspaceActiveStyle(isDarkMode, isActive);
+  const hoverBackground = isDarkMode ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.04)';
 
   const [isHovered, setIsHovered] = React.useState(false);
+  const showBadge = badgeCount !== undefined && badgeCount > 0;
 
   return (
     <button
@@ -43,40 +42,63 @@ export default function WorkspaceItem({
         alignItems: 'center',
         justifyContent: isMobile ? 'center' : 'flex-start',
         width: '100%',
-        height: '44px',
-        padding: isMobile ? '0' : '12px 16px',
-        borderRadius: '12px',
-        background: isActive ? activeBackground : (isHovered ? hoverBackground : 'transparent'),
-        border: 'none',
+        height: '40px',
+        padding: isMobile ? '0' : '0 12px',
+        borderRadius: '10px',
+        backgroundColor: isActive ? activeStyles.backgroundColor : (isHovered ? hoverBackground : 'transparent'),
+        border: activeStyles.border,
         cursor: 'pointer',
-        gap: '12px',
+        gap: '10px',
         outline: 'none',
         color: textColor,
         userSelect: 'none',
+        transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease',
       }}
       title={label}
     >
       <IconComp
-        size={20}
+        size={18}
         style={{
           color: textColor,
           flexShrink: 0,
-          transition: 'color 200ms ease-in-out',
         }}
       />
       {!isMobile && (
-        <span
-          style={{
-            fontSize: '14px',
-            fontWeight: isActive ? 600 : 500,
-            transition: 'color 200ms ease-in-out',
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-          }}
-        >
-          {label}
-        </span>
+        <>
+          <span
+            style={{
+              fontSize: '14px',
+              fontWeight: isActive ? 600 : 500,
+              flex: 1,
+              textAlign: 'left',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {label}
+          </span>
+          {showBadge && (
+            <span
+              style={{
+                fontSize: '11px',
+                fontWeight: 600,
+                minWidth: '20px',
+                height: '20px',
+                padding: '0 6px',
+                borderRadius: '10px',
+                backgroundColor: isDarkMode ? 'rgba(16, 185, 129, 0.15)' : 'rgba(62, 83, 70, 0.12)',
+                color: isDarkMode ? '#34D399' : '#3E5346',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              {badgeCount > 99 ? '99+' : badgeCount}
+            </span>
+          )}
+        </>
       )}
     </button>
   );

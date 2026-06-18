@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { sidebarSectionLabelStyle } from './sidebarStyles';
 
 interface SidebarSectionProps {
   title?: string;
@@ -22,11 +23,7 @@ export default function SidebarSection({
       {title && !isMobile && (
         <div
           style={{
-            fontSize: '11px',
-            fontWeight: 700,
-            color: labelColor,
-            textTransform: 'uppercase',
-            letterSpacing: '0.7px',
+            ...sidebarSectionLabelStyle(labelColor),
             margin: '16px 0 6px 12px',
           }}
         >

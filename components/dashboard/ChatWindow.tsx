@@ -14,7 +14,6 @@ import {
   Check,
   MessageSquare,
   ArrowUpRight,
-  LogOut
 } from 'lucide-react';
 import type { AgentAction, ActionStatus } from '@/lib/agent-actions';
 import ActionCard from './ActionCard';
@@ -46,7 +45,7 @@ interface ChatWindowProps {
   isMobile?: boolean;
   userName?: string;
   userInitials?: string;
-  onLogout?: () => void;
+  unreadCount?: number;
   onExecuteAction?: (messageId: string, actionIndex: number, action: AgentAction) => void;
   onEditAction?: (messageId: string, actionIndex: number, action: AgentAction) => void;
 }
@@ -62,7 +61,7 @@ export default function ChatWindow({
   isMobile,
   userName = 'Sarah Mitchell',
   userInitials = 'SM',
-  onLogout,
+  unreadCount = 0,
   onExecuteAction,
   onEditAction,
 }: ChatWindowProps) {
@@ -110,7 +109,7 @@ export default function ChatWindow({
       bg: colors.templateBg,
     },
     {
-      title: 'Zoom + Fireflies Integration',
+      title: 'Zoom + Fireflies integration',
       text: "Schedule a 30m Zoom meeting with topic 'Product Review' and record it",
       color: '#10B981',
       bg: colors.templateBg,
@@ -122,6 +121,15 @@ export default function ChatWindow({
       bg: colors.templateBg,
     },
   ];
+
+  const firstName = userName.split(' ')[0] || userName;
+  const hour = new Date().getHours();
+  const timeGreeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const greetingLine = unreadCount > 0
+    ? `${timeGreeting}, ${firstName}. You have ${unreadCount} unread email${unreadCount === 1 ? '' : 's'}.`
+    : `${timeGreeting}, ${firstName}. Your inbox is clear.`;
+
+  const brandGreen = isDarkMode ? '#34D399' : '#3E5346';
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -202,63 +210,24 @@ export default function ChatWindow({
             </button>
           )}
 
-          {/* User/Sender Avatar circle */}
-          <div
-            style={{
-              width: '34px',
-              height: '34px',
-              borderRadius: '50%',
-              background: isDarkMode ? '#374151' : 'linear-gradient(135deg, #374151 0%, #1F2937 100%)',
-              color: '#FFFFFF',
-              fontWeight: 700,
-              fontSize: '13px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-              boxShadow: '0 1px 3px rgba(0,0,0,0.15)',
-            }}
-          >
-            {userInitials}
-          </div>
-
           <span style={{ fontSize: '15px', fontWeight: 600, color: colors.titleText, letterSpacing: '-0.1px' }}>
-            {userName}
+            Engram Assistant
           </span>
+          <span
+            title="Engram is online"
+            style={{
+              width: 7,
+              height: 7,
+              borderRadius: '50%',
+              backgroundColor: brandGreen,
+              boxShadow: `0 0 0 2px ${isDarkMode ? 'rgba(52, 211, 153, 0.2)' : 'rgba(62, 83, 70, 0.15)'}`,
+              flexShrink: 0,
+            }}
+          />
         </div>
 
         {/* Right actions */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          {onLogout && (
-            <button
-              onClick={onLogout}
-              style={{
-                background: 'none',
-                border: `1px solid ${colors.border}`,
-                borderRadius: '7px',
-                padding: '7px',
-                cursor: 'pointer',
-                color: colors.inactiveIcon,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: 'transparent',
-                transition: 'all 0.12s ease',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = colors.badgeBg;
-                e.currentTarget.style.color = '#EF4444';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = 'transparent';
-                e.currentTarget.style.color = colors.inactiveIcon;
-              }}
-              title="Log Out"
-            >
-              <LogOut size={16} />
-            </button>
-          )}
-
           <button
             onClick={onNewThought}
             style={{
@@ -305,47 +274,30 @@ export default function ChatWindow({
       >
         {messages.length === 0 && !thinkingState.isThinking ? (
           /* --- INITIAL EMPTY STATE (MINIMAL WORKSPACE) --- */
-          <div
-            style={{
-              margin: '32px auto 0',
-              maxWidth: '800px',
-              width: '100%',
-              textAlign: 'center',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              padding: '20px 10px',
-            }}
-          >
             <div
               style={{
+                margin: '32px auto 0',
+                maxWidth: '800px',
+                width: '100%',
+                textAlign: 'center',
                 display: 'flex',
+                flexDirection: 'column',
                 alignItems: 'center',
-                gap: '6px',
-                padding: '4px 12px',
-                borderRadius: '20px',
-                backgroundColor: colors.badgeBg,
-                marginBottom: '20px',
-                border: `1px solid ${colors.border}`,
+                padding: '20px 10px',
               }}
             >
-              <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: '#10B981' }} />
-              <span style={{ fontSize: '10px', color: isDarkMode ? '#34D399' : '#059669', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.7px' }}>
-                Engram AI is online
-              </span>
-            </div>
-
             <h1
               style={{
-                fontSize: '24px',
-                fontWeight: 700,
+                fontSize: '22px',
+                fontWeight: 600,
                 color: colors.titleText,
-                letterSpacing: '-0.5px',
+                letterSpacing: '-0.3px',
                 marginBottom: '8px',
-                lineHeight: '1.2',
+                lineHeight: '1.35',
+                maxWidth: '360px',
               }}
             >
-              I am Engram AI
+              {greetingLine}
             </h1>
             <p
               style={{
@@ -354,10 +306,10 @@ export default function ChatWindow({
                 marginBottom: '28px',
                 fontWeight: 400,
                 lineHeight: '1.5',
-                maxWidth: '280px',
+                maxWidth: '300px',
               }}
             >
-              How can I help you sync or navigate your company intelligence?
+              Ask me to summarize, draft, or schedule — I&apos;ll handle the rest.
             </p>
 
             {/* Template Shortcut Cards */}
@@ -411,8 +363,8 @@ export default function ChatWindow({
                     <MessageSquare size={16} style={{ color: tpl.color }} />
                   </div>
 
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: '10px', fontWeight: 700, color: tpl.color, textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: '2px' }}>
+                  <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
+                    <div style={{ fontSize: '12px', fontWeight: 500, color: colors.subtitleText, marginBottom: '3px' }}>
                       {tpl.title}
                     </div>
                     <div style={{ fontSize: '13px', fontWeight: 500, color: colors.labelText, lineHeight: '1.4', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
