@@ -25,6 +25,8 @@ export const corsairWebhookEventSchema = z.object({
       labelIds: z.array(z.string()).optional(),
       threadId: z.string().optional(),
       messageId: z.string().optional(),
+      meetingId: z.string().optional(),
+      transcriptId: z.string().optional(),
     })
     .optional(),
 });
