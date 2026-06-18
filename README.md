@@ -1,8 +1,10 @@
 <div align="center">
 
-# 🧠 Engram AI
+<img src="assets/engram-logo.png" alt="Engram AI" width="280"/>
 
-### Your AI agent is smart but forgetful. Engram gives it a brain.
+# Engram AI
+
+### *Your AI agent is smart but forgetful. Engram gives it a brain.*
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js)](https://nextjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?style=flat-square&logo=typescript)](https://typescriptlang.org)
@@ -10,7 +12,7 @@
 [![Qdrant](https://img.shields.io/badge/Qdrant-Vector_DB-red?style=flat-square)](https://qdrant.tech)
 [![Corsair](https://img.shields.io/badge/Corsair-OAuth_Integrations-purple?style=flat-square)](https://corsair.dev)
 
-## The AI Brain Operating System
+### The AI Brain Operating System
 
 A multi-tenant AI operating system that transforms your emails, meetings, calendar, and conversations into a persistent memory layer that can remember, reason, and take actions on your behalf.
 
