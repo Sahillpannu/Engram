@@ -16,6 +16,7 @@ import { createCalendarEvent } from "./tools/calendar.js";
 import { scheduleRecordedMeeting } from "./tools/meetings.js";
 import { createReminder } from "./tools/proposals.js";
 import { getWebhookTime } from "./webhook-state.js";
+import { dailySummaries, generateDailySummary, scheduleDailySummary } from "./jobs/dailySummary.js";
 
 const app = new Hono();
 const PORT = Number(process.env.PORT ?? 8000);
@@ -568,6 +569,25 @@ app.post("/webhooks", async (c) => {
   }
 });
 
+// ── Daily Summary ─────────────────────────────────────────────────────────────
+
+app.get("/daily-summary/:tenantId", (c) => {
+  const tenantId = c.req.param("tenantId");
+  const summary = dailySummaries[tenantId];
+
+  if (!summary) {
+    return c.json({ ready: false }, 200);
+  }
+
+  return c.json({ ready: true, ...summary });
+});
+
+app.post("/daily-summary/:tenantId/generate", async (c) => {
+  const tenantId = c.req.param("tenantId");
+  const summary = await generateDailySummary(tenantId);
+  return c.json({ ready: !!summary, ...summary });
+});
+
 // ── GET /health ───────────────────────────────────────────────────────────────
 
 app.get("/health", async (c) => {
@@ -623,6 +643,17 @@ console.log(`Instance: ${instId}`);
 console.log("Tenant: dynamic per-request (from tenant_id body field)");
 
 await ensureCollection();
+
+const KNOWN_TENANTS = (process.env.KNOWN_TENANTS || "hitesh")
+  .split(",")
+  .map((tenantId) => tenantId.trim())
+  .filter(Boolean);
+scheduleDailySummary(KNOWN_TENANTS);
+
+for (const tenantId of KNOWN_TENANTS) {
+  generateDailySummary(tenantId).catch(console.error);
+}
+
 console.log(`[engram] Agent ready on port ${PORT}`);
 
 serve({ fetch: app.fetch, port: PORT });

@@ -16,10 +16,12 @@
     "@langchain/langgraph": "latest",
     "@langchain/openai": "latest",
     "@qdrant/js-client-rest": "latest",
+    "@types/node-cron": "^3.0.11",
     "concurrently": "latest",
     "corsair": "^0.1.76",
     "dotenv": "latest",
     "hono": "latest",
+    "node-cron": "^3.0.3",
     "openai": "latest",
     "zod": "latest"
   },

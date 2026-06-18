@@ -10,16 +10,19 @@ import {
   Settings,
   Mail,
   Calendar,
-  Video
+  Video,
+  Sunrise
 } from 'lucide-react';
 import SidebarSection from './SidebarSection';
+
+type ActiveNav = 'inbox' | 'calendar' | 'zoom' | 'daily-brief' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null;
 
 interface SidebarProps {
   isMobile: boolean;
   isDarkMode: boolean;
   onToggleTheme: () => void;
-  activeNav: 'inbox' | 'calendar' | 'zoom' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null;
-  setActiveNav: (nav: 'inbox' | 'calendar' | 'zoom' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null) => void;
+  activeNav: ActiveNav;
+  setActiveNav: (nav: ActiveNav) => void;
   activeChannel?: string | null;
   setActiveChannel?: (channel: string | null) => void;
   colors: {
@@ -60,6 +63,7 @@ export default function Sidebar({
     { id: 'email', label: 'Email', icon: Mail },
     { id: 'calendar', label: 'Calendar', icon: Calendar },
     { id: 'zoom', label: 'Zoom', icon: Video },
+    { id: 'daily-brief', label: 'Daily Brief', icon: Sunrise },
   ];
 
   return (
@@ -118,7 +122,9 @@ export default function Sidebar({
               ? (activeNav === 'inbox' && activeChannel === 'email')
               : item.id === 'calendar'
               ? (activeNav === 'calendar')
-              : (activeNav === 'zoom');
+              : item.id === 'zoom'
+              ? (activeNav === 'zoom')
+              : (activeNav === 'daily-brief');
 
             const handleNavClick = () => {
               if (item.id === 'email') {
@@ -129,6 +135,9 @@ export default function Sidebar({
                 setActiveChannel?.(null);
               } else if (item.id === 'zoom') {
                 setActiveNav('zoom');
+                setActiveChannel?.(null);
+              } else if (item.id === 'daily-brief') {
+                setActiveNav('daily-brief');
                 setActiveChannel?.(null);
               }
             };

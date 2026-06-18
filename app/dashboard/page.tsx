@@ -14,6 +14,8 @@ import IntegrationGrid from '@/components/integrations/IntegrationGrid';
 import { IntegrationApp } from '@/components/integrations/IntegrationCard';
 import { INTEGRATIONS_REGISTRY } from '@/lib/integrations/registry';
 
+type ActiveNav = 'inbox' | 'calendar' | 'zoom' | 'daily-brief' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null;
+
 // ─── Initial Mock Connectors ─────────────────
 const initialConnectors: Connector[] = [
   {
@@ -204,7 +206,7 @@ export default function DashboardPage() {
     return 1200;
   });
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [activeNav, setActiveNav] = useState<'inbox' | 'calendar' | 'zoom' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null>('inbox');
+  const [activeNav, setActiveNav] = useState<ActiveNav>('inbox');
   const [selectedCategories, setSelectedCategories] = useState<string[]>([
     'msg', 'ecommerce', 'crm', 'project', 'ai', 'analytics', 'collab'
   ]);
@@ -1329,6 +1331,7 @@ export default function DashboardPage() {
             onSaveCalendarEvent={saveCalendarEvent}
             isZoomConnected={integrationApps.find(a => a.id === 'zoom')?.status === 'connected'}
             onConnectZoom={() => handleConnectIntegration('zoom')}
+            tenantId={getTenantId(userName, userEmail)}
           />
         )}
       </div>

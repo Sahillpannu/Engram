@@ -28,6 +28,8 @@ import { IntegrationApp } from '../integrations/IntegrationCard';
 import Sidebar from './Sidebar';
 import EmailWorkspaceDropdown from './EmailWorkspaceDropdown';
 
+type ActiveNav = 'inbox' | 'calendar' | 'zoom' | 'daily-brief' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null;
+
 export interface Connector {
   id: string;
   name: string;
@@ -46,8 +48,8 @@ interface MemorySidebarProps {
   isDarkMode: boolean;
   onToggleTheme: () => void;
   isMobile?: boolean;
-  activeNav: 'inbox' | 'calendar' | 'zoom' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null;
-  setActiveNav: (nav: 'inbox' | 'calendar' | 'zoom' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null) => void;
+  activeNav: ActiveNav;
+  setActiveNav: (nav: ActiveNav) => void;
   integrationApps?: IntegrationApp[];
   selectedCategories: string[];
   setSelectedCategories: React.Dispatch<React.SetStateAction<string[]>>;
