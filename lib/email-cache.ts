@@ -3,7 +3,11 @@ import { db } from "./db";
 import { cachedEmails, cachedCalendarEvents } from "./schema";
 import { corsairInstance } from "./corsair";
 import type { TriagePriority } from "./webhook-schemas";
-import { decodeHtmlEntities, extractEmailAddress } from "./email-utils";
+import {
+  decodeHtmlEntities,
+  extractEmailAddress,
+  normalizeGmailDbItem,
+} from "./email-utils";
 import { heuristicTriage } from "./triage";
 
 export type CachedEmailRow = {
@@ -111,78 +115,45 @@ export async function syncEmailsFromCorsair(
 
   if (!result.success) return 0;
 
-  type GmailDbItem = {
-    id?: string;
-    entity_id?: string;
-    created_at?: string;
-    labelIds?: string[];
-    data?: {
-      id?: string;
-      subject?: string;
-      from?: string;
-      to?: string;
-      date?: string;
-      createdAt?: string;
-      snippet?: string;
-      body?: string;
-      labelIds?: string[];
-      threadId?: string;
-    };
-  };
-
-  const rawEmails: GmailDbItem[] = Array.isArray(result.data) ? result.data : [];
+  const rawEmails = Array.isArray(result.data) ? result.data : [];
   let synced = 0;
 
   for (const item of rawEmails) {
-    const d = item.data || {};
-    const messageId = d.id || item.entity_id;
-    if (!messageId) continue;
+    const msg = normalizeGmailDbItem(item);
+    if (!msg) continue;
 
-    const labels = d.labelIds || item.labelIds || [];
-    if (labels.includes("SPAM") || labels.includes("TRASH")) continue;
+    if (msg.labelIds.includes("SPAM") || msg.labelIds.includes("TRASH")) continue;
 
-    const rawDate = d.date || d.createdAt || item.created_at || new Date().toISOString();
-    let receivedAt = new Date();
-    try {
-      const parsed = new Date(rawDate);
-      if (!isNaN(parsed.getTime())) receivedAt = parsed;
-    } catch {
-      /* keep now */
-    }
-
-    const heuristic = heuristicTriage(
-      d.from || "Unknown Sender",
-      d.subject || "(No Subject)",
-      d.snippet || d.body || ""
-    );
+    const heuristic = heuristicTriage(msg.from, msg.subject, msg.snippet || msg.body);
 
     await db
       .insert(cachedEmails)
       .values({
         userId,
-        corsairMessageId: messageId,
-        threadId: d.threadId || messageId,
-        subject: d.subject || "(No Subject)",
-        fromAddress: d.from || "Unknown Sender",
-        toAddress: d.to || "",
-        snippet: d.snippet || d.body || "",
-        body: d.body || d.snippet || "",
-        labelIds: labels,
+        corsairMessageId: msg.id,
+        threadId: msg.threadId || msg.id,
+        subject: msg.subject,
+        fromAddress: msg.from,
+        toAddress: msg.to,
+        snippet: msg.snippet,
+        body: msg.body,
+        labelIds: msg.labelIds,
         triagePriority: heuristic || "primary",
-        receivedAt,
+        receivedAt: msg.receivedAt,
         rawPayload: item as unknown as Record<string, unknown>,
         updatedAt: new Date(),
       })
       .onConflictDoUpdate({
         target: [cachedEmails.userId, cachedEmails.corsairMessageId],
         set: {
-          subject: d.subject || "(No Subject)",
-          fromAddress: d.from || "Unknown Sender",
-          snippet: d.snippet || d.body || "",
-          body: d.body || d.snippet || "",
-          labelIds: labels,
-          threadId: d.threadId || messageId,
-          receivedAt,
+          subject: msg.subject,
+          fromAddress: msg.from,
+          toAddress: msg.to,
+          snippet: msg.snippet,
+          body: msg.body,
+          labelIds: msg.labelIds,
+          threadId: msg.threadId || msg.id,
+          receivedAt: msg.receivedAt,
           rawPayload: item as unknown as Record<string, unknown>,
           updatedAt: new Date(),
         },
@@ -195,10 +166,10 @@ export async function syncEmailsFromCorsair(
       enqueueJob(
         "triage_email",
         {
-          messageId,
-          from: d.from || "Unknown Sender",
-          subject: d.subject || "(No Subject)",
-          snippet: d.snippet || d.body || "",
+          messageId: msg.id,
+          from: msg.from,
+          subject: msg.subject,
+          snippet: msg.snippet || msg.body,
         },
         { userId, tenantId }
       ).catch(() => {});

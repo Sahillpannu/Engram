@@ -267,7 +267,7 @@ export default function DashboardPage() {
   const [emailError, setEmailError] = useState<string | null>(null);
   const [gmailConnectUrl, setGmailConnectUrl] = useState<string | null>(null);
 
-  const fetchEmails = async () => {
+  const fetchEmails = async (forceSync = false) => {
     if (!userEmail) return;
     setIsLoadingEmails(true);
     setEmailError(null);
@@ -275,7 +275,8 @@ export default function DashboardPage() {
     try {
       const tenantId = getTenantId(userName, userEmail);
       const token = localStorage.getItem('token');
-      const res = await fetch(`/api/corsair/gmail?userId=${tenantId}&limit=20`, {
+      const syncParam = forceSync ? '&sync=1' : '';
+      const res = await fetch(`/api/corsair/gmail?userId=${tenantId}&limit=20${syncParam}`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -374,7 +375,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (activeNav === 'inbox' && activeChannel === 'email' && userEmail) {
-      fetchEmails();
+      fetchEmails(true);
     }
   }, [activeNav, activeChannel, userEmail, userName]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -403,7 +404,7 @@ export default function DashboardPage() {
             if (done) break;
             buffer += decoder.decode(value, { stream: true });
             if (/emails_updated|sync_complete|webhook_received/.test(buffer)) {
-              if (activeNav === 'inbox' && activeChannel === 'email') fetchEmails();
+              if (activeNav === 'inbox' && activeChannel === 'email') fetchEmails(true);
               if (activeNav === 'calendar') fetchCalendar();
               buffer = '';
             }
@@ -1603,7 +1604,7 @@ export default function DashboardPage() {
             isLoadingEmails={isLoadingEmails}
             emailError={emailError}
             gmailConnectUrl={gmailConnectUrl}
-            onRefetchEmails={fetchEmails}
+            onRefetchEmails={() => fetchEmails(true)}
             onSendMessage={handleSendMessage}
             calendarEvents={calendarEvents}
             isLoadingCalendar={isLoadingCalendar}

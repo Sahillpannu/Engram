@@ -34,25 +34,28 @@ export async function GET(req: NextRequest) {
 
     let emails = await getCachedEmails(payload.id, { query, limit });
 
-    // Background sync if cache empty or forced — never block UI on live API
+    // Background sync if cache empty or forced
     if (emails.length === 0 || forceSync) {
-      enqueueJob(
-        "sync_emails",
-        { limit },
-        { userId: payload.id, tenantId }
-      ).catch(console.error);
+      if (!forceSync) {
+        enqueueJob(
+          "sync_emails",
+          { limit },
+          { userId: payload.id, tenantId }
+        ).catch(console.error);
+      }
 
-      if (emails.length === 0) {
-        try {
-          await syncEmailsFromCorsair(payload.id, tenantId, limit);
-          emails = await getCachedEmails(payload.id, { query, limit });
-        } catch (syncErr) {
+      try {
+        await syncEmailsFromCorsair(payload.id, tenantId, limit);
+        emails = await getCachedEmails(payload.id, { query, limit });
+      } catch (syncErr) {
+        if (emails.length === 0) {
           console.warn("[Gmail] Initial sync warning:", getErrorMessage(syncErr));
           return NextResponse.json(
             { error: "Gmail not connected", connectUrl: undefined, success: false },
             { status: 401 }
           );
         }
+        console.warn("[Gmail] Sync warning (using cache):", getErrorMessage(syncErr));
       }
     }
 

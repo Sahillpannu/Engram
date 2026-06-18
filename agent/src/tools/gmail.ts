@@ -2,6 +2,32 @@ import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import { corsairRun } from "../lib/corsair.js";
 
+function parseGmailHeaders(headers: Array<{ name: string; value: string }> | undefined) {
+  if (!headers?.length) return {};
+  const map: Record<string, string> = {};
+  for (const h of headers) {
+    map[h.name.toLowerCase()] = h.value;
+  }
+  return {
+    subject: map.subject,
+    from: map.from,
+    to: map.to,
+  };
+}
+
+function enrichFromPayload(item: any) {
+  const d = item.data || {};
+  const headers = parseGmailHeaders(d.payload?.headers);
+  if (!headers.subject && !headers.from) return item;
+  item.data = {
+    ...d,
+    subject: d.subject || headers.subject,
+    from: d.from || headers.from,
+    to: d.to || headers.to,
+  };
+  return item;
+}
+
 // ── Shared helper ─────────────────────────────────────────────────────────────
 
 /**
@@ -51,6 +77,7 @@ export const searchEmails = tool(
     // Hydrate any emails that are missing subject/from fields
     const hydrated = await Promise.all(
       result.map(async (item: any) => {
+        enrichFromPayload(item);
         const d = item.data || {};
         const messageId = d.id || item.entity_id;
 
