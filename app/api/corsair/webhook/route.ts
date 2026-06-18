@@ -29,9 +29,11 @@ function formatEventContent(event: ReturnType<typeof corsairWebhookEventSchema.p
         tags: ["calendar", "meeting"],
       };
     case "fireflies":
+      // Fireflies transcripts should use source: "meeting" for RAG compatibility
+      // The agent's search_meeting_transcripts tool filters by source: "meeting"
       return {
         text: `Meeting transcript: ${event.data?.title}\n\n${event.data?.transcript}`,
-        type: "transcript",
+        type: "meeting",
         people: event.data?.participants || [],
         tags: ["meeting", "transcript", "fireflies"],
       };
@@ -120,12 +122,38 @@ export async function POST(req: NextRequest) {
     ).catch(console.error);
   }
 
+  // Fireflies webhooks: notify dashboard and optionally forward to agent
+  if (content && event.plugin === "fireflies") {
+    // Notify dashboard of new meeting transcript
+    publishSync(event.tenantId, "meetings_updated", {
+      plugin: event.plugin,
+      type: event.type,
+      meetingId: event.data?.meetingId,
+      title: event.data?.title,
+    });
+
+    // Forward to agent for proper transcript ingestion (optional - agent webhooks handle this directly)
+    // This is a fallback in case Fireflies is configured to hit the Next.js endpoint
+    const AGENT_URL = process.env.AGENT_URL || "http://localhost:8000";
+    fetch(`${AGENT_URL}/webhooks?tenantId=${event.tenantId}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: rawBody,
+    }).catch((err) => {
+      console.warn("[Webhook] Failed to forward to agent:", err.message);
+    });
+  }
+
   if (content?.text) {
+    // For Fireflies, use "meeting" as source to match agent's search_meeting_transcripts tool
+    // which filters by source: "meeting" (not "fireflies")
+    const source = event.plugin === "fireflies" ? "meeting" : event.plugin;
+
     enqueueJob(
       "ingest_content",
       {
         content: content.text,
-        source: event.plugin,
+        source: source,
         type: content.type,
         metadata: {
           source_id: event.id,

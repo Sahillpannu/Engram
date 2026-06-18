@@ -161,3 +161,32 @@ export const jobQueue = pgTable(
     statusIdx: index("idx_job_queue_status").on(t.status, t.createdAt),
   })
 );
+
+/** Local-first meeting transcript cache — stores Fireflies/Zoom meeting data. */
+export const cachedMeetings = pgTable(
+  "cached_meetings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .references(() => users.id)
+      .notNull(),
+    tenantId: text("tenant_id").notNull(),
+    transcriptId: text("transcript_id").notNull().unique(),
+    title: text("title").notNull(),
+    date: timestamp("date").notNull(),
+    duration: integer("duration").default(0),
+    participants: jsonb("participants").$type<string[]>().default([]),
+    meetingLink: text("meeting_link"),
+    summaryOverview: text("summary_overview"),
+    actionItems: jsonb("action_items").$type<string[]>().default([]),
+    nextSteps: jsonb("next_steps").$type<string[]>().default([]),
+    transcriptText: text("transcript_text"),
+    source: text("source").notNull(), // 'fireflies' | 'zoom'
+    syncedAt: timestamp("synced_at").defaultNow().notNull(),
+  },
+  (t) => ({
+    uniqTenantTranscript: unique("uniq_tenant_transcript").on(t.tenantId, t.transcriptId),
+    tenantDateIdx: index("idx_cached_meetings_tenant_date").on(t.tenantId, t.date),
+    userIdIdx: index("idx_cached_meetings_user_id").on(t.userId),
+  })
+);

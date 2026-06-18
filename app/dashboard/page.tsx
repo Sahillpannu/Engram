@@ -23,6 +23,8 @@ type ActiveNav = 'inbox' | 'calendar' | 'zoom' | 'daily-brief' | 'teams' | 'inte
 
 const ONBOARDING_CONNECTED_INTEGRATIONS = new Set(['gmail', 'google_calendar']);
 
+const AGENT_URL = process.env.NEXT_PUBLIC_AGENT_URL || 'http://localhost:8000';
+
 const connectedNow = () => new Date();
 
 // ─── Initial Mock Connectors ─────────────────
@@ -1105,6 +1107,16 @@ export default function DashboardPage() {
               },
               ...prev.filter((item) => !item.text.includes(app.name)).slice(0, 4),
             ]);
+
+            // Trigger RAG sync for Zoom/Fireflies like Gmail OAuth callback does
+            if (id === 'zoom' || id === 'fireflies') {
+              const tenantId = getTenantId(userName, userEmail);
+              fetch(`${AGENT_URL}/rag/sync`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tenantId }),
+              }).catch((e) => console.error(`[Connect ${id}] RAG sync trigger failed:`, e));
+            }
           }
         } catch {
           // Polling errors are transient — ignore and retry.
@@ -1600,7 +1612,9 @@ export default function DashboardPage() {
             onRefetchCalendar={fetchCalendar}
             onSaveCalendarEvent={saveCalendarEvent}
             isZoomConnected={integrationApps.find(a => a.id === 'zoom')?.status === 'connected'}
+            isFirefliesConnected={integrationApps.find(a => a.id === 'fireflies')?.status === 'connected'}
             onConnectZoom={() => handleConnectIntegration('zoom')}
+            onConnectFireflies={() => handleConnectIntegration('fireflies')}
             tenantId={getTenantId(userName, userEmail)}
             selectedThreadId={threadFromUrl}
             onThreadSelect={(id) => setUrlState({ thread: id })}

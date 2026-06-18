@@ -110,17 +110,94 @@ Engram can:
 
 ## 🎥 Meeting Intelligence
 
-Integrations:
+Engram now has a **full meeting memory pipeline** — the third pillar alongside Gmail and Calendar. Zoom handles scheduling and metadata; Fireflies records and transcribes; both feed into long-term vector memory.
 
-- Zoom recordings
-- Fireflies transcripts
+### Architecture
 
-Capabilities:
+<div align="center">
 
-- Search meeting transcripts
-- Extract decisions and action items
-- Generate meeting insights
-- Schedule recorded meeting processing
+<img src="assets/meeting-intelligence-architecture.png" alt="Meeting Intelligence Architecture" width="900"/>
+
+*Zoom = meeting metadata & scheduling · Fireflies = bot join, transcript & AI summary · Both → PostgreSQL + Qdrant → Agent RAG*
+
+</div>
+
+### How It Works
+
+```
+Google Calendar
+       |
+       v
+Upcoming Events
+       |
+       +------------------+------------------+
+       |                                     |
+       v                                     v
+   Zoom Plugin                         Fireflies Plugin
+       |                                     |
+       +-- Meeting Metadata                  +-- Bot Joins Meeting
+       +-- Recordings                        +-- Transcript + AI Summary
+       +-- Zoom AI Summary (optional)        +-- transcriptionComplete Webhook
+       |                                     |
+       +------------------+------------------+
+                          |
+                          v
+               ingestMeetingTranscript
+                          |
+            +-------------+-------------+
+            |                           |
+            v                           v
+     PostgreSQL                  Qdrant
+   (cached_meetings)         (source: meeting)
+            |                           |
+            +-------------+-------------+
+                          |
+                          v
+              Engram Agent
+         search_meeting_transcripts
+```
+
+### Integrations
+
+| Plugin | Role | Auth |
+| --- | --- | --- |
+| **Zoom** | Create meetings, invite Fireflies bot via `addRegistrant`, read metadata & recordings | OAuth 2.0 (per-tenant via Corsair) |
+| **Fireflies** | Bot joins meetings, generates transcripts & AI summaries | API key (Corsair plugin) |
+
+**Design decision:** Fireflies is the source of truth for transcripts — not Zoom's `getSummary()`. Zoom is used for scheduling; Fireflies for meeting intelligence.
+
+### Capabilities
+
+- **Schedule recorded meetings** — Agent creates Zoom meeting and invites `fred@fireflies.ai` as a registrant
+- **Automatic transcript ingestion** — `transcriptionComplete` webhook → fetch transcript → chunk → embed → Qdrant
+- **PostgreSQL cache** — `cached_meetings` table for fast dashboard reads (zero-latency Meetings tab)
+- **Semantic search** — `search_meeting_transcripts` queries vector memory by topic, date, participants
+- **List upcoming meetings** — Combines Zoom + Calendar events with meeting links
+- **Real-time dashboard** — Meetings tab shows live data with SSE refresh (no mock data)
+- **Action item extraction** — Summaries, action items, and next steps stored in metadata
+
+### End-to-End Flow
+
+1. User asks agent: *"Schedule a recorded product sync tomorrow at 3pm"*
+2. Agent creates Zoom meeting via Corsair `zoom.api.meetings.create`
+3. Fireflies bot invited via `zoom.api.meetings.addRegistrant({ email: "fred@fireflies.ai" })`
+4. Meeting happens — Fireflies bot joins, records, transcribes
+5. `transcriptionComplete` webhook fires → `ingestMeetingTranscript(tenantId, transcriptId)`
+6. Transcript stored in **Qdrant** (`source: "meeting"`) + **PostgreSQL** (`cached_meetings`)
+7. Dashboard Meetings tab updates via SSE
+8. User asks: *"What did we decide in last week's product meeting?"* → Agent searches Qdrant and answers
+
+### Key Files
+
+| Component | Path |
+| --- | --- |
+| Ingestion pipeline | `agent/src/ingestion/meetings.ts` |
+| Agent tools | `agent/src/tools/meetings.ts` |
+| Webhook hooks | `agent/src/lib/corsair.ts` |
+| Meetings API | `app/api/corsair/meetings/route.ts` |
+| Dashboard UI | `components/dashboard/ZoomWorkspace.tsx` |
+| DB schema | `lib/schema.ts` (`cached_meetings`) |
+| Webhook setup | `agent/scripts/setup-fireflies-webhook.ts` |
 
 ---
 
@@ -164,7 +241,7 @@ Features:
 
 # 🔧 Agent Tools
 
-Engram currently includes **22 specialized tools**.
+Engram currently includes **23 specialized tools**.
 
 ## Knowledge Tools
 
@@ -189,9 +266,10 @@ Engram currently includes **22 specialized tools**.
 
 ## Meeting Tools
 
-- Schedule recorded Zoom meetings
-- Search transcripts
-- Analyze discussions
+- Schedule recorded Zoom meetings (Zoom create + Fireflies bot invite)
+- Search meeting transcripts (semantic + cache)
+- List upcoming meetings (Zoom + Calendar)
+- Analyze discussions, action items, and decisions
 
 ## Daily Intelligence Tools
 
@@ -372,6 +450,18 @@ Stores:
 
 ---
 
+### cached_meetings
+
+Local-first meeting transcript cache (mirrors `cached_emails` / `cached_calendar_events`):
+
+- Transcript ID, title, date, duration
+- Participants, meeting link
+- Summary overview, action items, next steps
+- Full transcript text
+- Source (`fireflies` | `zoom`)
+
+---
+
 ## Qdrant Vector Database
 
 Stores:
@@ -488,7 +578,20 @@ CORSAIR_INSTANCE_ID=
 
 FIREFLIES_API_KEY=
 
+# Public URL for Fireflies webhook registration (use ngrok for local dev)
+AGENT_PUBLIC_URL=http://localhost:8000
+
+# Set to "true" to enable mock data fallbacks when APIs fail (dev/demo only)
+DEMO_MODE=false
+
 PORT=8000
+```
+
+Register Fireflies webhooks after starting the agent:
+
+```bash
+cd agent
+pnpm tsx scripts/setup-fireflies-webhook.ts
 ```
 
 ---
@@ -559,7 +662,11 @@ Connect your Google Workspace account and start building your AI brain.
 - ✅ Google Calendar integration
 - ✅ Daily intelligence generation
 - ✅ Long-term vector memory
-- ✅ Meeting transcript intelligence
+- ✅ Meeting transcript intelligence (Zoom + Fireflies full pipeline)
+- ✅ Meeting memory in Qdrant + PostgreSQL cache
+- ✅ Real-time Meetings dashboard (no mock data)
+- ✅ Fireflies webhook ingestion (`transcriptionComplete`)
+- ✅ Agent tools: `search_meeting_transcripts`, `list_upcoming_meetings`, `schedule_recorded_meeting`
 
 ## Upcoming
 

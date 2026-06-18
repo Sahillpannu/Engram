@@ -11,7 +11,7 @@ import { searchSlack, postToSlack } from "../tools/slack.js";
 import { searchWeb, saveResearchToNotion } from "../tools/research.js";
 import { createIssue, listIssues } from "../tools/linear.js";
 import { searchNotion, createNotionPage } from "../tools/notion.js";
-import { searchMeetingTranscripts, scheduleRecordedMeeting } from "../tools/meetings.js";
+import { searchMeetingTranscripts, scheduleRecordedMeeting, listUpcomingMeetings } from "../tools/meetings.js";
 import { proposeCalendarEvent,
   proposeZoomMeeting,
   proposeReminder,
@@ -163,7 +163,8 @@ TOOL USAGE RULES — follow these strictly:
 4. When the user asks about availability or free time — you MUST call get_availability.
 5. Only call query_knowledge_base for questions about past conversations, saved research, or company knowledge — NOT for live calendar or email data.
 6. When the user asks to search or query past meetings, standups, discussions, or transcripts — you MUST call search_meeting_transcripts.
-7. When the user asks to schedule a recorded meeting or create a Zoom call with recording — use propose_zoom_meeting to show a confirmation card. Only use schedule_recorded_meeting after the user has confirmed via the UI.
+7. When the user asks about upcoming meetings, what's on their schedule, or what meetings are coming up — you MUST call list_upcoming_meetings.
+8. When the user asks to schedule a recorded meeting or create a Zoom call with recording — use propose_zoom_meeting to show a confirmation card. Only use schedule_recorded_meeting after the user has confirmed via the UI.
 8. When the user asks to set a reminder — use propose_reminder to show a confirmation card. Do NOT create reminders directly.
 9. When composing an email — use draft_email (NOT send_email). The UI shows Send/Edit buttons on the draft card. Do NOT ask the user to type "yes, send it" or similar confirmation text.
 

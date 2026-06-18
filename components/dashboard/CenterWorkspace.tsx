@@ -106,7 +106,9 @@ interface CenterWorkspaceProps {
     location?: string;
   }) => Promise<unknown>;
   isZoomConnected?: boolean;
+  isFirefliesConnected?: boolean;
   onConnectZoom?: () => void;
+  onConnectFireflies?: () => void;
   tenantId?: string;
   selectedThreadId?: string | null;
   onThreadSelect?: (threadId: string | null) => void;
@@ -138,7 +140,9 @@ export default function CenterWorkspace({
   onRefetchCalendar,
   onSaveCalendarEvent,
   isZoomConnected = false,
+  isFirefliesConnected = false,
   onConnectZoom,
+  onConnectFireflies,
   tenantId,
   selectedThreadId,
   onThreadSelect,
@@ -952,7 +956,10 @@ export default function CenterWorkspace({
         isDarkMode={isDarkMode}
         colors={colors}
         isZoomConnected={!!isZoomConnected}
+        isFirefliesConnected={!!isFirefliesConnected}
         onConnectZoom={onConnectZoom || (() => {})}
+        onConnectFireflies={onConnectFireflies || (() => {})}
+        tenantId={tenantId || ''}
         onSendMessage={onSendMessage}
       />
     );
