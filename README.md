@@ -723,6 +723,10 @@ Built using:
 
 - **Demo Video:** https://x.com/hiteshdhayall/status/2067598078614614055
 
+### YC Video
+
+- **YC Video:** [YC style video.mp4](./YC%20style%20video.mp4) (repo root)
+
 ### Demo Strategy
 
 **Target length:** 0:00–1:30
