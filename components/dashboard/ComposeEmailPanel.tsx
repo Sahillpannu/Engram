@@ -6,7 +6,7 @@ import { ChevronLeft, Sparkles, ArrowUp, Loader2, Send } from 'lucide-react';
 interface ComposeEmailPanelProps {
   isDarkMode: boolean;
   userEmail?: string;
-  tenantId?: string;
+  tenantId: string;
   onClose: () => void;
 }
 
@@ -52,7 +52,7 @@ function parseDraftFromText(text: string): { to?: string; subject?: string; body
 export default function ComposeEmailPanel({
   isDarkMode,
   userEmail = '',
-  tenantId = 'default',
+  tenantId,
   onClose,
 }: ComposeEmailPanelProps) {
   const t = isDarkMode ? theme.dark : theme.light;

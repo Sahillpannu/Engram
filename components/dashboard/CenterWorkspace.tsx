@@ -125,7 +125,7 @@ export default function CenterWorkspace({
   onSaveCalendarEvent,
   isZoomConnected = false,
   onConnectZoom,
-  tenantId = 'hitesh',
+  tenantId,
 }: CenterWorkspaceProps) {
   const colors = isDarkMode ? {
     bg: '#141517',
@@ -250,7 +250,7 @@ export default function CenterWorkspace({
         <ComposeEmailPanel
           isDarkMode={isDarkMode}
           userEmail={userEmail}
-          tenantId={tenantId}
+          tenantId={tenantId ?? 'default'}
           onClose={() => setShowComposeDraft(false)}
         />
       );
@@ -840,7 +840,7 @@ export default function CenterWorkspace({
     return (
       <DailyBriefWorkspace
         isDarkMode={isDarkMode}
-        tenantId={tenantId || 'hitesh'}
+        tenantId={tenantId ?? 'default'}
       />
     );
   }

@@ -5,7 +5,10 @@ import { corsairInstance as corsair } from "@/lib/corsair";
 export async function POST(req: Request) {
   const timestamp = new Date().toISOString();
   const url = new URL(req.url);
-  const tenantId = url.searchParams.get("tenantId") ?? "hitesh";
+  const tenantId = url.searchParams.get("tenantId");
+  if (!tenantId) {
+    return NextResponse.json({ error: "Missing tenantId" }, { status: 400 });
+  }
 
   console.log(`[Corsair Webhook] [${timestamp}] Incoming webhook request for tenantId: ${tenantId}`);
   

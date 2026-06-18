@@ -404,6 +404,18 @@ export default function DashboardPage() {
   }, [activeNav, userEmail]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('connected') === 'google') {
+      const token = localStorage.getItem('token');
+      if (token) {
+        loadIntegrationStatuses(token);
+      }
+      window.history.replaceState({}, '', '/dashboard');
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
     if (typeof window !== 'undefined') {
       const handleResize = () => setWindowWidth(window.innerWidth);
       window.addEventListener('resize', handleResize);
@@ -877,6 +889,29 @@ export default function DashboardPage() {
     ]);
 
     try {
+      // Gmail and Calendar share the custom Google OAuth flow (correct tenant ID).
+      if (id === 'gmail' || id === 'google_calendar') {
+        const res = await fetch('/api/integrations/gmail/connect', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ returnTo: '/dashboard' }),
+        });
+        const data = await res.json() as { authUrl?: string; connectUrl?: string; error?: string };
+        const redirectUrl = data.authUrl || data.connectUrl;
+        if (!redirectUrl) {
+          setIntegrationApps((prev) =>
+            prev.map((a) => (a.id === id ? { ...a, status: 'not_connected' } : a))
+          );
+          console.error(`[Connect ${id}] Failed:`, data.error || 'No OAuth URL');
+          return;
+        }
+        window.location.href = redirectUrl;
+        return;
+      }
+
       const res = await fetch(`/api/integrations/${id}/connect`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },

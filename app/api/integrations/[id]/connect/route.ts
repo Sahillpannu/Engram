@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { corsairInstance } from "@/lib/corsair"
+import { corsairInstance, getTenantIdFromPayload } from "@/lib/corsair"
 import { getIntegrationById } from "@/lib/integrations/registry"
 import { requirePremiumAccess } from "@/lib/auth"
 
@@ -23,18 +23,7 @@ export async function POST(
     const { id } = await params
 
     const payload = await requirePremiumAccess(req)
-    
-    // Derive tenant ID identically to the frontend dashboard page to avoid mismatching.
-    const name = payload.name;
-    const email = payload.email;
-    let tenantId = "default";
-    if (name) {
-      const firstWord = name.trim().split(/\s+/)[0].toLowerCase();
-      if (firstWord) tenantId = firstWord;
-    } else if (email) {
-      const prefix = email.split('@')[0].toLowerCase();
-      if (prefix) tenantId = prefix;
-    }
+    const tenantId = getTenantIdFromPayload(payload.name, payload.email)
 
     const integration = getIntegrationById(id)
 

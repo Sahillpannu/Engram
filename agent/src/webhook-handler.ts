@@ -69,7 +69,15 @@ export async function handleWebhook(
   body: Record<string, unknown> | string,
   query: { tenantId?: string; [key: string]: string | string[] | undefined } = {}
 ): Promise<WebhookHandlerResult> {
-  const tenantId = (query.tenantId as string | undefined) ?? "hitesh";
+  const tenantId = query.tenantId as string | undefined
+  if (!tenantId) {
+    console.error("[WEBHOOK] Missing tenantId query param — rejecting")
+    return {
+      plugin: "gmail",
+      action: "notification_rejected",
+      response: { ok: false, error: "Missing tenantId" },
+    }
+  }
 
   // Parse the Pub/Sub envelope
   const pubsub = body as PubSubBody;

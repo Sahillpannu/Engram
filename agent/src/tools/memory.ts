@@ -5,9 +5,12 @@ import { ContextChunk } from "../lib/qdrant.js";
 
 export const queryKnowledgeBase = tool(
   async ({ query, tenant_id, source, limit = 5, category, exclude_categories }): Promise<ContextChunk[]> => {
+    if (!tenant_id) {
+      throw new Error("tenant_id is required for query_knowledge_base")
+    }
     const results = await searchMemory(
       query,
-      tenant_id || "hitesh",
+      tenant_id,
       source,
       limit,
       category,

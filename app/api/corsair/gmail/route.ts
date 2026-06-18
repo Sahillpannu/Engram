@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { corsairInstance } from "@/lib/corsair"
+import { corsairInstance, getTenantIdFromPayload } from "@/lib/corsair"
 import { requirePremiumAccess } from "@/lib/auth"
 
 type GmailDbData = {
@@ -51,23 +51,24 @@ function getErrorMessage(error: unknown): string {
 }
 
 export async function GET(req: NextRequest) {
+  let payload
   try {
-    await requirePremiumAccess(req)
+    payload = await requirePremiumAccess(req)
   } catch (err: unknown) {
     return NextResponse.json({ error: getErrorMessage(err) || "Unauthorized" }, { status: 403 })
   }
 
   try {
+    const tenantId = getTenantIdFromPayload(payload.name, payload.email)
     const { searchParams } = new URL(req.url)
-    const userId = searchParams.get("userId")
+    const requestedUserId = searchParams.get("userId")
+    if (requestedUserId && requestedUserId !== tenantId) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    }
     const query = searchParams.get("query") || ""
     const limit = parseInt(searchParams.get("limit") || "50") // bumped from 20
 
-    if (!userId) {
-      return NextResponse.json({ error: "userId is required" }, { status: 400 })
-    }
-
-    const t = corsairInstance.tenant(userId)
+    const t = corsairInstance.tenant(tenantId)
     const dbReadLimit = Math.max(limit, 100)
 
     // Pre-sync: pull latest 50 emails from Gmail API into Corsair DB
@@ -78,7 +79,7 @@ export async function GET(req: NextRequest) {
         labelIds: ["INBOX"],
         q: "category:primary",
       });
-      console.log(`[Gmail] Pre-synced 50 messages for tenant: ${userId}`);
+      console.log(`[Gmail] Pre-synced 50 messages for tenant: ${tenantId}`);
     } catch (syncErr: unknown) {
       console.warn(`[Gmail] Pre-sync warning:`, getErrorMessage(syncErr));
     }

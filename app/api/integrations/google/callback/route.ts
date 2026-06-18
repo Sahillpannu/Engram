@@ -32,11 +32,15 @@ export async function GET(req: NextRequest) {
 
   let tenantId = ""
   let userId = ""
+  let returnTo = "/onboarding"
   try {
     if (stateStr.startsWith("{")) {
       const parsed = JSON.parse(stateStr)
       tenantId = parsed.tenantId
       userId = parsed.userId
+      if (typeof parsed.returnTo === "string" && parsed.returnTo.startsWith("/")) {
+        returnTo = parsed.returnTo
+      }
     } else {
       tenantId = stateStr
     }
@@ -217,6 +221,7 @@ export async function GET(req: NextRequest) {
     }).catch((e) => console.error("[google/callback] RAG sync trigger failed:", e))
   }
 
-  // ── Step 4: Redirect back to onboarding ──────────────────────────────────
-  return NextResponse.redirect(`${APP_URL}/onboarding?connected=google`)
+  // ── Step 4: Redirect back to the page that initiated OAuth ───────────────
+  const separator = returnTo.includes("?") ? "&" : "?"
+  return NextResponse.redirect(`${APP_URL}${returnTo}${separator}connected=google`)
 }

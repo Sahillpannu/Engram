@@ -23,6 +23,16 @@ export async function POST(req: NextRequest) {
     const payload = await requirePremiumAccess(req)
     const tenantId = getTenantIdFromPayload(payload.name, payload.email)
 
+    let returnTo = "/onboarding"
+    try {
+      const body = await req.json().catch(() => ({}))
+      if (body?.returnTo && typeof body.returnTo === "string" && body.returnTo.startsWith("/")) {
+        returnTo = body.returnTo
+      }
+    } catch {
+      // use default returnTo
+    }
+
     const clientId = process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
 
@@ -33,7 +43,7 @@ export async function POST(req: NextRequest) {
 
     const redirectUri = `${appUrl}/api/integrations/google/callback`
 
-    const stateObj = { tenantId, userId: payload.id }
+    const stateObj = { tenantId, userId: payload.id, returnTo }
     const params = new URLSearchParams({
       client_id: clientId,
       redirect_uri: redirectUri,

@@ -520,8 +520,11 @@ app.post("/webhooks", async (c) => {
     headers[key] = value;
   });
 
-  // Read optional tenantId from query params (no default — should always be passed)
-  const tenantId = c.req.query("tenantId") ?? "default";
+  const tenantId = c.req.query("tenantId");
+  if (!tenantId) {
+    console.error("[WEBHOOK] Missing tenantId query param");
+    return c.json({ error: "Missing tenantId" }, 400);
+  }
 
   console.log(`[WEBHOOK] Incoming webhook — tenantId=${tenantId}, keys=${Object.keys(body).join(",")}`);
 
@@ -645,8 +648,8 @@ console.log("Tenant: dynamic per-request (from tenant_id body field)");
 
 await ensureCollection();
 
-// TODO(multi-tenant): "hitesh" fallback should be removed once daily summaries are generated dynamically per active user.
-const KNOWN_TENANTS = (process.env.KNOWN_TENANTS || "hitesh")
+// TODO(multi-tenant): populate KNOWN_TENANTS from active users once dynamic scheduling exists.
+const KNOWN_TENANTS = (process.env.KNOWN_TENANTS || "")
   .split(",")
   .map((tenantId) => tenantId.trim())
   .filter(Boolean);

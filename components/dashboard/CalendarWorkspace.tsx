@@ -81,34 +81,18 @@ export default function CalendarWorkspace({
   });
   const [isSaving, setIsSaving] = React.useState(false);
   const [saveError, setSaveError] = React.useState<string | null>(null);
-  const [events, setEvents] = React.useState<any[]>([]);
-  const [isLoadingLocalEvents, setIsLoadingLocalEvents] = React.useState(false);
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
 
-  const fetchLocalEvents = React.useCallback(async () => {
-    setIsLoadingLocalEvents(true);
-    try {
-      const start = new Date(year, month, 1);
-      const end = new Date(year, month + 1, 1);
-      const res = await fetch(`/api/calendar/events?timeMin=${start.toISOString()}&timeMax=${end.toISOString()}`);
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data)) {
-          setEvents(data);
-        }
-      }
-    } catch (err) {
-      console.error("Error fetching local calendar events:", err);
-    } finally {
-      setIsLoadingLocalEvents(false);
-    }
-  }, [year, month]);
-
-  React.useEffect(() => {
-    fetchLocalEvents();
-  }, [fetchLocalEvents]);
+  const eventsInMonth = React.useMemo(() => {
+    return calendarEvents.filter((event) => {
+      const start = event.start?.dateTime || event.start?.date;
+      if (!start) return false;
+      const eventDate = new Date(start);
+      return eventDate.getFullYear() === year && eventDate.getMonth() === month;
+    });
+  }, [calendarEvents, year, month]);
 
   const monthNames = [
     "January", "February", "March", "April", "May", "June",
@@ -172,7 +156,7 @@ export default function CalendarWorkspace({
            eventDate.getDate() === date.getDate();
   };
 
-  const filteredEvents = events.filter((event: CalendarEvent) => {
+  const filteredEvents = eventsInMonth.filter((event: CalendarEvent) => {
     if (!searchEventQuery) return true;
     const title = (event.summary || event.title || '').toLowerCase();
     const desc = (event.description || '').toLowerCase();
@@ -253,7 +237,7 @@ export default function CalendarWorkspace({
         location: eventForm.location,
       });
 
-      fetchLocalEvents();
+      onRefetchCalendar?.();
       handleModalClose();
     } catch (err: any) {
       setSaveError(err.message || 'Failed to save event');
@@ -489,14 +473,14 @@ export default function CalendarWorkspace({
         </div>
 
         {/* Loader or Connect calendar states */}
-        {isLoadingLocalEvents || isLoadingCalendar ? (
+        {isLoadingCalendar ? (
           <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: colors.subText }}>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
               <Calendar size={36} className="animate-pulse" style={{ opacity: 0.6 }} />
               <span style={{ fontSize: '13px' }}>Syncing Google Calendar...</span>
             </div>
           </div>
-        ) : calendarError === "Calendar not connected" ? (
+        ) : calendarConnectUrl || calendarError?.toLowerCase().includes('not connected') ? (
           <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px' }}>
             <div style={{
               maxWidth: '360px',
