@@ -125,11 +125,16 @@ export default function ChatWindow({
   ];
 
   const firstName = userName.split(' ')[0] || userName;
-  const hour = new Date().getHours();
-  const timeGreeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-  const greetingLine = unreadCount > 0
-    ? `${timeGreeting}, ${firstName}. You have ${unreadCount} unread email${unreadCount === 1 ? '' : 's'}.`
-    : `${timeGreeting}, ${firstName}. Your inbox is clear.`;
+  const [greetingLine, setGreetingLine] = React.useState(`Welcome, ${firstName}.`);
+
+  React.useEffect(() => {
+    const hour = new Date().getHours();
+    const timeGreeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+    const greeting = unreadCount > 0
+      ? `${timeGreeting}, ${firstName}. You have ${unreadCount} unread email${unreadCount === 1 ? '' : 's'}.`
+      : `${timeGreeting}, ${firstName}. Your inbox is clear.`;
+    setGreetingLine(greeting);
+  }, [firstName, unreadCount]);
 
   const brandGreen = isDarkMode ? '#34D399' : '#3E5346';
 
