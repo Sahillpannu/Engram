@@ -3,8 +3,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import MemorySidebar, { Connector, getMemorySidebarWidth } from '@/components/dashboard/MemorySidebar';
+import Sidebar from '@/components/dashboard/Sidebar';
+import { Connector } from '@/components/dashboard/types';
+import EmailWorkspaceDropdown from '@/components/dashboard/EmailWorkspaceDropdown';
 import { isEmailUnread } from '@/components/dashboard/sidebarStyles';
+import { Search, Check, AlertCircle, Sparkles } from 'lucide-react';
 import CenterWorkspace, { CalendarEvent } from '@/components/dashboard/CenterWorkspace';
 import ChatWindow, { ChatMessage } from '@/components/dashboard/ChatWindow';
 import PromptInput from '@/components/dashboard/PromptInput';
@@ -22,6 +25,17 @@ import { INTEGRATIONS_REGISTRY } from '@/lib/integrations/registry';
 type ActiveNav = 'inbox' | 'calendar' | 'zoom' | 'daily-brief' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null;
 
 const ONBOARDING_CONNECTED_INTEGRATIONS = new Set(['gmail', 'google_calendar']);
+
+const integrationCategories = [
+  { id: 'all', label: 'All' },
+  { id: 'msg', label: 'Messaging & Support' },
+  { id: 'ecommerce', label: 'E-commerce & Payments' },
+  { id: 'crm', label: 'CRM & Sales' },
+  { id: 'project', label: 'Project & Workflow' },
+  { id: 'ai', label: 'AI & Automation' },
+  { id: 'analytics', label: 'Analytics & Monitoring' },
+  { id: 'collab', label: 'Collaboration & Docs' },
+];
 
 const AGENT_URL = process.env.NEXT_PUBLIC_AGENT_URL || 'http://localhost:8000';
 
@@ -212,12 +226,7 @@ export default function DashboardPage() {
     actionIndex: number;
     action: EmailDraftAction;
   } | null>(null);
-  const [windowWidth, setWindowWidth] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return window.innerWidth;
-    }
-    return 1200;
-  });
+  const [windowWidth, setWindowWidth] = useState(1200);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [activeNav, setActiveNav] = useState<ActiveNav>('inbox');
   const [selectedCategories, setSelectedCategories] = useState<string[]>([
@@ -522,6 +531,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
+      setWindowWidth(window.innerWidth);
       const handleResize = () => setWindowWidth(window.innerWidth);
       window.addEventListener('resize', handleResize);
       return () => window.removeEventListener('resize', handleResize);
@@ -1420,7 +1430,10 @@ export default function DashboardPage() {
     router.push('/login');
   };
 
-  const sidebarWidth = getMemorySidebarWidth(activeNav, isMobile);
+  const isSubPanelActive = activeNav === 'inbox' || activeNav === 'integrations';
+  const sidebarBaseWidth = 220;
+  const subPanelWidth = 240;
+  const sidebarWidth = isSubPanelActive ? (sidebarBaseWidth + subPanelWidth) : sidebarBaseWidth;
 
   const inboxUnreadCount = React.useMemo(() => {
     const junkPatterns = [
@@ -1501,50 +1514,279 @@ export default function DashboardPage() {
         />
       )}
 
-      {/* 1. Left Memory & Connectors Sidebar (440px) */}
+      {/* 1. Left Consolidated Sidebar */}
       <div
         style={{
           position: 'fixed',
           left: 0,
           top: 0,
           height: '100vh',
-          width: isMobile ? sidebarWidth : sidebarWidth,
+          width: `${sidebarBaseWidth}px`,
           zIndex: 50,
           transform: isMobile ? (isSidebarOpen ? 'translateX(0)' : 'translateX(-100%)') : 'none',
           transition: isMobile ? 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)' : 'width 0.2s ease',
           overflow: 'hidden',
+          backgroundColor: isDarkMode ? '#0D0D0D' : '#F7F5F0',
+          borderRight: `1px solid ${isDarkMode ? '#2A2B2E' : '#DDD9D0'}`,
         }}
       >
-        <MemorySidebar
-          connectors={connectors}
-          integrationApps={integrationApps}
-          onNewThought={() => {
-            handleNewThought();
-            if (isMobile) setIsSidebarOpen(false);
-          }}
-          onConnect={handleConnect}
-          isDarkMode={isDarkMode}
-          onToggleTheme={() => setIsDarkMode(prev => !prev)}
+        <Sidebar
           isMobile={isMobile}
+          isDarkMode={isDarkMode}
           activeNav={activeNav}
           setActiveNav={setActiveNav}
-          selectedCategories={selectedCategories}
-          setSelectedCategories={setSelectedCategories}
-          searchQuery={searchQuery}
-          setSearchQuery={setSearchQuery}
           activeChannel={activeChannel}
           setActiveChannel={setActiveChannel}
-          activeWorkspace={activeWorkspace}
-          onSelectWorkspace={handleSelectWorkspace}
-          isEmailExpanded={isEmailExpanded}
-          onToggleEmailExpand={() => setIsEmailExpanded(prev => !prev)}
+          onToggleTheme={() => setIsDarkMode(prev => !prev)}
           onLogout={handleLogout}
           userName={userName}
           userInitials={userInitials}
-          inboxUnreadCount={inboxUnreadCount}
-          draftsCount={draftsCount}
+          userEmail={userEmail}
         />
       </div>
+
+      {/* 1.5. Dynamic Sub-Panel */}
+      {!isMobile && isSubPanelActive && (
+        <div
+          style={{
+            position: 'fixed',
+            left: `${sidebarBaseWidth}px`,
+            top: 0,
+            height: '100vh',
+            width: `${subPanelWidth}px`,
+            zIndex: 49,
+            backgroundColor: isDarkMode ? '#141517' : '#EFECE6',
+            borderRight: `1px solid ${isDarkMode ? '#2A2B2E' : '#DDD9D0'}`,
+            display: 'flex',
+            flexDirection: 'column',
+            padding: '16px 12px',
+            boxSizing: 'border-box',
+            overflowY: 'auto',
+          }}
+          className="custom-scrollbar"
+        >
+          {activeNav === 'inbox' && (
+            <>
+              {/* Search box */}
+              <div style={{ position: 'relative', marginBottom: '18px' }}>
+                <Search size={14} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: isDarkMode ? '#64748B' : '#928E85' }} />
+                <input
+                  type="text"
+                  placeholder="Search here"
+                  style={{
+                    width: '100%',
+                    height: '38px',
+                    borderRadius: '8px',
+                    border: `1px solid ${isDarkMode ? '#2A2B2E' : '#DDD9D0'}`,
+                    backgroundColor: isDarkMode ? '#202124' : '#EAE5DB',
+                    paddingLeft: '32px',
+                    fontSize: '13px',
+                    outline: 'none',
+                    color: isDarkMode ? '#CBD5E1' : '#43403A',
+                    boxSizing: 'border-box',
+                  }}
+                />
+              </div>
+
+              <EmailWorkspaceDropdown
+                isExpanded={isEmailExpanded}
+                onToggleExpand={() => setIsEmailExpanded(prev => !prev)}
+                activeWorkspace={activeWorkspace}
+                onSelectWorkspace={handleSelectWorkspace}
+                isMobile={isMobile}
+                isDarkMode={isDarkMode}
+                inboxUnreadCount={inboxUnreadCount}
+                draftsCount={draftsCount}
+              />
+            </>
+          )}
+
+          {activeNav === 'integrations' && (
+            <>
+              {/* Search box */}
+              <div style={{ position: 'relative', marginBottom: '18px' }}>
+                <Search size={14} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: isDarkMode ? '#64748B' : '#928E85' }} />
+                <input
+                  type="text"
+                  placeholder="Search here"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  style={{
+                    width: '100%',
+                    height: '38px',
+                    borderRadius: '8px',
+                    border: `1px solid ${isDarkMode ? '#2A2B2E' : '#DDD9D0'}`,
+                    backgroundColor: isDarkMode ? '#202124' : '#EAE5DB',
+                    paddingLeft: '32px',
+                    fontSize: '13px',
+                    outline: 'none',
+                    color: isDarkMode ? '#CBD5E1' : '#43403A',
+                    boxSizing: 'border-box',
+                  }}
+                />
+              </div>
+
+              {/* Overview Section */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', padding: '0 4px' }}>
+                <span style={{ fontSize: '14px', fontWeight: 700, color: isDarkMode ? '#F1F5F9' : '#2D2B26' }}>Overview</span>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', marginBottom: '24px' }}>
+                {/* Connected */}
+                <div
+                  style={{
+                    height: '32px',
+                    padding: '0 8px',
+                    borderRadius: '6px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
+                    <Check size={14} style={{ color: isDarkMode ? '#34D399' : '#3E5346' }} />
+                    <span style={{ fontSize: '13px', fontWeight: 500, color: isDarkMode ? '#CBD5E1' : '#43403A' }}>Connected</span>
+                  </div>
+                  <span style={{
+                    fontSize: '10px',
+                    color: isDarkMode ? '#34D399' : '#3E5346',
+                    fontWeight: 600,
+                    backgroundColor: isDarkMode ? 'rgba(16, 185, 129, 0.15)' : 'rgba(62, 83, 70, 0.12)',
+                    padding: '1px 6px',
+                    borderRadius: '99px',
+                  }}>
+                    {integrationApps ? integrationApps.filter(a => a.status === 'connected').length : 0}
+                  </span>
+                </div>
+
+                {/* Error */}
+                <div
+                  style={{
+                    height: '32px',
+                    padding: '0 8px',
+                    borderRadius: '6px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
+                    <AlertCircle size={14} style={{ color: '#EF4444' }} />
+                    <span style={{ fontSize: '13px', fontWeight: 500, color: isDarkMode ? '#CBD5E1' : '#43403A' }}>Error</span>
+                  </div>
+                  <span style={{
+                    fontSize: '10px',
+                    color: '#EF4444',
+                    fontWeight: 600,
+                    backgroundColor: isDarkMode ? '#1E1B1B' : '#FEF2F2',
+                    padding: '1px 6px',
+                    borderRadius: '99px',
+                  }}>
+                    {integrationApps ? integrationApps.filter(a => a.status === 'error').length : 0}
+                  </span>
+                </div>
+
+                {/* Recommended */}
+                <div
+                  style={{
+                    height: '32px',
+                    padding: '0 8px',
+                    borderRadius: '6px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
+                    <Sparkles size={14} style={{ color: '#F59E0B' }} />
+                    <span style={{ fontSize: '13px', fontWeight: 500, color: isDarkMode ? '#CBD5E1' : '#43403A' }}>Recommended</span>
+                  </div>
+                  <span style={{
+                    fontSize: '10px',
+                    color: '#D97706',
+                    fontWeight: 600,
+                    backgroundColor: isDarkMode ? '#2D220F' : '#FEF3C7',
+                    padding: '1px 6px',
+                    borderRadius: '99px',
+                  }}>
+                    3
+                  </span>
+                </div>
+              </div>
+
+              {/* Categories Section */}
+              <div style={{
+                fontSize: '11px',
+                fontWeight: 700,
+                color: isDarkMode ? '#475569' : '#9A958C',
+                textTransform: 'uppercase',
+                letterSpacing: '0.7px',
+                paddingLeft: '4px',
+                marginBottom: '10px',
+              }}>
+                Categories
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', paddingLeft: '4px' }}>
+                {integrationCategories.map(cat => {
+                  const isChecked = cat.id === 'all' 
+                    ? selectedCategories.length === integrationCategories.length - 1
+                    : selectedCategories.length === 1 && selectedCategories[0] === cat.id;
+                  
+                  const toggleCategory = (id: string) => {
+                    if (id === 'all') {
+                      setSelectedCategories(integrationCategories.filter(c => c.id !== 'all').map(c => c.id));
+                    } else {
+                      setSelectedCategories([id]);
+                    }
+                  };
+
+                  return (
+                    <div
+                      key={cat.id}
+                      onClick={() => toggleCategory(cat.id)}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '10px',
+                        padding: '6px 0',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <div style={{
+                        width: '15px',
+                        height: '15px',
+                        borderRadius: '4px',
+                        border: isChecked ? 'none' : (isDarkMode ? '1px solid #475569' : '1px solid #CBD5E1'),
+                        backgroundColor: isChecked ? (isDarkMode ? '#10B981' : '#3E5346') : 'transparent',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: '#FFFFFF',
+                        flexShrink: 0,
+                        transition: 'all 0.1s ease',
+                      }}>
+                        {isChecked && <Check size={10} strokeWidth={4} />}
+                      </div>
+                      <span style={{
+                        fontSize: '13px',
+                        fontWeight: 500,
+                        color: isDarkMode ? '#94A3B8' : '#4B5563',
+                        userSelect: 'none',
+                      }}>
+                        {cat.label}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       {/* 2. Center AI Cortex (Main Area) */}
       <div

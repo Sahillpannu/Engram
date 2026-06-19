@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Network, ExternalLink } from 'lucide-react';
-import { Connector } from './MemorySidebar';
+import { Connector } from './types';
 import { Memory } from './MemoryCard';
 
 interface Node {

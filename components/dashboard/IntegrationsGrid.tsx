@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Connector } from './MemorySidebar';
+import { Connector } from './types';
 import { MoreHorizontal, Check, RefreshCw } from 'lucide-react';
 
 // Inline SVGs for Integration Logos
