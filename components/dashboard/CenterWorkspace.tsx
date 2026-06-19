@@ -3,7 +3,6 @@ import CalendarWorkspace from './CalendarWorkspace';
 import ZoomWorkspace from './ZoomWorkspace';
 import DailyBriefWorkspace from './DailyBriefWorkspace';
 import ComposeEmailPanel from './ComposeEmailPanel';
-import ContactContextSidebar from './ContactContextSidebar';
 import { TRIAGE_BADGE_STYLES } from '@/lib/triage-styles';
 import type { TriagePriority } from '@/lib/webhook-schemas';
 import { parseSenderDisplayName, isEmailUnread } from './sidebarStyles';
@@ -329,7 +328,6 @@ export default function CenterWorkspace({
       }
 
       return (
-        <div style={{ display: 'flex', height: '100%', overflow: 'hidden' }}>
         <div style={{ flex: 1, padding: '32px', height: '100%', overflowY: 'auto' }}>
           {/* Back Button */}
           <button
@@ -535,12 +533,6 @@ export default function CenterWorkspace({
               </div>
             </div>
           </div>
-        </div>
-        <ContactContextSidebar
-          isDarkMode={isDarkMode}
-          selectedEmail={selectedEmail}
-          calendarEvents={calendarEvents}
-        />
         </div>
       );
     }
