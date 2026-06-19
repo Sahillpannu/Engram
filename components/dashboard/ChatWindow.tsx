@@ -136,7 +136,7 @@ export default function ChatWindow({
     setGreetingLine(greeting);
   }, [firstName, unreadCount]);
 
-  const brandGreen = isDarkMode ? '#34D399' : '#3E5346';
+  const brandOrange = isDarkMode ? '#F97316' : '#EA580C';
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -226,8 +226,8 @@ export default function ChatWindow({
               width: 7,
               height: 7,
               borderRadius: '50%',
-              backgroundColor: brandGreen,
-              boxShadow: `0 0 0 2px ${isDarkMode ? 'rgba(52, 211, 153, 0.2)' : 'rgba(62, 83, 70, 0.15)'}`,
+              backgroundColor: brandOrange,
+              boxShadow: `0 0 0 2px ${isDarkMode ? 'rgba(249, 115, 22, 0.2)' : 'rgba(234, 88, 12, 0.15)'}`,
               flexShrink: 0,
             }}
           />

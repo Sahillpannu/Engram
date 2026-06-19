@@ -136,7 +136,7 @@ export default function CommandPalette({
                 <button
                   type="button"
                   onClick={() => { onSearch(query); onClose(); }}
-                  style={{ background: 'none', border: 'none', color: isDarkMode ? '#34D399' : '#3E5346', cursor: 'pointer', fontWeight: 600 }}
+                  style={{ background: 'none', border: 'none', color: isDarkMode ? '#F97316' : '#EA580C', cursor: 'pointer', fontWeight: 600 }}
                 >
                   Search for &quot;{query}&quot;
                 </button>

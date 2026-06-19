@@ -102,15 +102,32 @@ export async function handleWebhook(
   // The Corsair backend will sync these into gmail.db automatically.
   let messagesSynced = 0;
   try {
-    const result = await corsairRun(tenantId, "gmail.api.messages.list", {
+    const list = await corsairRun(tenantId, "gmail.api.messages.list", {
       userId: "me",
       maxResults: 25,
       labelIds: ["INBOX"],
       q: "category:primary",
     }) as { messages?: Array<{ id: string }> };
 
-    messagesSynced = result?.messages?.length ?? 0;
-    console.log(`[WEBHOOK] Synced ${messagesSynced} messages via gmail.api.messages.list`);
+    const messages = list?.messages ?? [];
+    messagesSynced = messages.length;
+    console.log(`[WEBHOOK] Found ${messagesSynced} messages via gmail.api.messages.list`);
+
+    // Hydrate each message individually so Corsair DB caches subject/from/snippet.
+    // This ensures the frontend read path finds full headers and skips re-hydration.
+    for (const msg of messages) {
+      try {
+        await corsairRun(tenantId, "gmail.api.messages.get", {
+          userId: "me",
+          id: msg.id,
+          format: "full",
+        });
+      } catch (err: unknown) {
+        console.error(`[WEBHOOK] Failed to hydrate message ${msg.id}:`, err instanceof Error ? err.message : String(err));
+      }
+    }
+
+    console.log(`[WEBHOOK] Hydrated ${messagesSynced} messages with full details`);
     updateWebhookTime(tenantId);
 
     // Notify Next.js SSE subscribers (replaces client polling)

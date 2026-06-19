@@ -1,6 +1,6 @@
-import { and, desc, eq, ilike, isNull, or, lte, gt } from "drizzle-orm";
+import { and, desc, eq, ilike, isNull, or, lte, gt, not, sql } from "drizzle-orm";
 import { db } from "./db";
-import { cachedEmails, cachedCalendarEvents } from "./schema";
+import { cachedEmails, cachedCalendarEvents, emailSyncState } from "./schema";
 import { corsairInstance } from "./corsair";
 import type { TriagePriority } from "./webhook-schemas";
 import {
@@ -50,7 +50,7 @@ export function rowToEmail(row: typeof cachedEmails.$inferSelect): CachedEmailRo
 
 export async function getCachedEmails(
   userId: string,
-  opts: { query?: string; limit?: number; includeArchived?: boolean } = {}
+  opts: { query?: string; limit?: number; includeArchived?: boolean; category?: string } = {}
 ): Promise<CachedEmailRow[]> {
   const limit = opts.limit ?? 50;
   const now = new Date();
@@ -69,6 +69,72 @@ export async function getCachedEmails(
         ilike(cachedEmails.fromAddress, `%${opts.query}%`)
       )!
     );
+  }
+
+  if (opts.category) {
+    if (opts.category === "promotions") {
+      conditions.push(
+        or(
+          sql`${cachedEmails.labelIds} @> '["CATEGORY_PROMOTIONS"]'::jsonb`,
+          ilike(cachedEmails.fromAddress, "%noreply%"),
+          ilike(cachedEmails.fromAddress, "%no-reply%"),
+          ilike(cachedEmails.fromAddress, "%newsletter%"),
+          ilike(cachedEmails.fromAddress, "%digest%"),
+          ilike(cachedEmails.fromAddress, "%subscribe%"),
+          ilike(cachedEmails.fromAddress, "%marketing%")
+        )!
+      );
+    } else if (opts.category === "social") {
+      conditions.push(
+        or(
+          sql`${cachedEmails.labelIds} @> '["CATEGORY_SOCIAL"]'::jsonb`,
+          ilike(cachedEmails.fromAddress, "%linkedin%"),
+          ilike(cachedEmails.fromAddress, "%facebook%"),
+          ilike(cachedEmails.fromAddress, "%twitter%"),
+          ilike(cachedEmails.fromAddress, "%x.com%"),
+          ilike(cachedEmails.fromAddress, "%bluesky%"),
+          ilike(cachedEmails.fromAddress, "%github%"),
+          ilike(cachedEmails.fromAddress, "%gitlab%")
+        )!
+      );
+    } else if (opts.category === "updates") {
+      conditions.push(
+        or(
+          sql`${cachedEmails.labelIds} @> '["CATEGORY_UPDATES"]'::jsonb`,
+          ilike(cachedEmails.fromAddress, "%notification%"),
+          ilike(cachedEmails.fromAddress, "%alert%"),
+          ilike(cachedEmails.fromAddress, "%billing%"),
+          ilike(cachedEmails.fromAddress, "%invoice%"),
+          ilike(cachedEmails.fromAddress, "%receipt%")
+        )!
+      );
+    } else if (opts.category === "primary") {
+      conditions.push(
+        and(
+          sql`not (${cachedEmails.labelIds} @> '["CATEGORY_PROMOTIONS"]'::jsonb)`,
+          sql`not (${cachedEmails.labelIds} @> '["CATEGORY_SOCIAL"]'::jsonb)`,
+          sql`not (${cachedEmails.labelIds} @> '["CATEGORY_UPDATES"]'::jsonb)`,
+          not(ilike(cachedEmails.fromAddress, "%noreply%")),
+          not(ilike(cachedEmails.fromAddress, "%no-reply%")),
+          not(ilike(cachedEmails.fromAddress, "%newsletter%")),
+          not(ilike(cachedEmails.fromAddress, "%digest%")),
+          not(ilike(cachedEmails.fromAddress, "%subscribe%")),
+          not(ilike(cachedEmails.fromAddress, "%marketing%")),
+          not(ilike(cachedEmails.fromAddress, "%linkedin%")),
+          not(ilike(cachedEmails.fromAddress, "%facebook%")),
+          not(ilike(cachedEmails.fromAddress, "%twitter%")),
+          not(ilike(cachedEmails.fromAddress, "%x.com%")),
+          not(ilike(cachedEmails.fromAddress, "%bluesky%")),
+          not(ilike(cachedEmails.fromAddress, "%github%")),
+          not(ilike(cachedEmails.fromAddress, "%gitlab%")),
+          not(ilike(cachedEmails.fromAddress, "%notification%")),
+          not(ilike(cachedEmails.fromAddress, "%alert%")),
+          not(ilike(cachedEmails.fromAddress, "%billing%")),
+          not(ilike(cachedEmails.fromAddress, "%invoice%")),
+          not(ilike(cachedEmails.fromAddress, "%receipt%"))
+        )!
+      );
+    }
   }
 
   const rows = await db
@@ -96,7 +162,8 @@ export async function getCachedEmailById(
 export async function syncEmailsFromCorsair(
   userId: string,
   tenantId: string,
-  limit = 50
+  limit = 50,
+  category = "primary"
 ): Promise<number> {
   const t = corsairInstance.tenant(tenantId);
 
@@ -105,7 +172,7 @@ export async function syncEmailsFromCorsair(
       userId: "me",
       maxResults: limit,
       labelIds: ["INBOX"],
-      q: "category:primary",
+      q: `category:${category}`,
     });
   } catch {
     /* continue to DB read */
@@ -130,12 +197,21 @@ export async function syncEmailsFromCorsair(
         entry.msg !== null
     );
 
-  const hydrated = await Promise.all(
-    parsed.map(async ({ item, msg }) => ({
-      item,
-      msg: await hydrateGmailMessage(t, msg),
-    }))
-  );
+  // Batched hydration: 5 concurrent gmail.api.messages.get calls at a time
+  // to avoid Corsair rate-limiting while still being faster than sequential.
+  const BATCH_SIZE = 5;
+  const hydrated: { item: (typeof rawEmails)[number]; msg: NonNullable<ReturnType<typeof normalizeGmailDbItem>> }[] = [];
+
+  for (let i = 0; i < parsed.length; i += BATCH_SIZE) {
+    const batch = parsed.slice(i, i + BATCH_SIZE);
+    const batchResults = await Promise.all(
+      batch.map(async ({ item, msg }) => ({
+        item,
+        msg: await hydrateGmailMessage(t, msg),
+      }))
+    );
+    hydrated.push(...batchResults);
+  }
 
   for (const { item, msg } of hydrated) {
     if (msg.labelIds.includes("SPAM") || msg.labelIds.includes("TRASH")) continue;
@@ -474,6 +550,54 @@ export async function getOrHydrateFullEmail(
     body: parsedMsg.body,
     rawPayload: detail,
   } as any);
+}
+
+/**
+ * Returns the epoch-ms timestamp of the last successful sync for a given
+ * userId + category pair, or null if no sync has been recorded yet.
+ * Survives Vercel cold starts because the value lives in Postgres.
+ */
+export async function getLastSyncTime(
+  userId: string,
+  category: string
+): Promise<number | null> {
+  const result = await db
+    .select({ lastSyncedAt: emailSyncState.lastSyncedAt })
+    .from(emailSyncState)
+    .where(
+      and(
+        eq(emailSyncState.userId, userId),
+        eq(emailSyncState.category, category)
+      )
+    )
+    .limit(1);
+  return result[0]?.lastSyncedAt ? new Date(result[0].lastSyncedAt).getTime() : null;
+}
+
+/**
+ * Upserts the last successful sync timestamp for a given userId + category.
+ * Called after every foreground or background sync completes successfully.
+ */
+export async function setLastSyncTime(
+  userId: string,
+  category: string,
+  timestamp: number
+): Promise<void> {
+  await db
+    .insert(emailSyncState)
+    .values({
+      userId,
+      category,
+      lastSyncedAt: new Date(timestamp),
+      updatedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: [emailSyncState.userId, emailSyncState.category],
+      set: {
+        lastSyncedAt: new Date(timestamp),
+        updatedAt: new Date(),
+      },
+    });
 }
 
 export { extractEmailAddress };

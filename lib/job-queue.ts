@@ -104,9 +104,13 @@ async function executeJob(
       break;
     }
     case "sync_emails": {
-      const { syncEmailsFromCorsair } = await import("./email-cache");
+      const { syncEmailsFromCorsair, setLastSyncTime } = await import("./email-cache");
       if (ctx.userId && ctx.tenantId) {
-        await syncEmailsFromCorsair(ctx.userId, ctx.tenantId);
+        const limit = typeof payload.limit === "number" ? payload.limit : 50;
+        const category = typeof payload.category === "string" ? payload.category : "primary";
+        await syncEmailsFromCorsair(ctx.userId, ctx.tenantId, limit, category);
+        // Update Postgres cooldown so subsequent requests across all instances skip re-sync
+        await setLastSyncTime(ctx.userId, category, Date.now());
       }
       break;
     }

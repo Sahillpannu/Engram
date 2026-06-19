@@ -347,7 +347,7 @@ export default function CalendarWorkspace({
                   style={{
                     padding: '2px 0',
                     borderRadius: '4px',
-                    backgroundColor: isSelectedToday ? (isDarkMode ? '#10B981' : '#3E5346') : 'transparent',
+                    backgroundColor: isSelectedToday ? (isDarkMode ? '#F97316' : '#EA580C') : 'transparent',
                     color: isSelectedToday ? '#FFFFFF' : colors.text,
                     fontWeight: isSelectedToday ? 'bold' : 'normal',
                   }}
@@ -366,11 +366,11 @@ export default function CalendarWorkspace({
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px', color: colors.text }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-              <input type="checkbox" defaultChecked style={{ accentColor: isDarkMode ? '#10B981' : '#3E5346' }} />
+              <input type="checkbox" defaultChecked style={{ accentColor: isDarkMode ? '#F97316' : '#EA580C' }} />
               <span>Primary Calendar</span>
             </label>
             <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-              <input type="checkbox" defaultChecked style={{ accentColor: '#10B981' }} />
+              <input type="checkbox" defaultChecked style={{ accentColor: isDarkMode ? '#F97316' : '#EA580C' }} />
               <span>Birthdays</span>
             </label>
             <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
@@ -515,7 +515,7 @@ export default function CalendarWorkspace({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: isDarkMode ? '#10B981' : '#3E5346'
+                color: isDarkMode ? '#F97316' : '#EA580C'
               }}>
                 <Calendar size={24} />
               </div>
@@ -530,7 +530,7 @@ export default function CalendarWorkspace({
                 style={{
                   padding: '8px 16px',
                   borderRadius: '8px',
-                  backgroundColor: isDarkMode ? '#10B981' : '#3E5346',
+                  backgroundColor: isDarkMode ? '#F97316' : '#EA580C',
                   color: '#FFFFFF',
                   border: 'none',
                   fontWeight: 600,
@@ -538,8 +538,8 @@ export default function CalendarWorkspace({
                   cursor: 'pointer',
                   transition: 'background 0.2s',
                 }}
-                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = isDarkMode ? '#34D399' : '#212E26'}
-                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = isDarkMode ? '#10B981' : '#3E5346'}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = isDarkMode ? '#FB923C' : '#C2410C'}
+                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = isDarkMode ? '#F97316' : '#EA580C'}
               >
                 Connect Google Calendar
               </button>
@@ -623,7 +623,7 @@ export default function CalendarWorkspace({
                         justifyContent: 'center',
                         fontSize: '12px',
                         fontWeight: isCellToday ? 'bold' : 500,
-                        backgroundColor: isCellToday ? (isDarkMode ? '#10B981' : '#3E5346') : 'transparent',
+                        backgroundColor: isCellToday ? (isDarkMode ? '#F97316' : '#EA580C') : 'transparent',
                         color: isCellToday 
                           ? '#FFFFFF' 
                           : (isCurrent ? colors.text : (isDarkMode ? '#4E5057' : '#9E9A92')),
@@ -931,7 +931,7 @@ export default function CalendarWorkspace({
                 style={{
                   padding: '8px 16px',
                   borderRadius: '8px',
-                  backgroundColor: isDarkMode ? '#10B981' : '#3E5346',
+                  backgroundColor: isDarkMode ? '#F97316' : '#EA580C',
                   color: '#FFFFFF',
                   border: 'none',
                   fontSize: '13px',

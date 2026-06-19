@@ -208,7 +208,7 @@ export default function DailyBriefWorkspace({ isDarkMode, tenantId }: DailyBrief
               border: `1px solid ${colors.border}`,
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-                <Calendar size={16} style={{ color: '#10B981' }} />
+                <Calendar size={16} style={{ color: isDarkMode ? '#F97316' : '#EA580C' }} />
                 <span style={{ fontSize: '12px', fontWeight: 600, color: colors.subText, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Meetings Today</span>
               </div>
               <div style={{ fontSize: '36px', fontWeight: 700, color: colors.text }}>{summary.meetingsToday}</div>

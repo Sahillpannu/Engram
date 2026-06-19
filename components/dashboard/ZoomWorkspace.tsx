@@ -257,11 +257,11 @@ export default function ZoomWorkspace({
             width: '48px',
             height: '48px',
             borderRadius: '12px',
-            backgroundColor: 'rgba(16, 185, 129, 0.15)',
+            backgroundColor: 'rgba(249, 115, 22, 0.15)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: '#10B981'
+            color: '#F97316'
           }}>
             <CheckSquare size={24} />
           </div>
@@ -489,7 +489,7 @@ export default function ZoomWorkspace({
           {selectedMeeting.actionItems && selectedMeeting.actionItems.length > 0 && (
             <div>
               <h3 style={{ fontSize: '16px', fontWeight: 600, color: colors.text, margin: '0 0 10px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <CheckSquare size={18} style={{ color: '#10B981' }} />
+                <CheckSquare size={18} style={{ color: isDarkMode ? '#F97316' : '#EA580C' }} />
                 Action Items
               </h3>
               <ul style={{ margin: 0, paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -521,7 +521,7 @@ export default function ZoomWorkspace({
               }}>
                 {sentences.map((s, i) => (
                   <div key={i} style={{ fontSize: '13px', lineHeight: '1.5' }}>
-                    <span style={{ fontWeight: 700, color: isDarkMode ? '#34D399' : '#3E5346', marginRight: '6px' }}>
+                    <span style={{ fontWeight: 700, color: isDarkMode ? '#F97316' : '#EA580C', marginRight: '6px' }}>
                       {s.speaker_name}:
                     </span>
                     <span style={{ color: colors.text }}>{s.text}</span>
@@ -615,8 +615,8 @@ export default function ZoomWorkspace({
           <h2 style={{ fontSize: '24px', fontWeight: 600, color: colors.text }}>Meetings</h2>
           <span style={{
             fontSize: '12px',
-            color: isDarkMode ? '#a7f3d0' : '#212e26',
-            backgroundColor: isDarkMode ? 'rgba(16, 185, 129, 0.15)' : 'rgba(62, 83, 70, 0.12)',
+            color: isDarkMode ? '#FFEDD5' : '#EA580C',
+            backgroundColor: isDarkMode ? 'rgba(249, 115, 22, 0.15)' : 'rgba(234, 88, 12, 0.12)',
             padding: '2px 8px',
             borderRadius: '99px',
             fontWeight: 600,
@@ -879,8 +879,8 @@ export default function ZoomWorkspace({
                     </span>
                     <span style={{
                       fontSize: '11px',
-                      color: isDarkMode ? '#a7f3d0' : '#212e26',
-                      backgroundColor: isDarkMode ? 'rgba(16, 185, 129, 0.15)' : 'rgba(62, 83, 70, 0.12)',
+                      color: isDarkMode ? '#FFEDD5' : '#EA580C',
+                      backgroundColor: isDarkMode ? 'rgba(249, 115, 22, 0.15)' : 'rgba(234, 88, 12, 0.12)',
                       padding: '2px 8px',
                       borderRadius: '99px',
                       fontWeight: 600,

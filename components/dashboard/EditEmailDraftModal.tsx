@@ -39,7 +39,7 @@ export default function EditEmailDraftModal({
   const textColor = isDarkMode ? '#E2E8F0' : '#2D2B26';
   const labelColor = isDarkMode ? '#94A3B8' : '#615E56';
   const inputBg = isDarkMode ? '#202124' : '#EAE5DB';
-  const btnPrimary = '#3E5346';
+  const btnPrimary = isDarkMode ? '#F97316' : '#EA580C';
   const btnPrimaryText = '#F7F5F0';
 
   const handleSave = () => {
@@ -75,7 +75,7 @@ export default function EditEmailDraftModal({
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 style={{ margin: '0 0 16px', fontSize: 16, fontWeight: 600, color: isDarkMode ? '#A7F3D0' : '#212E26' }}>
+        <h3 style={{ margin: '0 0 16px', fontSize: 16, fontWeight: 600, color: isDarkMode ? '#F97316' : '#EA580C' }}>
           Edit Draft Email
         </h3>
 

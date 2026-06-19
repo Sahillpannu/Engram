@@ -11,14 +11,14 @@ export function sidebarSectionLabelStyle(labelColor: string) {
 export function workspaceActiveStyle(isDarkMode: boolean, isActive: boolean) {
   if (!isActive) return { backgroundColor: 'transparent', border: '1px solid transparent' };
   return {
-    backgroundColor: isDarkMode ? 'rgba(16, 185, 129, 0.1)' : 'rgba(62, 83, 70, 0.1)',
-    border: isDarkMode ? '1px solid rgba(16, 185, 129, 0.18)' : '1px solid rgba(62, 83, 70, 0.18)',
+    backgroundColor: isDarkMode ? 'rgba(249, 115, 22, 0.12)' : 'rgba(249, 115, 22, 0.08)',
+    border: isDarkMode ? '1px solid rgba(249, 115, 22, 0.25)' : '1px solid rgba(249, 115, 22, 0.3)',
   };
 }
 
 export function workspaceActiveTextColor(isDarkMode: boolean, isActive: boolean) {
   if (!isActive) return isDarkMode ? '#94A3B8' : '#615E56';
-  return isDarkMode ? '#34D399' : '#3E5346';
+  return isDarkMode ? '#F97316' : '#EA580C';
 }
 
 export function parseSenderDisplayName(from: string): string {

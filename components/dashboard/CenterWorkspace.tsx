@@ -1,4 +1,5 @@
 import React from 'react';
+import CategoryTabs, { Category } from './CategoryTabs';
 import CalendarWorkspace from './CalendarWorkspace';
 import ZoomWorkspace from './ZoomWorkspace';
 import DailyBriefWorkspace from './DailyBriefWorkspace';
@@ -84,6 +85,8 @@ interface CenterWorkspaceProps {
   activeChannel: string | null;
   activeWorkspace?: string;
   userEmail?: string;
+  activeCategoryTab?: Category;
+  setActiveCategoryTab?: (category: Category) => void;
   isDarkMode: boolean;
   emails?: DashboardEmail[];
   isLoadingEmails?: boolean;
@@ -126,6 +129,8 @@ export default function CenterWorkspace({
   activeChannel,
   activeWorkspace = 'inbox',
   userEmail = '',
+  activeCategoryTab,
+  setActiveCategoryTab,
   isDarkMode,
   emails = [],
   isLoadingEmails = false,
@@ -272,25 +277,12 @@ export default function CenterWorkspace({
 
   // Client-side filtering based on active workspace folder
   const filteredEmails = React.useMemo(() => {
-    const junkPatterns = [
-      /noreply/i,
-      /no-reply/i,
-      /newsletter/i,
-      /notifications?@/i,
-      /alerts?@/i,
-      /updates?@/i,
-      /marketing@/i,
-      /donotreply/i,
-    ];
-    const isJunk = (from: string) => junkPatterns.some((pattern) => pattern.test(from));
-
     if (activeWorkspace === 'inbox') {
       const userEmailLower = userEmail.toLowerCase();
       return emails.filter(email => {
         const from = email.from || '';
         const fromLower = from.toLowerCase();
         if (userEmailLower && fromLower.includes(userEmailLower)) return false;
-        if (isJunk(from)) return false;
         return true;
       });
     }
@@ -625,10 +617,10 @@ export default function CenterWorkspace({
               onClick={() => setComposeOpen(true)}
               title="New draft"
               style={{
-                background: isDarkMode ? 'rgba(16, 185, 129, 0.12)' : 'rgba(62, 83, 70, 0.1)',
-                border: `1px solid ${isDarkMode ? 'rgba(16, 185, 129, 0.3)' : 'rgba(62, 83, 70, 0.25)'}`,
+                background: isDarkMode ? 'rgba(249, 115, 22, 0.12)' : 'rgba(234, 88, 12, 0.1)',
+                border: `1px solid ${isDarkMode ? 'rgba(249, 115, 22, 0.3)' : 'rgba(234, 88, 12, 0.25)'}`,
                 borderRadius: '8px',
-                color: isDarkMode ? '#34D399' : '#3E5346',
+                color: isDarkMode ? '#F97316' : '#EA580C',
                 cursor: 'pointer',
                 height: '36px',
                 padding: '0 14px',
@@ -641,11 +633,11 @@ export default function CenterWorkspace({
                 transition: 'background 0.2s ease, transform 0.15s ease',
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.background = isDarkMode ? 'rgba(16, 185, 129, 0.2)' : 'rgba(62, 83, 70, 0.16)';
+                e.currentTarget.style.background = isDarkMode ? 'rgba(249, 115, 22, 0.2)' : 'rgba(234, 88, 12, 0.16)';
                 e.currentTarget.style.transform = 'translateY(-1px)';
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.background = isDarkMode ? 'rgba(16, 185, 129, 0.12)' : 'rgba(62, 83, 70, 0.1)';
+                e.currentTarget.style.background = isDarkMode ? 'rgba(249, 115, 22, 0.12)' : 'rgba(234, 88, 12, 0.1)';
                 e.currentTarget.style.transform = 'translateY(0)';
               }}
             >
@@ -654,6 +646,15 @@ export default function CenterWorkspace({
             </button>
           </div>
         </div>
+
+        {activeWorkspace === 'inbox' && (
+          <CategoryTabs
+            activeTab={(activeCategoryTab as Category) || 'primary'}
+            onChange={(cat) => setActiveCategoryTab?.(cat)}
+            isDarkMode={isDarkMode}
+            disabled={isLoadingEmails}
+          />
+        )}
         
         {isLoadingEmails ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -850,7 +851,7 @@ export default function CenterWorkspace({
                   padding: '14px 16px',
                   borderRadius: '12px',
                   backgroundColor: isSelected ? (isDarkMode ? '#252629' : '#EAE5DB') : colors.cardBg,
-                  border: `1px solid ${isSelected ? (isDarkMode ? '#34D399' : '#3E5346') : colors.border}`,
+                  border: `1px solid ${isSelected ? (isDarkMode ? '#F97316' : '#EA580C') : colors.border}`,
                   display: 'flex',
                   flexDirection: 'row',
                   gap: '10px',
@@ -858,7 +859,7 @@ export default function CenterWorkspace({
                   transition: 'border-color 0.2s, background-color 0.2s',
                 }}
                 onMouseEnter={(e) => {
-                  if (!isSelected) e.currentTarget.style.borderColor = isDarkMode ? 'rgba(16, 185, 129, 0.35)' : 'rgba(62, 83, 70, 0.35)';
+                  if (!isSelected) e.currentTarget.style.borderColor = isDarkMode ? 'rgba(249, 115, 22, 0.35)' : 'rgba(234, 88, 12, 0.35)';
                 }}
                 onMouseLeave={(e) => {
                   if (!isSelected) e.currentTarget.style.borderColor = colors.border;
@@ -884,7 +885,7 @@ export default function CenterWorkspace({
                     }}
                     onClick={(e) => e.stopPropagation()}
                     aria-label={`Select email from ${senderName}`}
-                    style={{ marginTop: '4px', accentColor: isDarkMode ? '#34D399' : '#3E5346' }}
+                    style={{ marginTop: '4px', accentColor: isDarkMode ? '#F97316' : '#EA580C' }}
                   />
                 )}
                 <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
@@ -897,7 +898,7 @@ export default function CenterWorkspace({
                             width: 7,
                             height: 7,
                             borderRadius: '50%',
-                            backgroundColor: isDarkMode ? '#34D399' : '#3E5346',
+                            backgroundColor: isDarkMode ? '#F97316' : '#EA580C',
                             flexShrink: 0,
                           }}
                           aria-label="Unread"

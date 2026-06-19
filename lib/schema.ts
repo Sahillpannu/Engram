@@ -190,3 +190,21 @@ export const cachedMeetings = pgTable(
     userIdIdx: index("idx_cached_meetings_user_id").on(t.userId),
   })
 );
+
+/** Tracks last successful Gmail sync time per user+category — persists across Vercel cold starts. */
+export const emailSyncState = pgTable(
+  "email_sync_state",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .references(() => users.id)
+      .notNull(),
+    category: text("category").notNull(),
+    lastSyncedAt: timestamp("last_synced_at").notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (t) => ({
+    uniqUserCategory: unique("uniq_email_sync_state_user_category").on(t.userId, t.category),
+    userCategoryIdx: index("idx_email_sync_state_user_category").on(t.userId, t.category),
+  })
+);

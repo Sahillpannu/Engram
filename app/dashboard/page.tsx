@@ -275,6 +275,7 @@ export default function DashboardPage() {
   const [isLoadingEmails, setIsLoadingEmails] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [gmailConnectUrl, setGmailConnectUrl] = useState<string | null>(null);
+  const [activeCategoryTab, setActiveCategoryTab] = useState<'primary' | 'promotions' | 'social' | 'updates'>('primary');
 
   const fetchEmails = async (forceSync = false) => {
     if (!userEmail) return;
@@ -285,7 +286,8 @@ export default function DashboardPage() {
       const tenantId = getTenantId(userName, userEmail);
       const token = localStorage.getItem('token');
       const syncParam = forceSync ? '&sync=1' : '';
-      const res = await fetch(`/api/corsair/gmail?userId=${tenantId}&limit=20${syncParam}`, {
+      const catParam = activeWorkspace === 'inbox' ? `&category=${activeCategoryTab}` : '';
+      const res = await fetch(`/api/corsair/gmail?userId=${tenantId}&limit=20${syncParam}${catParam}`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -384,9 +386,13 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (activeNav === 'inbox' && activeChannel === 'email' && userEmail) {
-      fetchEmails(true);
+      fetchEmails();
     }
-  }, [activeNav, activeChannel, userEmail, userName]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [activeCategoryTab, activeNav, activeChannel, userEmail, userName]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    setActiveCategoryTab('primary');
+  }, [activeWorkspace, activeNav, activeChannel]);
 
   // Webhook-driven SSE — replaces setInterval polling
   useEffect(() => {
@@ -413,7 +419,7 @@ export default function DashboardPage() {
             if (done) break;
             buffer += decoder.decode(value, { stream: true });
             if (/emails_updated|sync_complete|webhook_received/.test(buffer)) {
-              if (activeNav === 'inbox' && activeChannel === 'email') fetchEmails(true);
+              if (activeNav === 'inbox' && activeChannel === 'email') fetchEmails();
               if (activeNav === 'calendar') fetchCalendar();
               buffer = '';
             }
@@ -1645,14 +1651,14 @@ export default function DashboardPage() {
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
-                    <Check size={14} style={{ color: isDarkMode ? '#34D399' : '#3E5346' }} />
+                    <Check size={14} style={{ color: isDarkMode ? '#F97316' : '#EA580C' }} />
                     <span style={{ fontSize: '13px', fontWeight: 500, color: isDarkMode ? '#CBD5E1' : '#43403A' }}>Connected</span>
                   </div>
                   <span style={{
                     fontSize: '10px',
-                    color: isDarkMode ? '#34D399' : '#3E5346',
+                    color: isDarkMode ? '#F97316' : '#EA580C',
                     fontWeight: 600,
-                    backgroundColor: isDarkMode ? 'rgba(16, 185, 129, 0.15)' : 'rgba(62, 83, 70, 0.12)',
+                    backgroundColor: isDarkMode ? 'rgba(249, 115, 22, 0.15)' : 'rgba(234, 88, 12, 0.12)',
                     padding: '1px 6px',
                     borderRadius: '99px',
                   }}>
@@ -1761,7 +1767,7 @@ export default function DashboardPage() {
                         height: '15px',
                         borderRadius: '4px',
                         border: isChecked ? 'none' : (isDarkMode ? '1px solid #475569' : '1px solid #CBD5E1'),
-                        backgroundColor: isChecked ? (isDarkMode ? '#10B981' : '#3E5346') : 'transparent',
+                        backgroundColor: isChecked ? (isDarkMode ? '#F97316' : '#EA580C') : 'transparent',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -1841,6 +1847,8 @@ export default function DashboardPage() {
             activeChannel={activeChannel}
             activeWorkspace={activeWorkspace}
             userEmail={userEmail}
+            activeCategoryTab={activeCategoryTab}
+            setActiveCategoryTab={setActiveCategoryTab}
             isDarkMode={isDarkMode}
             emails={emails}
             isLoadingEmails={isLoadingEmails}

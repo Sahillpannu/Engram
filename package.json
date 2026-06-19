@@ -11,6 +11,7 @@
     "db:push": "drizzle-kit push",
     "db:migrate": "drizzle-kit migrate",
     "db:apply-0001": "tsx scripts/apply-migration-0001.ts",
+    "db:apply-0002": "tsx scripts/apply-migration-0002.ts",
     "lint": "eslint"
   },
   "dependencies": {

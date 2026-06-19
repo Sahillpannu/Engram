@@ -95,6 +95,39 @@ Engram can:
 - Understand email context
 - Sync new emails in real time using Google Pub/Sub
 
+### Local-First Sync Architecture
+
+To achieve sub-second load times, Engram implements a local-first email caching and background sync pipeline:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as Client Dashboard
+    participant API as Next.js API Route
+    participant DB as Postgres Cache
+    participant Corsair as Corsair Gmail Service
+
+    User->>API: GET /api/corsair/gmail?category=primary
+    API->>DB: query cached emails (limit 20)
+    DB-->>API: returns 20 emails
+    API->>DB: query last sync timestamp
+    DB-->>API: returns last sync = 15s ago
+    Note over API: cooldown (60s) has NOT expired
+    API-->>User: returns cached emails instantly (~50ms)
+    
+    Note over User, Corsair: When cooldown has expired (e.g. last sync = 5 mins ago):
+    User->>API: GET /api/corsair/gmail?category=primary
+    API->>DB: query last sync timestamp
+    DB-->>API: returns last sync = 300s ago
+    Note over API: cooldown has expired
+    API->>Corsair: syncEmailsFromCorsair(limit, category)
+    Corsair-->>API: sync completed
+    API->>DB: setLastSyncTime(now)
+    API->>DB: query updated cached emails
+    DB-->>API: returns emails
+    API-->>User: returns fresh emails list
+```
+
 ---
 
 ## 📅 Google Calendar Intelligence

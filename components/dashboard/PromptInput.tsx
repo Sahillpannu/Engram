@@ -132,7 +132,7 @@ export default function PromptInput({ onSend, disabled, isDarkMode, isMobile = f
             width: '36px',
             height: '36px',
             background: text.trim() && !disabled
-              ? (isDarkMode ? 'linear-gradient(135deg, #10B981, #059669)' : 'linear-gradient(135deg, #3E5346, #212E26)')
+              ? (isDarkMode ? 'linear-gradient(135deg, #F97316, #EA580C)' : 'linear-gradient(135deg, #EA580C, #C2410C)')
               : (isDarkMode ? '#1E293B' : '#F1F3F5'),
             border: 'none',
             color: text.trim() && !disabled ? '#FFFFFF' : (isDarkMode ? '#334155' : '#CBD5E1'),
@@ -143,7 +143,7 @@ export default function PromptInput({ onSend, disabled, isDarkMode, isMobile = f
             justifyContent: 'center',
             transition: 'all 0.15s ease',
             boxShadow: text.trim() && !disabled
-              ? (isDarkMode ? '0 2px 8px rgba(16, 185, 129, 0.25)' : '0 2px 8px rgba(62, 83, 70, 0.2)')
+              ? (isDarkMode ? '0 2px 8px rgba(249, 115, 22, 0.25)' : '0 2px 8px rgba(234, 88, 12, 0.2)')
               : 'none',
             flexShrink: 0,
           }}

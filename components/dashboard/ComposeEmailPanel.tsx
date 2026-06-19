@@ -17,7 +17,7 @@ const theme = {
     innerBg: '#1A1B1E',
     label: '#94A3B8',
     text: '#E2E8F0',
-    title: '#A7F3D0',
+    title: '#F97316',
     agentBarBg: '#141517',
     agentInputBg: '#252629',
   },
@@ -27,7 +27,7 @@ const theme = {
     innerBg: '#EAE5DB',
     label: '#615E56',
     text: '#2D2B26',
-    title: '#212E26',
+    title: '#EA580C',
     agentBarBg: '#EFECE6',
     agentInputBg: '#F7F5F0',
   },
@@ -298,7 +298,7 @@ export default function ComposeEmailPanel({
               border: 'none',
               background: isSending || !to.trim() || !subject.trim() || !body.trim()
                 ? (isDarkMode ? '#334155' : '#CBD5E1')
-                : (isDarkMode ? '#10B981' : '#3E5346'),
+                : (isDarkMode ? '#F97316' : '#EA580C'),
               color: '#fff',
               fontSize: '13px',
               fontWeight: 600,
@@ -429,7 +429,7 @@ export default function ComposeEmailPanel({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-          <Sparkles size={14} style={{ color: isDarkMode ? '#34D399' : '#3E5346' }} />
+          <Sparkles size={14} style={{ color: isDarkMode ? '#F97316' : '#EA580C' }} />
           <span style={{ fontSize: 12, fontWeight: 600, color: t.label, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             Agent
           </span>
@@ -478,7 +478,7 @@ export default function ComposeEmailPanel({
               borderRadius: '50%',
               border: 'none',
               background: agentPrompt.trim() && !isAgentWriting
-                ? (isDarkMode ? 'linear-gradient(135deg, #10B981, #059669)' : 'linear-gradient(135deg, #3E5346, #212E26)')
+                ? (isDarkMode ? 'linear-gradient(135deg, #F97316, #EA580C)' : 'linear-gradient(135deg, #EA580C, #C2410C)')
                 : (isDarkMode ? '#334155' : '#E5E1D8'),
               color: '#fff',
               cursor: !agentPrompt.trim() || isAgentWriting ? 'not-allowed' : 'pointer',

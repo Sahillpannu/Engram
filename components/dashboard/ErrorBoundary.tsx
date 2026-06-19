@@ -56,7 +56,7 @@ export default class ErrorBoundary extends React.Component<ErrorBoundaryProps, E
               padding: '8px 16px',
               borderRadius: '8px',
               border: 'none',
-              backgroundColor: isDark ? '#34D399' : '#3E5346',
+              backgroundColor: isDark ? '#F97316' : '#EA580C',
               color: '#fff',
               fontWeight: 600,
               cursor: 'pointer',
