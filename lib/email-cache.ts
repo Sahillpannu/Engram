@@ -8,7 +8,10 @@ import {
   extractEmailAddress,
   hydrateGmailMessage,
   normalizeGmailDbItem,
+  parseGmailHeaders,
+  parseReceivedAt,
 } from "./email-utils";
+import { decodeEmailBody } from "./email";
 import { heuristicTriage } from "./triage";
 
 export type CachedEmailRow = {
@@ -383,6 +386,94 @@ export async function getCalendarEventsForContact(
       end: r.endTime?.toISOString(),
       location: r.location || undefined,
     }));
+}
+
+export async function getOrHydrateFullEmail(
+  userId: string,
+  tenantId: string,
+  messageId: string
+): Promise<CachedEmailRow | null> {
+  // 1. Check if we already have it in the database
+  const [cached] = await db
+    .select()
+    .from(cachedEmails)
+    .where(and(eq(cachedEmails.userId, userId), eq(cachedEmails.corsairMessageId, messageId)))
+    .limit(1);
+
+  // 2. Determine if it is fully hydrated. A fully hydrated cache will have rawPayload
+  // with the gmail 'payload' structure (fetched via format: "full" or "raw").
+  const isFullyHydrated =
+    cached &&
+    cached.rawPayload &&
+    typeof cached.rawPayload === "object" &&
+    "payload" in (cached.rawPayload as object);
+
+  if (isFullyHydrated) {
+    return rowToEmail(cached);
+  }
+
+  // 3. Fetch format: "full" from Corsair
+  const t = corsairInstance.tenant(tenantId);
+  const result = await t.run("gmail.api.messages.get", {
+    userId: "me",
+    id: messageId,
+    format: "full",
+  });
+
+  if (!result.success || !result.data) {
+    if (cached) return rowToEmail(cached);
+    return null;
+  }
+
+  const detail = result.data as any;
+  const decoded = decodeEmailBody(detail);
+  const headers = parseGmailHeaders(detail.payload?.headers);
+  const labels = detail.labelIds || [];
+
+  const parsedMsg = {
+    id: messageId,
+    subject: detail.subject || headers.subject || "(No Subject)",
+    from: detail.from || headers.from || "Unknown Sender",
+    to: detail.to || headers.to || "",
+    snippet: detail.snippet || "",
+    body: decoded.content || detail.snippet || "",
+    labelIds: labels,
+    threadId: detail.threadId || messageId,
+    receivedAt: parseReceivedAt(detail, headers),
+  };
+
+  // 4. Update or insert cache record
+  const [updatedRow] = await db
+    .insert(cachedEmails)
+    .values({
+      userId,
+      corsairMessageId: parsedMsg.id,
+      threadId: parsedMsg.threadId,
+      subject: parsedMsg.subject,
+      fromAddress: parsedMsg.from,
+      toAddress: parsedMsg.to,
+      snippet: parsedMsg.snippet,
+      body: parsedMsg.body,
+      labelIds: parsedMsg.labelIds,
+      receivedAt: parsedMsg.receivedAt,
+      rawPayload: detail as any,
+      updatedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: [cachedEmails.userId, cachedEmails.corsairMessageId],
+      set: {
+        body: parsedMsg.body,
+        rawPayload: detail as any,
+        updatedAt: new Date(),
+      },
+    })
+    .returning();
+
+  return updatedRow ? rowToEmail(updatedRow) : rowToEmail({
+    ...cached,
+    body: parsedMsg.body,
+    rawPayload: detail,
+  } as any);
 }
 
 export { extractEmailAddress };

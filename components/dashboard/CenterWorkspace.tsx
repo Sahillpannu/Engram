@@ -3,6 +3,7 @@ import CalendarWorkspace from './CalendarWorkspace';
 import ZoomWorkspace from './ZoomWorkspace';
 import DailyBriefWorkspace from './DailyBriefWorkspace';
 import ComposeEmailPanel from './ComposeEmailPanel';
+import { EmailBody } from './EmailBody';
 import { TRIAGE_BADGE_STYLES } from '@/lib/triage-styles';
 import type { TriagePriority } from '@/lib/webhook-schemas';
 import { parseSenderDisplayName, isEmailUnread } from './sidebarStyles';
@@ -212,6 +213,63 @@ export default function CenterWorkspace({
       ? selectedEmailState.email
       : null;
 
+  const [detailedEmail, setDetailedEmail] = React.useState<DashboardEmail | null>(null);
+  const [isLoadingDetail, setIsLoadingDetail] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!selectedEmail) {
+      setDetailedEmail(null);
+      setIsLoadingDetail(false);
+      return;
+    }
+
+    const alreadyHydrated =
+      selectedEmail.body &&
+      selectedEmail.snippet &&
+      selectedEmail.body !== selectedEmail.snippet;
+
+    if (alreadyHydrated) {
+      setDetailedEmail(selectedEmail);
+      setIsLoadingDetail(false);
+      return;
+    }
+
+    let active = true;
+    setIsLoadingDetail(true);
+
+    const token = localStorage.getItem('token');
+    fetch(`/api/corsair/gmail/${selectedEmail.id}`, {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (active) {
+          if (data.success && data.email) {
+            setDetailedEmail(data.email);
+          } else {
+            setDetailedEmail(selectedEmail);
+          }
+        }
+      })
+      .catch((err) => {
+        console.error('Error fetching full email details:', err);
+        if (active) {
+          setDetailedEmail(selectedEmail);
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setIsLoadingDetail(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [selectedEmail]);
+
   // Client-side filtering based on active workspace folder
   const filteredEmails = React.useMemo(() => {
     const junkPatterns = [
@@ -411,37 +469,20 @@ export default function CenterWorkspace({
             </div>
 
             {/* Body (with HTML handling) */}
-            {(() => {
-              const rawContent = decodeHtmlEntities(selectedEmail.body || selectedEmail.snippet || '');
-              const isHtml = /<[a-z][\s\S]*>/i.test(rawContent);
-              if (isHtml) {
-                const cleanHtml = sanitizeEmailHtml(rawContent);
-                return (
-                  <div
-                    style={{
-                      fontSize: '14px',
-                      color: colors.text,
-                      lineHeight: '1.7',
-                      padding: '8px 0',
-                      maxWidth: '100%',
-                      overflow: 'hidden',
-                    }}
-                    dangerouslySetInnerHTML={{ __html: cleanHtml }}
-                  />
-                );
-              }
-              return (
-                <div style={{
-                  fontSize: '15px',
-                  color: colors.text,
-                  lineHeight: '1.7',
-                  whiteSpace: 'pre-wrap',
-                  padding: '8px 0',
-                }}>
-                  {rawContent}
-                </div>
-              );
-            })()}
+            {isLoadingDetail ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '8px 0' }}>
+                <div style={{ width: '100%', height: '14px', borderRadius: '4px', backgroundColor: colors.iconBg, opacity: 0.6 }} />
+                <div style={{ width: '95%', height: '14px', borderRadius: '4px', backgroundColor: colors.iconBg, opacity: 0.6 }} />
+                <div style={{ width: '90%', height: '14px', borderRadius: '4px', backgroundColor: colors.iconBg, opacity: 0.6 }} />
+                <div style={{ width: '45%', height: '14px', borderRadius: '4px', backgroundColor: colors.iconBg, opacity: 0.6 }} />
+              </div>
+            ) : (
+              <EmailBody
+                email={detailedEmail || selectedEmail}
+                colors={colors}
+                isDarkMode={isDarkMode}
+              />
+            )}
 
             {/* Divider */}
             <div style={{ height: '1px', background: colors.border }} />

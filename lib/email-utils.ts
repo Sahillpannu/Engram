@@ -52,7 +52,7 @@ type GmailMessageFields = {
   payload?: { headers?: GmailHeader[] };
 };
 
-function parseReceivedAt(
+export function parseReceivedAt(
   d: GmailMessageFields,
   headers: ReturnType<typeof parseGmailHeaders>,
   fallbackCreated?: string

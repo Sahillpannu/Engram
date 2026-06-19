@@ -167,7 +167,7 @@ const getTenantId = (name: string, email: string): string => {
 
 export default function DashboardPage() {
   const router = useRouter();
-  const [panelWidth, setPanelWidth] = useState(420);
+  const [panelWidth, setPanelWidth] = useState(350);
   const isResizing = React.useRef(false);
 
   const handleResize = React.useCallback((e: MouseEvent) => {
