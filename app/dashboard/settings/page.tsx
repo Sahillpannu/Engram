@@ -14,6 +14,16 @@ import {
 import { eq, and, gte, inArray } from "drizzle-orm";
 import SettingsContent from "./SettingsContent";
 
+function isMissingRelationError(error: unknown, relationName: string): boolean {
+  if (!error) return false;
+  const message = error instanceof Error ? error.message : String(error);
+  const lower = message.toLowerCase();
+  return (
+    lower.includes("does not exist") &&
+    lower.includes(relationName.toLowerCase())
+  );
+}
+
 export default async function SettingsPage() {
   const cookieStore = await cookies();
   const token = cookieStore.get("token")?.value;
@@ -87,11 +97,20 @@ export default async function SettingsPage() {
       .where(eq(cachedEmails.userId, dbUser.id));
     emailsCount = emails.length;
 
-    const meetings = await db
-      .select()
-      .from(cachedMeetings)
-      .where(eq(cachedMeetings.userId, dbUser.id));
-    meetingsCount = meetings.length;
+    try {
+      const meetings = await db
+        .select()
+        .from(cachedMeetings)
+        .where(eq(cachedMeetings.userId, dbUser.id));
+      meetingsCount = meetings.length;
+    } catch (meetingsErr) {
+      // Some environments are missing cached_meetings until the meeting migration is run.
+      // Treat it as an empty dataset so settings stays usable.
+      if (!isMissingRelationError(meetingsErr, "cached_meetings")) {
+        throw meetingsErr;
+      }
+      meetingsCount = 0;
+    }
 
     const calendarEvents = await db
       .select()

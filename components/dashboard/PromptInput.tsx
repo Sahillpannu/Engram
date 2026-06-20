@@ -41,8 +41,8 @@ export default function PromptInput({ onSend, disabled, isDarkMode, isMobile = f
       style={{
         width: '100%',
         padding: isMobile ? '12px 16px 16px' : '14px 20px 20px',
-        backgroundColor: isDarkMode ? '#241D18' : '#FFFDF9',
-        borderTop: isDarkMode ? '1px solid #3A2F27' : '1px solid #E8DCCB',
+        backgroundColor: isDarkMode ? '#15181D' : '#FFFDF9',
+        borderTop: isDarkMode ? '1px solid #2A2F37' : '1px solid #E8DCCB',
       }}
     >
       <input 
@@ -58,10 +58,10 @@ export default function PromptInput({ onSend, disabled, isDarkMode, isMobile = f
           alignItems: 'center',
           gap: '10px',
           borderRadius: '999px',
-          backgroundColor: isDarkMode ? '#2B221C' : '#FFFDF9',
+          backgroundColor: isDarkMode ? '#161B22' : '#FFFDF9',
           border: isFocused
             ? (isDarkMode ? '1.5px solid #F59E0B' : '1.5px solid #D97706')
-            : (isDarkMode ? '1px solid #3A2F27' : '1px solid #E8DCCB'),
+            : (isDarkMode ? '1px solid #2A2F37' : '1px solid #E8DCCB'),
           boxShadow: isFocused
             ? (isDarkMode ? '0 0 0 3px rgba(245,158,11,0.15)' : '0 0 0 3px rgba(217,119,6,0.1)')
             : (isDarkMode ? 'none' : '0 8px 20px rgba(90,55,20,0.08)'),
@@ -77,7 +77,7 @@ export default function PromptInput({ onSend, disabled, isDarkMode, isMobile = f
           style={{
             background: 'none',
             border: 'none',
-            color: isDarkMode ? '#B7A795' : '#8E765F',
+            color: isDarkMode ? '#9AA3AE' : '#8E765F',
             cursor: disabled ? 'not-allowed' : 'pointer',
             padding: '4px',
             display: 'flex',
@@ -89,13 +89,13 @@ export default function PromptInput({ onSend, disabled, isDarkMode, isMobile = f
           }}
           onMouseEnter={(e) => {
             if (!disabled) {
-              e.currentTarget.style.backgroundColor = isDarkMode ? '#3A2F27' : '#F3ECE3';
-              e.currentTarget.style.color = isDarkMode ? '#F4E6D5' : '#5E4D3D';
+              e.currentTarget.style.backgroundColor = isDarkMode ? '#232A33' : '#F3ECE3';
+              e.currentTarget.style.color = isDarkMode ? '#E5E7EB' : '#5E4D3D';
             }
           }}
           onMouseLeave={(e) => {
             e.currentTarget.style.backgroundColor = 'transparent';
-            e.currentTarget.style.color = isDarkMode ? '#B7A795' : '#8E765F';
+            e.currentTarget.style.color = isDarkMode ? '#9AA3AE' : '#8E765F';
           }}
         >
           <Plus size={19} />
@@ -116,7 +116,7 @@ export default function PromptInput({ onSend, disabled, isDarkMode, isMobile = f
             backgroundColor: 'transparent',
             border: 'none',
             outline: 'none',
-            color: isDarkMode ? '#F4E6D5' : '#2D2B26',
+            color: isDarkMode ? '#E5E7EB' : '#2D2B26',
             fontSize: '15px',
             fontFamily: 'Inter, sans-serif',
             padding: '6px 0',
@@ -133,9 +133,9 @@ export default function PromptInput({ onSend, disabled, isDarkMode, isMobile = f
             height: '36px',
             background: text.trim() && !disabled
               ? (isDarkMode ? '#F59E0B' : '#D97706')
-              : (isDarkMode ? '#3A2F27' : '#F3ECE3'),
-            border: text.trim() && !disabled ? 'none' : `1px solid ${isDarkMode ? '#3A2F27' : '#E8DCCB'}`,
-            color: text.trim() && !disabled ? '#FFFFFF' : (isDarkMode ? '#7A6552' : '#C3AB92'),
+              : (isDarkMode ? '#232A33' : '#F3ECE3'),
+            border: text.trim() && !disabled ? 'none' : `1px solid ${isDarkMode ? '#2A2F37' : '#E8DCCB'}`,
+            color: text.trim() && !disabled ? '#FFFFFF' : (isDarkMode ? '#68707D' : '#C3AB92'),
             cursor: !text.trim() || disabled ? 'not-allowed' : 'pointer',
             borderRadius: '50%',
             display: 'flex',

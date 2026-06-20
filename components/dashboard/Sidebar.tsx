@@ -47,15 +47,15 @@ export default function Sidebar({
 }: SidebarProps) {
   const colors = isDarkMode
     ? {
-        bg: '#241D18',
-        border: '#3A2F27',
-        inactiveIcon: '#B7A795',
+        bg: '#111317',
+        border: '#2A2F37',
+        inactiveIcon: '#9AA3AE',
         activeIcon: '#F59E0B',
-        activeText: '#FCD9A1',
-        inactiveText: '#C4B19C',
-        headingText: '#F4E6D5',
-        labelText: '#D4C0A9',
-        hoverBg: 'rgba(245, 158, 11, 0.06)',
+        activeText: '#FDBA4A',
+        inactiveText: '#B6BEC8',
+        headingText: '#F3F4F6',
+        labelText: '#9AA3AE',
+        hoverBg: 'rgba(245, 158, 11, 0.1)',
       }
     : {
         bg: '#F3ECE3',
@@ -162,7 +162,7 @@ export default function Sidebar({
         backgroundColor: colors.bg,
         boxSizing: 'border-box',
         backgroundImage: isDarkMode
-          ? 'linear-gradient(180deg, rgba(245,158,11,0.08), transparent 45%)'
+          ? 'linear-gradient(180deg, rgba(245,158,11,0.06), transparent 42%)'
           : 'linear-gradient(180deg, rgba(255,255,255,0.5), transparent 45%)',
       }}
     >
@@ -185,7 +185,7 @@ export default function Sidebar({
             width: '32px',
             height: '32px',
             borderRadius: '10px',
-            backgroundColor: isDarkMode ? 'rgba(245, 158, 11, 0.18)' : 'rgba(217, 119, 6, 0.14)',
+            backgroundColor: isDarkMode ? 'rgba(245, 158, 11, 0.2)' : 'rgba(217, 119, 6, 0.14)',
             color: colors.activeIcon,
             display: 'flex',
             alignItems: 'center',
@@ -261,7 +261,7 @@ export default function Sidebar({
               width: '32px',
               height: '32px',
               borderRadius: '50%',
-              background: isDarkMode ? 'linear-gradient(135deg, #5A4639 0%, #3A2F27 100%)' : 'linear-gradient(135deg, #A16207 0%, #B45309 100%)',
+              background: isDarkMode ? 'linear-gradient(135deg, #2F3440 0%, #1F232A 100%)' : 'linear-gradient(135deg, #A16207 0%, #B45309 100%)',
               color: '#FFFFFF',
               fontWeight: 700,
               fontSize: '11px',
@@ -269,7 +269,7 @@ export default function Sidebar({
               alignItems: 'center',
               justifyContent: 'center',
               flexShrink: 0,
-              boxShadow: isDarkMode ? '0 0 0 2px rgba(255,255,255,0.06)' : '0 0 0 2px rgba(0,0,0,0.06)',
+              boxShadow: isDarkMode ? '0 0 0 2px rgba(255,255,255,0.08)' : '0 0 0 2px rgba(0,0,0,0.06)',
             }}
           >
             {userInitials.slice(0, 2).toUpperCase()}

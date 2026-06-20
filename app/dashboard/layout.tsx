@@ -55,6 +55,9 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         router.push("/login");
         return;
       }
+      // Keep cookie in sync so middleware-protected API routes continue to work
+      // even after browser/tab lifecycle events.
+      document.cookie = `token=${token}; path=/; max-age=86400; SameSite=Lax`;
 
       try {
         const res = await fetch("/api/auth/me", {
@@ -139,7 +142,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
           display: "flex",
           width: "100vw",
           height: "100vh",
-          backgroundColor: isDarkMode ? "#1A1B1E" : "#F7F5F0",
+          backgroundColor: isDarkMode ? "#0F1115" : "#F7F5F0",
           fontFamily: "Inter, system-ui, sans-serif",
           overflow: "hidden",
           color: isDarkMode ? "#F8FAFC" : "#111827"
@@ -175,8 +178,8 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
             transform: isMobile ? (isSidebarOpen ? "translateX(0)" : "translateX(-100%)") : "none",
             transition: isMobile ? "transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)" : "width 0.2s ease",
             overflow: "hidden",
-            backgroundColor: isDarkMode ? "#0D0D0D" : "#F7F5F0",
-            borderRight: `1px solid ${isDarkMode ? "#2A2B2E" : "#DDD9D0"}`
+            backgroundColor: isDarkMode ? "#101216" : "#F7F5F0",
+            borderRight: `1px solid ${isDarkMode ? "#2A2F37" : "#DDD9D0"}`
           }}
         >
           <Sidebar
@@ -204,8 +207,8 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
               width: "36px",
               height: "36px",
               borderRadius: "8px",
-              backgroundColor: isDarkMode ? "#202124" : "#F7F5F0",
-              border: `1px solid ${isDarkMode ? "#2A2B2E" : "#DDD9D0"}`,
+              backgroundColor: isDarkMode ? "#171A20" : "#F7F5F0",
+              border: `1px solid ${isDarkMode ? "#2A2F37" : "#DDD9D0"}`,
               color: isDarkMode ? "#F8FAFC" : "#111827",
               display: "flex",
               alignItems: "center",

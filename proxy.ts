@@ -61,38 +61,34 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const isDashboardRoute = pathname.startsWith('/dashboard');
   const isApiProtectedRoute = 
     pathname.startsWith('/api/corsair') ||
     pathname.startsWith('/api/integrations') ||
     pathname.startsWith('/api/agent');
 
-  if (isDashboardRoute || isApiProtectedRoute) {
-    const token = request.cookies.get('token')?.value;
+  if (isApiProtectedRoute) {
+    const authHeader = request.headers.get('authorization');
+    const bearerToken =
+      authHeader && authHeader.toLowerCase().startsWith('bearer ')
+        ? authHeader.slice(7).trim()
+        : null;
+    const cookieToken = request.cookies.get('token')?.value;
+    const token = bearerToken || cookieToken;
     
     if (!token) {
-      if (isApiProtectedRoute) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-      }
-      return NextResponse.redirect(new URL('/login', request.url));
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     
     const decoded = await verifyHS256(token, JWT_SECRET);
     if (!decoded) {
-      if (isApiProtectedRoute) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-      }
-      return NextResponse.redirect(new URL('/login', request.url));
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     
     // Bypass premium access check for hackathon demo to allow everyone access to the dashboard
     const isActive = true;
 
     if (!isActive) {
-      if (isApiProtectedRoute) {
-        return NextResponse.json({ error: 'Subscription required' }, { status: 403 });
-      }
-      return NextResponse.redirect(new URL('/pricing?reason=subscription_required', request.url));
+      return NextResponse.json({ error: 'Subscription required' }, { status: 403 });
     }
   }
 

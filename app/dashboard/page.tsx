@@ -1540,7 +1540,7 @@ export default function DashboardPage() {
         display: 'flex',
         width: '100%',
         height: '100%',
-        backgroundColor: isDarkMode ? '#171310' : '#FAF6F0',
+        backgroundColor: isDarkMode ? '#0F1115' : '#FAF6F0',
         position: 'relative',
         overflow: 'hidden',
       }}
@@ -1556,15 +1556,15 @@ export default function DashboardPage() {
             height: '100vh',
             width: `${subPanelWidth}px`,
             zIndex: 49,
-            backgroundColor: isDarkMode ? '#241D18' : '#F8F3EB',
-            borderRight: `1px solid ${isDarkMode ? '#3A2F27' : '#E8DCCB'}`,
+            backgroundColor: isDarkMode ? '#15181D' : '#F8F3EB',
+            borderRight: `1px solid ${isDarkMode ? '#2A2F37' : '#E8DCCB'}`,
             display: 'flex',
             flexDirection: 'column',
             padding: '16px 12px',
             boxSizing: 'border-box',
             overflowY: 'auto',
             backgroundImage: isDarkMode
-              ? 'linear-gradient(180deg, rgba(245,158,11,0.08), transparent 52%)'
+              ? 'linear-gradient(180deg, rgba(245,158,11,0.06), transparent 52%)'
               : 'linear-gradient(180deg, rgba(255,255,255,0.45), transparent 52%)',
           }}
           className="custom-scrollbar"
@@ -1573,7 +1573,7 @@ export default function DashboardPage() {
             <>
               {/* Search box */}
               <div style={{ position: 'relative', marginBottom: '18px' }}>
-                <Search size={14} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: isDarkMode ? '#B7A795' : '#8E765F' }} />
+                <Search size={14} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: isDarkMode ? '#9AA3AE' : '#8E765F' }} />
                 <input
                   type="text"
                   placeholder="Search here"
@@ -1581,12 +1581,12 @@ export default function DashboardPage() {
                     width: '100%',
                     height: '38px',
                     borderRadius: '16px',
-                    border: `1px solid ${isDarkMode ? '#3A2F27' : '#E8DCCB'}`,
-                    backgroundColor: isDarkMode ? '#241D18' : '#FFFDF9',
+                    border: `1px solid ${isDarkMode ? '#2A2F37' : '#E8DCCB'}`,
+                    backgroundColor: isDarkMode ? '#12151A' : '#FFFDF9',
                     paddingLeft: '32px',
                     fontSize: '13px',
                     outline: 'none',
-                    color: isDarkMode ? '#EADCCF' : '#5E4D3D',
+                    color: isDarkMode ? '#E5E7EB' : '#5E4D3D',
                     boxSizing: 'border-box',
                   }}
                 />
@@ -1609,7 +1609,7 @@ export default function DashboardPage() {
             <>
               {/* Search box */}
               <div style={{ position: 'relative', marginBottom: '18px' }}>
-                <Search size={14} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: isDarkMode ? '#B7A795' : '#8E765F' }} />
+                <Search size={14} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: isDarkMode ? '#9AA3AE' : '#8E765F' }} />
                 <input
                   type="text"
                   placeholder="Search here"
@@ -1619,12 +1619,12 @@ export default function DashboardPage() {
                     width: '100%',
                     height: '38px',
                     borderRadius: '16px',
-                    border: `1px solid ${isDarkMode ? '#3A2F27' : '#E8DCCB'}`,
-                    backgroundColor: isDarkMode ? '#241D18' : '#FFFDF9',
+                    border: `1px solid ${isDarkMode ? '#2A2F37' : '#E8DCCB'}`,
+                    backgroundColor: isDarkMode ? '#12151A' : '#FFFDF9',
                     paddingLeft: '32px',
                     fontSize: '13px',
                     outline: 'none',
-                    color: isDarkMode ? '#EADCCF' : '#5E4D3D',
+                    color: isDarkMode ? '#E5E7EB' : '#5E4D3D',
                     boxSizing: 'border-box',
                   }}
                 />
@@ -1632,7 +1632,7 @@ export default function DashboardPage() {
 
               {/* Overview Section */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', padding: '0 4px' }}>
-                <span style={{ fontSize: '14px', fontWeight: 700, color: isDarkMode ? '#F4E6D5' : '#2D2B26' }}>Overview</span>
+                <span style={{ fontSize: '14px', fontWeight: 700, color: isDarkMode ? '#F3F4F6' : '#2D2B26' }}>Overview</span>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', marginBottom: '24px' }}>
@@ -1650,7 +1650,7 @@ export default function DashboardPage() {
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
                     <Check size={14} style={{ color: isDarkMode ? '#F59E0B' : '#B45309' }} />
-                    <span style={{ fontSize: '13px', fontWeight: 500, color: isDarkMode ? '#EADCCF' : '#5E4D3D' }}>Connected</span>
+                    <span style={{ fontSize: '13px', fontWeight: 500, color: isDarkMode ? '#E5E7EB' : '#5E4D3D' }}>Connected</span>
                   </div>
                   <span style={{
                     fontSize: '10px',
@@ -1678,7 +1678,7 @@ export default function DashboardPage() {
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
                     <AlertCircle size={14} style={{ color: '#EF4444' }} />
-                    <span style={{ fontSize: '13px', fontWeight: 500, color: isDarkMode ? '#EADCCF' : '#5E4D3D' }}>Error</span>
+                    <span style={{ fontSize: '13px', fontWeight: 500, color: isDarkMode ? '#E5E7EB' : '#5E4D3D' }}>Error</span>
                   </div>
                   <span style={{
                     fontSize: '10px',
@@ -1706,7 +1706,7 @@ export default function DashboardPage() {
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
                     <Sparkles size={14} style={{ color: '#F59E0B' }} />
-                    <span style={{ fontSize: '13px', fontWeight: 500, color: isDarkMode ? '#EADCCF' : '#5E4D3D' }}>Recommended</span>
+                    <span style={{ fontSize: '13px', fontWeight: 500, color: isDarkMode ? '#E5E7EB' : '#5E4D3D' }}>Recommended</span>
                   </div>
                   <span style={{
                     fontSize: '10px',
@@ -1725,7 +1725,7 @@ export default function DashboardPage() {
               <div style={{
                 fontSize: '11px',
                 fontWeight: 700,
-                color: isDarkMode ? '#A7896A' : '#9A7D62',
+                color: isDarkMode ? '#9AA3AE' : '#9A7D62',
                 textTransform: 'uppercase',
                 letterSpacing: '0.7px',
                 paddingLeft: '4px',
@@ -1764,7 +1764,7 @@ export default function DashboardPage() {
                         width: '15px',
                         height: '15px',
                         borderRadius: '4px',
-                        border: isChecked ? 'none' : (isDarkMode ? '1px solid #7A6552' : '1px solid #CFB79D'),
+                        border: isChecked ? 'none' : (isDarkMode ? '1px solid #3B4350' : '1px solid #CFB79D'),
                         backgroundColor: isChecked ? (isDarkMode ? '#F59E0B' : '#D97706') : 'transparent',
                         display: 'flex',
                         alignItems: 'center',
@@ -1778,7 +1778,7 @@ export default function DashboardPage() {
                       <span style={{
                         fontSize: '13px',
                         fontWeight: 500,
-                        color: isDarkMode ? '#C9B6A0' : '#6B5B4B',
+                        color: isDarkMode ? '#C4CBD4' : '#6B5B4B',
                         userSelect: 'none',
                       }}>
                         {cat.label}
@@ -1802,7 +1802,7 @@ export default function DashboardPage() {
           height: '100vh',
           display: 'flex',
           flexDirection: 'column',
-          backgroundColor: isDarkMode ? '#171310' : '#FAF6F0',
+          backgroundColor: isDarkMode ? '#0F1115' : '#FAF6F0',
           position: 'relative',
           transition: 'margin-left 0.3s ease',
         }}
@@ -1813,14 +1813,14 @@ export default function DashboardPage() {
             position: 'absolute',
             top: 0, left: 0, right: 0, bottom: 0,
             backgroundImage: `
-              radial-gradient(circle at 25% 25%, ${isDarkMode ? 'rgba(255,255,255,0.02)' : 'rgba(120,90,60,0.02)'} 0%, transparent 45%),
-              radial-gradient(circle at 75% 70%, ${isDarkMode ? 'rgba(255,255,255,0.015)' : 'rgba(120,90,60,0.015)'} 0%, transparent 42%),
+              radial-gradient(circle at 25% 25%, ${isDarkMode ? 'rgba(255,255,255,0.06)' : 'rgba(120,90,60,0.02)'} 0%, transparent 45%),
+              radial-gradient(circle at 75% 70%, ${isDarkMode ? 'rgba(255,255,255,0.045)' : 'rgba(120,90,60,0.015)'} 0%, transparent 42%),
               url(${isDarkMode ? '/dashboard-journal-dark.png' : '/dashboard-journal-light.png'})
             `,
-            backgroundSize: 'auto, auto, cover',
+            backgroundSize: isDarkMode ? 'auto, auto, contain' : 'auto, auto, cover',
             backgroundPosition: 'center, center, center',
             backgroundRepeat: 'no-repeat',
-            opacity: isDarkMode ? 0.06 : 0.055,
+            opacity: isDarkMode ? 0.14 : 0.055,
             pointerEvents: 'none',
             zIndex: 0,
           }} />
@@ -1892,8 +1892,8 @@ export default function DashboardPage() {
             width: isMobile ? '100%' : `${panelWidth}px`,
             display: isMobile && !isSidebarOpen ? 'none' : 'flex',
             flexDirection: 'column',
-            backgroundColor: isDarkMode ? '#241D18' : '#FFFDF9',
-            borderLeft: `1px solid ${isDarkMode ? '#3A2F27' : '#E8DCCB'}`,
+            backgroundColor: isDarkMode ? '#15181D' : '#FFFDF9',
+            borderLeft: `1px solid ${isDarkMode ? '#2A2F37' : '#E8DCCB'}`,
             zIndex: 40,
           }}
         >

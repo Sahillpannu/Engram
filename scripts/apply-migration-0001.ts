@@ -14,7 +14,24 @@ if (!url) {
 }
 
 const sql = neon(url);
-const migrationPath = join(process.cwd(), "drizzle", "0001_hackathon_standards.sql");
+// Prefer the newer 0001 migration that includes cached_meetings.
+// Fall back to the older standards file for compatibility.
+const migrationPathCandidates = [
+  join(process.cwd(), "drizzle", "0001_tearful_makkari.sql"),
+  join(process.cwd(), "drizzle", "0001_hackathon_standards.sql"),
+];
+const migrationPath = migrationPathCandidates.find((p) => {
+  try {
+    readFileSync(p, "utf-8");
+    return true;
+  } catch {
+    return false;
+  }
+});
+if (!migrationPath) {
+  console.error("No 0001 migration file found in drizzle/");
+  process.exit(1);
+}
 const raw = readFileSync(migrationPath, "utf-8");
 
 const statements = raw

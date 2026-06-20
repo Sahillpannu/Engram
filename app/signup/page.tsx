@@ -31,6 +31,7 @@ export default function SignupPage() {
 
       // Successful signup
       localStorage.setItem('token', data.token);
+      document.cookie = `token=${data.token}; path=/; max-age=86400; SameSite=Lax`;
       router.push('/onboarding');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : String(err));
