@@ -208,3 +208,9 @@ export const emailSyncState = pgTable(
     userCategoryIdx: index("idx_email_sync_state_user_category").on(t.userId, t.category),
   })
 );
+
+// ─── Memory V2 — Entity Layer ─────────────────────────────────────────────────
+// Re-exports all Memory V2 tables (entities, relationships, interactions,
+// interactionEntities, tasks, insights) so Drizzle and the Next.js app
+// see them as part of the single unified schema.
+export * from "../db/schema/memory-v2";

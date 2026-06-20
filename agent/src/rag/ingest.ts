@@ -168,7 +168,7 @@ export async function runFullIngestion(tenantId: string) {
   
   try {
     const { ingestPastMeetings } = await import("../ingestion/meetings.js")
-    await ingestPastMeetings(tenantId, 10)
+    await ingestPastMeetings(tenantId, "", 10)
   } catch (meetingErr: any) {
     console.error("[RAG] Ingest past meetings failed but continuing:", meetingErr.message || meetingErr)
   }

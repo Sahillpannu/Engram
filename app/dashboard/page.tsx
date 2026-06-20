@@ -21,6 +21,7 @@ import { ActivityItem } from '@/components/dashboard/BrainActivity';
 import IntegrationGrid from '@/components/integrations/IntegrationGrid';
 import { IntegrationApp } from '@/components/integrations/IntegrationCard';
 import { INTEGRATIONS_REGISTRY } from '@/lib/integrations/registry';
+import { useDashboard } from './layout';
 
 type ActiveNav = 'inbox' | 'calendar' | 'zoom' | 'daily-brief' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null;
 
@@ -212,10 +213,7 @@ export default function DashboardPage() {
     };
   }, [handleResize, stopResize]);
 
-  const [userName, setUserName] = useState('Sarah Mitchell');
-  const [userInitials, setUserInitials] = useState('SM');
-  const [userEmail, setUserEmail] = useState('');
-  const [isDarkMode, setIsDarkMode] = useState(true);
+  const { isDarkMode, userName, userEmail, userInitials } = useDashboard();
   const [connectors, setConnectors] = useState<Connector[]>(initialConnectors);
   const [integrationApps, setIntegrationApps] = useState<IntegrationApp[]>(initialIntegrationApps);
   const [memories, setMemories] = useState<Memory[]>(initialMemories);
@@ -228,6 +226,11 @@ export default function DashboardPage() {
   } | null>(null);
   const [windowWidth, setWindowWidth] = useState(1200);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  useEffect(() => {
+    const handleToggle = () => setIsSidebarOpen((prev) => !prev);
+    window.addEventListener('toggle-sidebar', handleToggle);
+    return () => window.removeEventListener('toggle-sidebar', handleToggle);
+  }, []);
   const [activeNav, setActiveNav] = useState<ActiveNav>('inbox');
   const [selectedCategories, setSelectedCategories] = useState<string[]>([
     'msg', 'ecommerce', 'crm', 'project', 'ai', 'analytics', 'collab'
@@ -547,58 +550,26 @@ export default function DashboardPage() {
 
 
   useEffect(() => {
-    const fetchProfile = async () => {
+    const checkTokenAndProvision = async () => {
       const token = localStorage.getItem('token');
       if (!token) {
         router.push('/login');
         return;
       }
+      // Ensure this user's Corsair tenant exists (fire-and-forget)
+      fetch('/api/auth/provision-tenant', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      }).catch(() => {});
 
-      try {
-        const res = await fetch('/api/auth/me', {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        });
-
-        if (!res.ok) {
-          throw new Error('Token verification failed');
-        }
-
-        const data = await res.json();
-        if (data.user) {
-          // Bypass premium check to allow everyone directly to the dashboard
-          const isPremium = true;
-
-          if (!isPremium) {
-            router.push('/pricing?reason=subscription_required');
-            return;
-          }
-
-          const name = data.user.name || getNameFromEmail(data.user.email);
-          setUserName(name);
-          setUserInitials(getInitials(name));
-          setUserEmail(data.user.email);
-
-          // Ensure this user's Corsair tenant exists (fire-and-forget, no UI impact).
-          // Covers users who logged in before automatic tenant provisioning was added.
-          fetch('/api/auth/provision-tenant', {
-            method: 'POST',
-            headers: { 'Authorization': `Bearer ${token}` }
-          }).catch(() => {});
-
-          // Load real integration statuses now that we have the auth token.
-          loadIntegrationStatuses(token);
-        }
-      } catch (err) {
-        console.error('Failed to authenticate:', err);
-        localStorage.removeItem('token');
-        router.push('/login');
-      }
+      // Load integration statuses
+      loadIntegrationStatuses(token);
     };
 
-    fetchProfile();
-  }, [router]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (userEmail) {
+      checkTokenAndProvision();
+    }
+  }, [router, userEmail]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const isMobile = windowWidth < 768;
   const isTablet = windowWidth >= 768 && windowWidth < 1024;
@@ -1439,7 +1410,7 @@ export default function DashboardPage() {
   const isSubPanelActive = activeNav === 'inbox' || activeNav === 'integrations';
   const sidebarBaseWidth = 220;
   const subPanelWidth = 240;
-  const sidebarWidth = isSubPanelActive ? (sidebarBaseWidth + subPanelWidth) : sidebarBaseWidth;
+  const sidebarWidth = isSubPanelActive ? subPanelWidth : 0;
 
   const inboxUnreadCount = React.useMemo(() => {
     const junkPatterns = [
@@ -1491,65 +1462,15 @@ export default function DashboardPage() {
 
   return (
     <div
-      className={!isDarkMode ? 'dashboard-light-mode' : ''}
       style={{
         display: 'flex',
-        width: '100vw',
-        height: '100vh',
-        backgroundColor: isDarkMode ? '#1A1B1E' : '#F7F5F0',
-        fontFamily: 'Inter, system-ui, sans-serif',
+        width: '100%',
+        height: '100%',
+        backgroundColor: isDarkMode ? '#141517' : '#EFECE6',
+        position: 'relative',
         overflow: 'hidden',
-        color: isDarkMode ? '#F8FAFC' : '#111827',
       }}
     >
-      {/* Mobile Sidebar Backdrop */}
-      {isMobile && isSidebarOpen && (
-        <div
-          onClick={() => setIsSidebarOpen(false)}
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            width: '100vw',
-            height: '100vh',
-            backgroundColor: 'rgba(0, 0, 0, 0.2)',
-            zIndex: 45,
-            backdropFilter: 'blur(4px)',
-            WebkitBackdropFilter: 'blur(4px)',
-          }}
-        />
-      )}
-
-      {/* 1. Left Consolidated Sidebar */}
-      <div
-        style={{
-          position: 'fixed',
-          left: 0,
-          top: 0,
-          height: '100vh',
-          width: `${sidebarBaseWidth}px`,
-          zIndex: 50,
-          transform: isMobile ? (isSidebarOpen ? 'translateX(0)' : 'translateX(-100%)') : 'none',
-          transition: isMobile ? 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)' : 'width 0.2s ease',
-          overflow: 'hidden',
-          backgroundColor: isDarkMode ? '#0D0D0D' : '#F7F5F0',
-          borderRight: `1px solid ${isDarkMode ? '#2A2B2E' : '#DDD9D0'}`,
-        }}
-      >
-        <Sidebar
-          isMobile={isMobile}
-          isDarkMode={isDarkMode}
-          activeNav={activeNav}
-          setActiveNav={setActiveNav}
-          activeChannel={activeChannel}
-          setActiveChannel={setActiveChannel}
-          onToggleTheme={() => setIsDarkMode(prev => !prev)}
-          onLogout={handleLogout}
-          userName={userName}
-          userInitials={userInitials}
-          userEmail={userEmail}
-        />
-      </div>
 
       {/* 1.5. Dynamic Sub-Panel */}
       {!isMobile && isSubPanelActive && (

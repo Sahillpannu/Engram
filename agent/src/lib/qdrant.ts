@@ -48,10 +48,17 @@ export async function ensureCollection(): Promise<void> {
       console.log(`[qdrant] Collection "${collectionName}" is ready`);
     }
 
-    // Always ensure the payload index exists — required for filtered searches.
+    // Always ensure payload indexes exist — required for filtered searches.
+    // Called unconditionally so pre-existing collections get the indexes too.
     await ensurePayloadIndex(collectionName, "tenant_id", "keyword");
     await ensurePayloadIndex(collectionName, "source", "keyword");
     await ensurePayloadIndex(collectionName, "category", "keyword");
+    // entityIds is an array field added by /internal/extract after entity
+    // resolution. Needs a keyword index for the "any of" filter in /api/brief.
+    await ensurePayloadIndex(collectionName, "entityIds", "keyword");
+    // source_id is written at ingest time and used by /internal/extract to
+    // scroll Qdrant points for backfilling entityIds.
+    await ensurePayloadIndex(collectionName, "source_id", "keyword");
   } catch (err) {
     console.error("[qdrant] Failed to ensure collection:", err);
     throw err;

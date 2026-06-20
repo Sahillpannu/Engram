@@ -17,10 +17,16 @@ import { scheduleRecordedMeeting } from "./tools/meetings.js";
 import { createReminder } from "./tools/proposals.js";
 import { getWebhookTime } from "./webhook-state.js";
 import { dailySummaries, generateDailySummary, scheduleDailySummary } from "./jobs/dailySummary.js";
+import { scheduleDreamCycle } from "./jobs/dream.js";
+import { memoryRouter } from "./routes/memory.js";
+import { extractRouter } from "./routes/extract.js";
 
 const app = new Hono();
 const PORT = Number(process.env.PORT ?? 8000);
 const QDRANT_COLLECTION = process.env.QDRANT_COLLECTION!;
+
+app.route("/memory", memoryRouter);
+app.route("/internal", extractRouter);
 
 // ── Middleware ────────────────────────────────────────────────────────────────
 
@@ -663,6 +669,7 @@ const KNOWN_TENANTS = (process.env.KNOWN_TENANTS || "")
   .map((tenantId) => tenantId.trim())
   .filter(Boolean);
 scheduleDailySummary(KNOWN_TENANTS);
+scheduleDreamCycle();
 
 for (const tenantId of KNOWN_TENANTS) {
   generateDailySummary(tenantId).catch(console.error);
