@@ -764,7 +764,7 @@ Built using:
 
 **Target length:** 0:00–1:30
 
-| Segment | Content |
+
 |---------|---------|
 | **0:00–0:15** | Painful native Google workflow (5 clicks to decline a meeting) |
 | **0:15–0:30** | Engram: `⌘K` → "Decline and suggest tomorrow" → Enter |
@@ -772,16 +772,10 @@ Built using:
 
 ---
 
-## 📣 Required Social Post
-
-Post on **X (Twitter)** and **LinkedIn** with:
-
-**Exact phrase (required):**
-> Builder Mode On | MacBook Giveaway Hackathon
 
 **Suggested tags:** `#CorsairHackathon` `#BuilderMode` `#EngramAI` `#AIProductivity`
 
-**Link:** https://engram-ai.vercel.app
+
 
 ---
 
@@ -791,8 +785,6 @@ Post on **X (Twitter)** and **LinkedIn** with:
 
 Full-stack engineer building the future of personal AI systems.
 
-- GitHub: https://github.com/hiteshdhayal
-- Engram: https://engram-ai.vercel.app
 
 ---
 
