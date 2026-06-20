@@ -27,12 +27,12 @@ import { useDashboard } from './layout';
 type ActiveNav = 'inbox' | 'calendar' | 'zoom' | 'daily-brief' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null;
 type DashboardEmail = {
   id?: string;
-  from?: string;
+  from: string;
   to?: string;
   subject?: string;
   snippet?: string;
   body?: string;
-  date?: string;
+  date: string;
   labelIds?: string[];
   threadId?: string;
   [key: string]: unknown;
@@ -191,6 +191,24 @@ const getTenantId = (name: string, email: string): string => {
     if (firstWord) return firstWord;
   }
   return 'default';
+};
+
+const normalizeEmails = (input: unknown[]): DashboardEmail[] => {
+  return input.map((email, idx) => {
+    const item = (email ?? {}) as Record<string, unknown>;
+    return {
+      ...item,
+      id: typeof item.id === 'string' ? item.id : `email-${idx}`,
+      from: typeof item.from === 'string' && item.from.trim() ? item.from : 'Unknown Sender',
+      date: typeof item.date === 'string' && item.date.trim() ? item.date : new Date().toISOString(),
+      to: typeof item.to === 'string' ? item.to : undefined,
+      subject: typeof item.subject === 'string' ? item.subject : undefined,
+      snippet: typeof item.snippet === 'string' ? item.snippet : undefined,
+      body: typeof item.body === 'string' ? item.body : undefined,
+      labelIds: Array.isArray(item.labelIds) ? (item.labelIds.filter((x): x is string => typeof x === 'string')) : undefined,
+      threadId: typeof item.threadId === 'string' ? item.threadId : undefined,
+    };
+  });
 };
 
 export default function DashboardPage() {
@@ -361,7 +379,8 @@ export default function DashboardPage() {
       
       const data = await res.json();
       if (data.success) {
-        setEmails(data.emails || []);
+        const normalized = Array.isArray(data.emails) ? normalizeEmails(data.emails) : [];
+        setEmails(normalized);
       } else {
         throw new Error(data.error || 'Failed to fetch emails');
       }
@@ -1495,7 +1514,8 @@ export default function DashboardPage() {
       if (data.emails?.length) {
         setActiveNav('inbox');
         setActiveChannel('email');
-        setEmails(data.emails);
+        const normalized = Array.isArray(data.emails) ? normalizeEmails(data.emails) : [];
+        setEmails(normalized);
         toast.success(`Found ${data.emails.length} emails (${data.latencyMs}ms)`);
       } else {
         handleSendMessage(`Search my workspace for: ${query}`);
