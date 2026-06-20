@@ -495,7 +495,7 @@ export default function DashboardPage() {
             if (done) break;
             buffer += decoder.decode(value, { stream: true });
             if (/emails_updated|sync_complete|webhook_received/.test(buffer)) {
-              if (activeNav === 'inbox' && activeChannel === 'email') fetchEmails();
+              if (activeNav === 'inbox' && activeChannel === 'email') fetchEmails(true);
               if (activeNav === 'calendar') fetchCalendar();
               buffer = '';
             }
