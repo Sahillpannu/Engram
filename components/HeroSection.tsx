@@ -96,12 +96,34 @@ export default function HeroSection() {
           }}
         >
           THE <span style={{
-            textDecorationLine: 'underline',
-            textDecorationColor: '#c9a84c',
-            textDecorationThickness: '4px',
-            textUnderlineOffset: '8px',
             filter: 'drop-shadow(0 0 12px rgba(201,168,76,0.8))',
-          }}>BRAIN</span> YOUR<br />
+          }}>
+            BR
+            <span
+              style={{
+                opacity: 0.38,
+                fontFamily: "'Cormorant Garamond', serif",
+                fontWeight: 400,
+                letterSpacing: '-0.01em',
+                textDecoration: 'none',
+              }}
+            >
+              (
+            </span>
+            AI
+            <span
+              style={{
+                opacity: 0.38,
+                fontFamily: "'Cormorant Garamond', serif",
+                fontWeight: 400,
+                letterSpacing: '-0.01em',
+                textDecoration: 'none',
+              }}
+            >
+              )
+            </span>
+            N
+          </span> YOUR<br />
           COMPANY NEVER HAD.
         </h1>
 

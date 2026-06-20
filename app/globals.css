@@ -226,3 +226,30 @@ body {
   border-radius: 999px;
   animation: progressFill 1.2s ease-out forwards;
 }
+
+/* Landing page utilities */
+@keyframes caretBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.animate-caret {
+  animation: caretBlink 1s step-end infinite;
+}
+
+@keyframes landingFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-in {
+  animation: landingFadeIn 300ms ease-out forwards;
+}
+.fade-in { --tw-enter-opacity: 1; }
+.slide-in-from-top-1 { --tw-enter-translate-y: -4px; }
+.slide-in-from-top-2 { --tw-enter-translate-y: -8px; }
+.slide-in-from-bottom-1 { --tw-enter-translate-y: 4px; }
+.slide-in-from-bottom-2 { --tw-enter-translate-y: 8px; }
+
+.landing-below-hero {
+  background: #ffffff;
+  color: #111111;
+}

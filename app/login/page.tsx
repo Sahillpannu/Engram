@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
 import { z } from 'zod';
 import { useGoogleLogin } from '@react-oauth/google';
 
@@ -100,47 +99,182 @@ export default function LoginPage() {
           width: 100%;
           overflow: hidden;
           font-family: 'Inter', system-ui, sans-serif;
-          background: #050505;
+          position: relative;
+          isolation: isolate;
+          background-image: linear-gradient(145deg, rgba(255,248,238,0.22) 0%, rgba(250,246,240,0.2) 100%);
+        }
+
+        .login-page-root::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          z-index: 0;
+          background-image: url('/login-washi-bg.png');
+          background-size: cover;
+          background-position: center;
+          transform: scaleX(-1);
+          transform-origin: center;
+          opacity: 0.62;
+          pointer-events: none;
         }
 
         /* Left panel */
         .login-left {
-          flex: 0 0 65%;
+          flex: 0 0 60%;
           position: relative;
+          z-index: 1;
           overflow: hidden;
+          background-image:
+            radial-gradient(1200px 500px at 80% 0%, rgba(217,119,6,0.06), transparent 65%),
+            radial-gradient(700px 420px at 10% 100%, rgba(245,158,11,0.07), transparent 70%),
+            linear-gradient(to right, rgba(250,246,240,0.00) 0%, rgba(250,246,240,0.12) 100%);
+          background-size: auto, auto, auto;
+          background-position: center, center, center;
         }
 
-        .login-left-img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          filter: brightness(0.55);
-          display: block;
+        .paper-grain {
+          position: absolute;
+          inset: 0;
+          background-image:
+            radial-gradient(rgba(120,80,45,0.06) 0.4px, transparent 0.4px),
+            radial-gradient(rgba(120,80,45,0.035) 0.5px, transparent 0.5px);
+          background-size: 3px 3px, 5px 5px;
+          background-position: 0 0, 1px 1px;
+          opacity: 0.1;
+          pointer-events: none;
         }
 
         .login-left-overlay {
           position: absolute;
           inset: 0;
-          background: linear-gradient(
-            to right,
-            rgba(0, 0, 0, 0.25) 0%,
-            rgba(5, 5, 5, 0.45) 100%
-          );
+          background: linear-gradient(to right, rgba(250,246,240,0.00) 0%, rgba(250,246,240,0.12) 100%);
           pointer-events: none;
+        }
+
+        .left-content {
+          position: relative;
+          z-index: 2;
+          height: 100%;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          padding: 72px 72px 72px 84px;
+          color: #2b2118;
+        }
+
+        .left-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          width: fit-content;
+          margin-bottom: 26px;
+          padding: 6px 12px;
+          border-radius: 999px;
+          font-size: 11px;
+          letter-spacing: 0.12em;
+          text-transform: uppercase;
+          color: #9b8a7a;
+          border: 1px solid #e8dccb;
+          background: rgba(255, 253, 249, 0.7);
+          backdrop-filter: blur(2px);
+        }
+
+        .left-badge-dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 999px;
+          background: #d97706;
+          box-shadow: 0 0 0 6px rgba(217,119,6,0.12);
+        }
+
+        .left-title {
+          font-size: clamp(44px, 5vw, 72px);
+          line-height: 1.04;
+          letter-spacing: -0.03em;
+          font-weight: 700;
+          margin: 0 0 18px 0;
+          max-width: 740px;
+          color: #2b2118;
+        }
+
+        .left-title-accent {
+          color: #d97706;
+        }
+
+        .left-sub {
+          font-size: 17px;
+          line-height: 1.7;
+          color: #6b5b4b;
+          max-width: 540px;
+          margin: 0 0 36px 0;
+        }
+
+        .left-journal-card {
+          max-width: 520px;
+          border-radius: 24px;
+          border: 1px solid #e8dccb;
+          background: #fffdf9;
+          box-shadow: 0 30px 80px rgba(90, 55, 20, 0.12);
+          padding: 24px 24px 20px;
+        }
+
+        .left-journal-top {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 16px;
+        }
+
+        .left-journal-label {
+          font-size: 10px;
+          text-transform: uppercase;
+          letter-spacing: 0.14em;
+          color: #9b8a7a;
+          font-weight: 600;
+        }
+
+        .left-journal-date {
+          font-size: 11px;
+          color: #9b8a7a;
+          font-family: 'JetBrains Mono', monospace;
+        }
+
+        .left-journal-line {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 10px 0;
+          border-top: 1px solid rgba(160, 110, 60, 0.15);
+          font-size: 14px;
+          color: #6b5b4b;
+        }
+
+        .left-journal-line:first-of-type {
+          border-top: 0;
+        }
+
+        .left-journal-dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 999px;
+          background: #f59e0b;
+          flex-shrink: 0;
         }
 
         /* Right panel */
         .login-right {
-          flex: 0 0 35%;
-          background: #050505;
+          flex: 0 0 40%;
+          z-index: 1;
+          background: rgba(243, 236, 227, 0.22);
+          backdrop-filter: blur(0.5px);
           display: flex;
           align-items: center;
           justify-content: center;
-          padding: 0 70px;
+          padding: 0 48px;
           position: relative;
           opacity: 0;
           transform: translateX(20px);
-          transition: opacity 0.6s ease, transform 0.6s ease;
+          transition: opacity 0.5s ease, transform 0.5s ease;
         }
 
         .login-right.visible {
@@ -150,37 +284,41 @@ export default function LoginPage() {
 
         .login-form-container {
           width: 100%;
-          max-width: 400px;
+          max-width: 430px;
+          background: #fffdf9;
+          border: 1px solid #e8dccb;
+          border-radius: 24px;
+          box-shadow: 0 30px 80px rgba(90, 55, 20, 0.12);
+          padding: 34px 34px 30px;
         }
 
         /* Heading */
         .login-heading {
-          font-size: 52px;
-          font-weight: 300;
-          color: #ffffff;
-          letter-spacing: -1.5px;
-          margin: 0 0 10px 0;
-          line-height: 1.1;
-          text-shadow: 0 0 40px rgba(255,255,255,0.08);
+          font-size: 44px;
+          font-weight: 700;
+          color: #2b2118;
+          letter-spacing: -0.03em;
+          margin: 0 0 8px 0;
+          line-height: 1.05;
         }
 
         .login-subtitle {
-          color: #aaa;
-          font-size: 16px;
+          color: #6b5b4b;
+          font-size: 15px;
           font-weight: 400;
-          margin: 0 0 60px 0;
+          margin: 0 0 30px 0;
           line-height: 1.5;
         }
 
         /* Error banner */
         .login-error {
-          background: rgba(220, 53, 69, 0.12);
-          border: 1px solid rgba(220, 53, 69, 0.35);
-          color: #ff6b6b;
+          background: rgba(185, 28, 28, 0.07);
+          border: 1px solid rgba(185, 28, 28, 0.22);
+          color: #9f2a20;
           padding: 12px 16px;
           font-size: 14px;
           margin-bottom: 24px;
-          border-radius: 2px;
+          border-radius: 12px;
         }
 
         /* Google button */
@@ -191,22 +329,21 @@ export default function LoginPage() {
           align-items: center;
           justify-content: center;
           gap: 12px;
-          background: #111111;
-          border: 1px solid #2a2a2a;
-          color: #ddd;
+          background: #fffdf9;
+          border: 1px solid #e8dccb;
+          color: #2b2118;
           font-size: 15px;
-          font-weight: 400;
+          font-weight: 500;
           cursor: pointer;
-          border-radius: 8px;
+          border-radius: 14px;
           transition: background 0.25s ease, border-color 0.25s ease;
           font-family: 'Inter', system-ui, sans-serif;
           margin-bottom: 24px;
         }
 
         .google-btn:hover {
-          background: #161616;
-          border-color: #2a2a2a;
-          color: #fff;
+          background: rgba(217,119,6,0.06);
+          border-color: rgba(217,119,6,0.28);
         }
 
         /* Divider */
@@ -220,11 +357,11 @@ export default function LoginPage() {
         .login-divider-line {
           flex: 1;
           height: 1px;
-          background: #1a1a1a;
+          background: #e8dccb;
         }
 
         .login-divider-text {
-          color: #444;
+          color: #9b8a7a;
           font-size: 12px;
           letter-spacing: 0.08em;
           text-transform: uppercase;
@@ -233,25 +370,25 @@ export default function LoginPage() {
 
         /* Field group */
         .field-group {
-          margin-bottom: 32px;
+          margin-bottom: 24px;
         }
 
         .field-label {
           display: block;
-          color: #999;
-          font-size: 14px;
-          font-weight: 400;
-          margin-bottom: 12px;
+          color: #6b5b4b;
+          font-size: 13px;
+          font-weight: 500;
+          margin-bottom: 10px;
           letter-spacing: 0.02em;
         }
 
         .field-input {
           width: 100%;
           height: 56px;
-          background: #111111;
-          border: 1px solid #2a2a2a;
-          border-radius: 8px;
-          color: #ffffff;
+          background: #fffdf9;
+          border: 1px solid #e8dccb;
+          border-radius: 14px;
+          color: #2b2118;
           padding: 0 18px;
           font-size: 15px;
           font-weight: 400;
@@ -262,12 +399,12 @@ export default function LoginPage() {
         }
 
         .field-input::placeholder {
-          color: #444;
+          color: #9b8a7a;
         }
 
         .field-input.focused {
-          border-color: #156DFF;
-          box-shadow: 0 0 20px rgba(21, 109, 255, 0.25);
+          border-color: rgba(217,119,6,0.45);
+          box-shadow: 0 0 0 4px rgba(217,119,6,0.12);
         }
 
         /* Remember me row */
@@ -288,47 +425,48 @@ export default function LoginPage() {
         .remember-checkbox {
           width: 15px;
           height: 15px;
-          border: 1px solid #333;
+          border: 1px solid #cdb79f;
           background: transparent;
-          accent-color: #156DFF;
+          accent-color: #d97706;
           cursor: pointer;
         }
 
         .remember-text {
-          color: #777;
+          color: #6b5b4b;
           font-size: 14px;
         }
 
         .forgot-link {
-          color: #156DFF;
+          color: #d97706;
           font-size: 14px;
           text-decoration: none;
           transition: color 0.2s ease;
         }
 
         .forgot-link:hover {
-          color: #4d92ff;
+          color: #b45309;
         }
 
         /* Primary button */
         .sign-in-btn {
           width: 100%;
           height: 56px;
-          background: #156DFF;
+          background: #d97706;
           border: none;
-          border-radius: 8px;
+          border-radius: 9999px;
           color: #ffffff;
           font-size: 15px;
-          font-weight: 400;
+          font-weight: 600;
           font-family: 'Inter', system-ui, sans-serif;
           cursor: pointer;
-          margin-top: 35px;
-          transition: background 0.25s ease, opacity 0.2s ease;
+          margin-top: 26px;
+          transition: background 0.25s ease, opacity 0.2s ease, transform 0.25s ease;
           letter-spacing: 0.01em;
         }
 
         .sign-in-btn:hover:not(:disabled) {
-          background: #0E5AE0;
+          background: #b45309;
+          transform: translateY(-2px);
         }
 
         .sign-in-btn:disabled {
@@ -338,28 +476,28 @@ export default function LoginPage() {
 
         /* Bottom link */
         .signup-link-row {
-          margin-top: 70px;
+          margin-top: 30px;
           text-align: center;
         }
 
         .signup-link-text {
-          color: #666;
+          color: #6b5b4b;
           font-size: 14px;
         }
 
         .signup-link {
-          color: #156DFF;
+          color: #d97706;
           text-decoration: none;
           font-size: 14px;
           transition: color 0.2s ease;
         }
 
         .signup-link:hover {
-          color: #4d92ff;
+          color: #b45309;
         }
 
         /* Responsive */
-        @media (max-width: 768px) {
+        @media (max-width: 1024px) {
           .login-left {
             display: none;
           }
@@ -369,21 +507,149 @@ export default function LoginPage() {
             padding: 0 24px;
           }
 
+          .login-form-container {
+            max-width: 480px;
+          }
+        }
+
+        @media (max-width: 768px) {
           .login-heading {
             font-size: 36px;
+          }
+
+          .login-form-container {
+            padding: 28px 22px 24px;
+            border-radius: 20px;
+          }
+        }
+
+        @media (prefers-color-scheme: dark) {
+          .login-page-root {
+            background-image: linear-gradient(140deg, rgba(23,19,16,0.48) 0%, rgba(28,22,18,0.52) 100%);
+          }
+
+          .login-page-root::before {
+            opacity: 0.46;
+          }
+
+          .login-left {
+            background-image:
+              radial-gradient(1000px 500px at 80% 0%, rgba(245,158,11,0.14), transparent 60%),
+              linear-gradient(to right, rgba(18,15,13,0.08) 0%, rgba(18,15,13,0.38) 100%);
+            background-size: auto, auto;
+            background-position: center, center;
+          }
+
+          .left-title {
+            color: #ecd7be;
+          }
+
+          .left-sub {
+            color: #bca892;
+          }
+
+          .left-badge {
+            color: #c3ad96;
+            border-color: #3a2f27;
+            background: rgba(36,29,24,0.7);
+          }
+
+          .left-journal-card {
+            background: #241d18;
+            border-color: #3a2f27;
+            box-shadow: 0 28px 70px rgba(0,0,0,0.35);
+          }
+
+          .left-journal-label,
+          .left-journal-date {
+            color: #a58f78;
+          }
+
+          .left-journal-line {
+            border-color: #3a2f27;
+            color: #c7b199;
+          }
+
+          .login-right {
+            background: rgba(28,22,18,0.38);
+            backdrop-filter: blur(1px);
+          }
+
+          .login-form-container {
+            background: #241d18;
+            border-color: #3a2f27;
+            box-shadow: 0 28px 70px rgba(0,0,0,0.35);
+          }
+
+          .login-heading {
+            color: #ecd7be;
+          }
+
+          .login-subtitle,
+          .remember-text,
+          .signup-link-text,
+          .field-label {
+            color: #bca892;
+          }
+
+          .login-divider-line {
+            background: #3a2f27;
+          }
+
+          .login-divider-text {
+            color: #9f8b78;
+          }
+
+          .field-input,
+          .google-btn {
+            background: #241d18;
+            border-color: #3a2f27;
+            color: #ecd7be;
+          }
+
+          .field-input::placeholder {
+            color: #8f7d6e;
           }
         }
       `}</style>
 
       <div className="login-page-root">
-        {/* Left image panel */}
+        {/* Left story panel */}
         <div className="login-left">
-          <img
-            src="/login-page.png"
-            alt="Engram AI Platform"
-            className="login-left-img"
-          />
+          <div className="paper-grain" />
           <div className="login-left-overlay" />
+          <div className="left-content">
+            <div className="left-badge">
+              <span className="left-badge-dot" />
+              Engram Memory Journal
+            </div>
+            <h2 className="left-title">
+              Your memories,<br />
+              quietly <span className="left-title-accent">remembered</span>.
+            </h2>
+            <p className="left-sub">
+              Open your personal memory journal powered by AI. Meetings, emails, and thoughts — all
+              captured with calm clarity, ready whenever you need them.
+            </p>
+            <div className="left-journal-card">
+              <div className="left-journal-top">
+                <span className="left-journal-label">Today&apos;s memory brief</span>
+                <span className="left-journal-date">Jun 20</span>
+              </div>
+              <div className="left-journal-line">
+                <span className="left-journal-dot" />
+                Investor follow-up draft ready for review
+              </div>
+              <div className="left-journal-line">
+                <span className="left-journal-dot" />
+                Board notes connected to calendar context
+              </div>
+              <div className="left-journal-line">
+                <span className="left-journal-dot" />
+                Three key decisions remembered from last week
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Right auth panel */}
