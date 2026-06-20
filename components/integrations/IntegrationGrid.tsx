@@ -107,35 +107,35 @@ export default function IntegrationGrid({
   const connectedCount = apps.filter(a => a.status === 'connected').length;
 
   const colors = isDarkMode ? {
-    bg: '#141517',            // Darker grey background
-    headerBg: '#1A1B1E',      // Soft dark grey header
-    border: '#2A2B2E',
-    innerBorder: '#252629',
-    cardBg: '#202124',
-    text: '#E2E8F0',
-    titleText: '#F8FAFC',
-    subtitleText: '#94A3B8',
-    searchBg: '#202124',
-    searchBorder: '#2A2B2E',
-    searchFocusBorder: '#6366F1',
-    badgeBg: '#252629',
-    badgeText: '#60A5FA',
-    profileText: '#94A3B8',
+    bg: '#171310',
+    headerBg: '#241D18',
+    border: '#3A2F27',
+    innerBorder: '#2B221C',
+    cardBg: '#241D18',
+    text: '#EADCCF',
+    titleText: '#F4E6D5',
+    subtitleText: '#C4B19C',
+    searchBg: '#2B221C',
+    searchBorder: '#3A2F27',
+    searchFocusBorder: '#F59E0B',
+    badgeBg: '#302720',
+    badgeText: '#F59E0B',
+    profileText: '#C4B19C',
   } : {
-    bg: '#EFECE6',            // Warm light beige background
-    headerBg: '#F7F5F0',      // Soft beige header/nav panel background
-    border: '#DFDAD0',        // Warm border
-    innerBorder: '#EAE5DB',
-    cardBg: '#FFFFFF',
+    bg: '#FAF6F0',
+    headerBg: '#F8F3EB',
+    border: '#E8DCCB',
+    innerBorder: '#F3ECE3',
+    cardBg: '#FFFDF9',
     text: '#2D2B26',
     titleText: '#2D2B26',
-    subtitleText: '#615E56',
-    searchBg: '#FFFFFF',
-    searchBorder: '#DFDAD0',
-    searchFocusBorder: '#635BFF',
-    badgeBg: '#EAE5DB',
-    badgeText: '#3B82F6',
-    profileText: '#6B7280',
+    subtitleText: '#6B5B4B',
+    searchBg: '#FFFDF9',
+    searchBorder: '#E8DCCB',
+    searchFocusBorder: '#D97706',
+    badgeBg: '#FFF1E0',
+    badgeText: '#B45309',
+    profileText: '#7B6652',
   };
 
   return (
@@ -185,7 +185,7 @@ export default function IntegrationGrid({
                 color: colors.badgeText,
               }}
             >
-              {connectedCount} connected
+              ✓ {connectedCount} connected
             </span>
           )}
         </div>
@@ -197,7 +197,7 @@ export default function IntegrationGrid({
               width: '26px',
               height: '26px',
               borderRadius: '50%',
-              background: 'linear-gradient(135deg, #F59E0B, #EF4444)',
+              background: isDarkMode ? 'linear-gradient(135deg, #8B5E34, #5C3D24)' : 'linear-gradient(135deg, #D97706, #B45309)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -247,7 +247,7 @@ export default function IntegrationGrid({
               fontWeight: 400,
             }}
           >
-            {sortedApps.length} integrations available · {connectedCount} connected
+            {sortedApps.length} sources available · {connectedCount} connected
           </p>
         </div>
 
@@ -275,7 +275,7 @@ export default function IntegrationGrid({
           />
           <input
             type="text"
-            placeholder="Search integrations..."
+            placeholder="Search memory sources..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onFocus={() => setSearchFocused(true)}
@@ -290,11 +290,11 @@ export default function IntegrationGrid({
               color: colors.text,
               backgroundColor: colors.searchBg,
               border: `1px solid ${searchFocused ? colors.searchFocusBorder : colors.searchBorder}`,
-              borderRadius: '10px',
+              borderRadius: '16px',
               outline: 'none',
               transition: 'border-color 0.15s, box-shadow 0.15s',
               boxShadow: searchFocused
-                ? `0 0 0 3px ${isDarkMode ? 'rgba(99,102,241,0.15)' : 'rgba(99,91,255,0.1)'}`
+                ? `0 0 0 3px ${isDarkMode ? 'rgba(245,158,11,0.16)' : 'rgba(217,119,6,0.12)'}`
                 : 'none',
               boxSizing: 'border-box',
             }}

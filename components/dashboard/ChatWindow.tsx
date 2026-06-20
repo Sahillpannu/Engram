@@ -70,56 +70,56 @@ export default function ChatWindow({
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const colors = isDarkMode ? {
-    bg: '#141517',            // Darker grey background
-    headerBg: '#1A1B1E',      // Soft dark grey header
-    border: '#2A2B2E',
-    badgeBg: '#252629',
-    userBubbleBg: '#202124',
-    userBubbleBorder: '#2A2B2E',
-    aiBubbleBg: '#252629',
-    aiBubbleBorder: '#2A2B2E',
-    text: '#E2E8F0',
-    titleText: '#F8FAFC',
-    subtitleText: '#94A3B8',
-    templateBg: '#252629',
-    templateBorder: '#2A2B2E',
-    labelText: '#CBD5E1',
-    inactiveIcon: '#94A3B8',
+    bg: '#241D18',
+    headerBg: '#2B221C',
+    border: '#3A2F27',
+    badgeBg: '#302720',
+    userBubbleBg: '#2B221C',
+    userBubbleBorder: '#3A2F27',
+    aiBubbleBg: '#33271E',
+    aiBubbleBorder: 'rgba(245, 158, 11, 0.28)',
+    text: '#EADCCF',
+    titleText: '#F4E6D5',
+    subtitleText: '#C4B19C',
+    templateBg: '#2B221C',
+    templateBorder: '#3A2F27',
+    labelText: '#EADCCF',
+    inactiveIcon: '#C4B19C',
   } : {
-    bg: '#EFECE6',            // Warm light beige background
-    headerBg: '#F7F5F0',      // Soft beige header
-    border: '#DFDAD0',
-    badgeBg: '#EAE5DB',
-    userBubbleBg: '#FFFFFF',
-    userBubbleBorder: '#DDD9D0',
-    aiBubbleBg: '#ECE8E1',    // Soft warm beige
-    aiBubbleBorder: '#DDD9D0',
+    bg: '#FFFDF9',
+    headerBg: '#FFF7ED',
+    border: '#E8DCCB',
+    badgeBg: '#F3ECE3',
+    userBubbleBg: '#F3ECE3',
+    userBubbleBorder: '#E8DCCB',
+    aiBubbleBg: '#FFF7ED',
+    aiBubbleBorder: 'rgba(217, 119, 6, 0.2)',
     text: '#2D2B26',
     titleText: '#2D2B26',
-    subtitleText: '#615E56',
-    templateBg: '#FFFFFF',
-    templateBorder: '#DDD9D0',
-    labelText: '#374151',
-    inactiveIcon: '#9CA3AF',
+    subtitleText: '#6B5B4B',
+    templateBg: '#FFFDF9',
+    templateBorder: '#E8DCCB',
+    labelText: '#5E4D3D',
+    inactiveIcon: '#8E765F',
   };
 
   const dynamicTemplates = [
     {
       title: 'Gmail context scan',
       text: 'What emails from yesterday need my attention?',
-      color: '#3B82F6',
+      color: '#D97706',
       bg: colors.templateBg,
     },
     {
       title: 'Zoom + Fireflies integration',
       text: "Schedule a 30m Zoom meeting with topic 'Product Review' and record it",
-      color: '#10B981',
+      color: '#F59E0B',
       bg: colors.templateBg,
     },
     {
       title: 'Calendar availability',
       text: 'What is on my calendar today?',
-      color: '#F97316',
+      color: '#D97706',
       bg: colors.templateBg,
     },
   ];
@@ -136,7 +136,7 @@ export default function ChatWindow({
     setGreetingLine(greeting);
   }, [firstName, unreadCount]);
 
-  const brandOrange = isDarkMode ? '#F97316' : '#EA580C';
+  const brandOrange = isDarkMode ? '#F59E0B' : '#D97706';
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -150,14 +150,14 @@ export default function ChatWindow({
 
     if (isCompleted) {
       return (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#10B981', fontSize: '12px', fontWeight: 500 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: isDarkMode ? '#FBBF24' : '#B45309', fontSize: '12px', fontWeight: 500 }}>
           <Check size={13} style={{ strokeWidth: 3 }} />
           <span>{sourceName} checked</span>
         </div>
       );
     } else if (isActive) {
       return (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#F59E0B', fontSize: '12px', fontWeight: 500 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: isDarkMode ? '#F59E0B' : '#D97706', fontSize: '12px', fontWeight: 500 }}>
           <Loader2 size={12} className="animate-spin" />
           <span>Searching {sourceName}...</span>
         </div>
@@ -217,9 +217,14 @@ export default function ChatWindow({
             </button>
           )}
 
-          <span style={{ fontSize: '15px', fontWeight: 600, color: colors.titleText, letterSpacing: '-0.1px' }}>
-            Engram Assistant
-          </span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
+            <span style={{ fontSize: '15px', fontWeight: 700, color: colors.titleText, letterSpacing: '-0.1px' }}>
+              🧠 Memory Companion
+            </span>
+            <span style={{ fontSize: '11px', color: colors.subtitleText }}>
+              Quietly connecting your thoughts.
+            </span>
+          </div>
           <span
             title="Engram is online"
             style={{
@@ -240,7 +245,7 @@ export default function ChatWindow({
             style={{
               background: 'none',
               border: `1px solid ${colors.border}`,
-              borderRadius: '7px',
+              borderRadius: '999px',
               padding: '7px',
               cursor: 'pointer',
               color: colors.inactiveIcon,
@@ -248,7 +253,7 @@ export default function ChatWindow({
               alignItems: 'center',
               justifyContent: 'center',
               backgroundColor: 'transparent',
-              transition: 'all 0.12s ease',
+              transition: 'all 0.3s ease',
             }}
             onMouseEnter={(e) => {
               e.currentTarget.style.backgroundColor = colors.badgeBg;
@@ -335,18 +340,18 @@ export default function ChatWindow({
                   onClick={() => onClickTemplate(tpl.text)}
                   style={{
                     padding: '12px 14px',
-                    borderRadius: '12px',
+                    borderRadius: '16px',
                     backgroundColor: colors.templateBg,
                     border: `1px solid ${colors.templateBorder}`,
                     cursor: 'pointer',
-                    transition: 'all 0.15s ease',
+                    transition: 'all 0.3s ease',
                     textAlign: 'left',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '12px',
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateX(2px)';
+                    e.currentTarget.style.transform = 'translateY(-2px)';
                     e.currentTarget.style.borderColor = tpl.color;
                   }}
                   onMouseLeave={(e) => {
@@ -467,7 +472,7 @@ export default function ChatWindow({
                     <div
                       style={{
                         padding: '14px 18px',
-                        borderRadius: '12px',
+                        borderRadius: '20px',
                         backgroundColor: isUser
                           ? colors.userBubbleBg
                           : colors.aiBubbleBg,
@@ -478,7 +483,7 @@ export default function ChatWindow({
                         border: isUser
                           ? `1px solid ${colors.userBubbleBorder}`
                           : `1px solid ${colors.aiBubbleBorder}`,
-                        boxShadow: isDarkMode ? 'none' : '0 1px 3px rgba(0,0,0,0.04)',
+                        boxShadow: isDarkMode ? '0 8px 20px rgba(0,0,0,0.22)' : '0 12px 30px rgba(90,55,20,0.08)',
                         whiteSpace: 'pre-wrap',
                         width: 'fit-content',
                         maxWidth: '90%',
@@ -569,7 +574,7 @@ export default function ChatWindow({
                     <span style={{ fontSize: '12px', fontWeight: 700, color: colors.titleText }}>
                       ENGRAM
                     </span>
-                    <span style={{ fontSize: '10px', color: '#9CA3AF' }}>Working...</span>
+                    <span style={{ fontSize: '10px', color: colors.subtitleText }}>Remembering...</span>
                   </div>
 
                   {toolTrail.length > 0 ? (
@@ -603,7 +608,7 @@ export default function ChatWindow({
                     {thinkingState.step >= 1 && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#D97706', fontWeight: 600 }}>
                         <span className="animate-pulse-dot" style={{ display: 'inline-block', width: '4px', height: '4px', backgroundColor: '#D97706', borderRadius: '50%' }} />
-                        <span>Searching workspace...</span>
+                        <span>Connecting moments...</span>
                       </div>
                     )}
 
@@ -636,7 +641,7 @@ export default function ChatWindow({
                           marginLeft: '12px',
                         }}
                       >
-                        <div style={{ color: '#9CA3AF', fontSize: '9px', textTransform: 'uppercase', fontWeight: 600 }}>Connecting context:</div>
+                        <div style={{ color: colors.subtitleText, fontSize: '9px', textTransform: 'uppercase', fontWeight: 600 }}>Finding context:</div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: colors.titleText, fontWeight: 500 }}>
                           <span>&quot;{thinkingState.query}&quot;</span>
                           <ArrowUpDown size={10} style={{ color: '#D97706' }} />
@@ -649,7 +654,7 @@ export default function ChatWindow({
                     {thinkingState.step >= 4 && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#10B981', paddingLeft: '10px', fontWeight: 600 }}>
                         <Sparkles size={11} />
-                        <span>Generating response draft...</span>
+                        <span>Writing your answer...</span>
                       </div>
                     )}
                   </div>

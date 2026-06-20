@@ -1,7 +1,8 @@
 'use client';
+/* eslint-disable react-hooks/set-state-in-effect */
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import Sidebar from '@/components/dashboard/Sidebar';
 import { Connector } from '@/components/dashboard/types';
@@ -24,6 +25,18 @@ import { INTEGRATIONS_REGISTRY } from '@/lib/integrations/registry';
 import { useDashboard } from './layout';
 
 type ActiveNav = 'inbox' | 'calendar' | 'zoom' | 'daily-brief' | 'teams' | 'integrations' | 'knowledge' | 'ai' | 'automations' | 'settings' | null;
+type DashboardEmail = {
+  id?: string;
+  from?: string;
+  to?: string;
+  subject?: string;
+  snippet?: string;
+  body?: string;
+  date?: string;
+  labelIds?: string[];
+  threadId?: string;
+  [key: string]: unknown;
+};
 
 const ONBOARDING_CONNECTED_INTEGRATIONS = new Set(['gmail', 'google_calendar']);
 
@@ -182,6 +195,7 @@ const getTenantId = (name: string, email: string): string => {
 
 export default function DashboardPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [panelWidth, setPanelWidth] = useState(350);
   const isResizing = React.useRef(false);
 
@@ -193,11 +207,11 @@ export default function DashboardPage() {
     }
   }, []);
 
-  const stopResize = React.useCallback(() => {
+  function stopResize() {
     isResizing.current = false;
     document.removeEventListener('mousemove', handleResize);
     document.removeEventListener('mouseup', stopResize);
-  }, [handleResize]);
+  }
 
   const startResize = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -260,6 +274,47 @@ export default function DashboardPage() {
   };
 
   useEffect(() => {
+    const navParam = searchParams.get('nav');
+    const workspaceParam = searchParams.get('workspace');
+    const allowedNavs: ActiveNav[] = [
+      'inbox',
+      'calendar',
+      'zoom',
+      'daily-brief',
+      'teams',
+      'integrations',
+      'knowledge',
+      'ai',
+      'automations',
+      'settings',
+      null,
+    ];
+
+    const nextNav = (allowedNavs.includes(navParam as ActiveNav) ? (navParam as ActiveNav) : null);
+
+    if (nextNav && activeNav !== nextNav) {
+      setActiveNav(nextNav);
+      if (nextNav !== 'inbox' && activeChannel !== null) {
+        setActiveChannel(null);
+      }
+    }
+
+    if (workspaceParam === 'calendar' && activeNav !== 'calendar') {
+      setActiveNav('calendar');
+      if (activeChannel !== null) {
+        setActiveChannel(null);
+      }
+    }
+
+    if (workspaceParam === 'inbox' && activeNav !== 'inbox') {
+      setActiveNav('inbox');
+      if (activeChannel !== 'email') {
+        setActiveChannel('email');
+      }
+    }
+  }, [searchParams, activeNav, activeChannel]);
+
+  useEffect(() => {
     if (workspaceFromUrl) setActiveWorkspace(workspaceFromUrl);
   }, [workspaceFromUrl]);
 
@@ -274,7 +329,7 @@ export default function DashboardPage() {
   }, [activeNav, activeChannel]);
 
   // Real Gmail integration states
-  const [emails, setEmails] = useState<any[]>([]);
+  const [emails, setEmails] = useState<DashboardEmail[]>([]);
   const [isLoadingEmails, setIsLoadingEmails] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [gmailConnectUrl, setGmailConnectUrl] = useState<string | null>(null);
@@ -286,11 +341,10 @@ export default function DashboardPage() {
     setEmailError(null);
     setGmailConnectUrl(null);
     try {
-      const tenantId = getTenantId(userName, userEmail);
       const token = localStorage.getItem('token');
       const syncParam = forceSync ? '&sync=1' : '';
       const catParam = activeWorkspace === 'inbox' ? `&category=${activeCategoryTab}` : '';
-      const res = await fetch(`/api/corsair/gmail?userId=${tenantId}&limit=20${syncParam}${catParam}`, {
+      const res = await fetch(`/api/corsair/gmail?limit=20${syncParam}${catParam}`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -443,15 +497,14 @@ export default function DashboardPage() {
   const [calendarError, setCalendarError] = useState<string | null>(null);
   const [calendarConnectUrl, setCalendarConnectUrl] = useState<string | null>(null);
 
-  const fetchCalendar = async () => {
+  async function fetchCalendar() {
     if (!userEmail) return;
     setIsLoadingCalendar(true);
     setCalendarError(null);
     setCalendarConnectUrl(null);
     try {
-      const tenantId = getTenantId(userName, userEmail);
       const token = localStorage.getItem('token');
-      const res = await fetch(`/api/corsair/calendar?userId=${tenantId}`, {
+      const res = await fetch('/api/corsair/calendar', {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -473,13 +526,14 @@ export default function DashboardPage() {
       } else {
         throw new Error(data.error || 'Failed to fetch calendar');
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('[Dashboard] Error fetching calendar:', err);
-      setCalendarError(err.message || 'Failed to load calendar');
+      const message = err instanceof Error ? err.message : 'Failed to load calendar';
+      setCalendarError(message);
     } finally {
       setIsLoadingCalendar(false);
     }
-  };
+  }
 
 
   const saveCalendarEvent = async (eventData: {
@@ -514,7 +568,7 @@ export default function DashboardPage() {
       // Reload calendar events after saving
       await fetchCalendar();
       return { success: true };
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('[Dashboard] Error saving calendar event:', err);
       throw err;
     }
@@ -638,7 +692,7 @@ export default function DashboardPage() {
           tagName === 'input' || 
           tagName === 'textarea' || 
           activeEl.hasAttribute('contenteditable') ||
-          (activeEl as any).isContentEditable
+          (activeEl as HTMLElement).isContentEditable
         ) {
           // If user presses Escape while in the input, blur it
           if (e.key === 'Escape') {
@@ -860,7 +914,7 @@ export default function DashboardPage() {
    * Fetch real connection status from Corsair for all integrations that have
    * a corsairPluginId.  Runs concurrently to minimise load time.
    */
-  const loadIntegrationStatuses = async (token: string) => {
+  async function loadIntegrationStatuses(token: string) {
     const statusMap = new Map<string, { connected: boolean; lastSynced?: string }>();
 
     // Onboarding persists Gmail + Calendar via /api/integrations/status
@@ -970,7 +1024,7 @@ export default function DashboardPage() {
         return { ...conn, status: 'disconnected' as const, progress: 0, syncTime: 'Never' };
       })
     );
-  };
+  }
 
   /**
    * Connect an integration — calls /api/integrations/[id]/connect to get a
@@ -1466,7 +1520,7 @@ export default function DashboardPage() {
         display: 'flex',
         width: '100%',
         height: '100%',
-        backgroundColor: isDarkMode ? '#141517' : '#EFECE6',
+        backgroundColor: isDarkMode ? '#171310' : '#FAF6F0',
         position: 'relative',
         overflow: 'hidden',
       }}
@@ -1482,13 +1536,16 @@ export default function DashboardPage() {
             height: '100vh',
             width: `${subPanelWidth}px`,
             zIndex: 49,
-            backgroundColor: isDarkMode ? '#141517' : '#EFECE6',
-            borderRight: `1px solid ${isDarkMode ? '#2A2B2E' : '#DDD9D0'}`,
+            backgroundColor: isDarkMode ? '#241D18' : '#F8F3EB',
+            borderRight: `1px solid ${isDarkMode ? '#3A2F27' : '#E8DCCB'}`,
             display: 'flex',
             flexDirection: 'column',
             padding: '16px 12px',
             boxSizing: 'border-box',
             overflowY: 'auto',
+            backgroundImage: isDarkMode
+              ? 'linear-gradient(180deg, rgba(245,158,11,0.08), transparent 52%)'
+              : 'linear-gradient(180deg, rgba(255,255,255,0.45), transparent 52%)',
           }}
           className="custom-scrollbar"
         >
@@ -1496,20 +1553,20 @@ export default function DashboardPage() {
             <>
               {/* Search box */}
               <div style={{ position: 'relative', marginBottom: '18px' }}>
-                <Search size={14} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: isDarkMode ? '#64748B' : '#928E85' }} />
+                <Search size={14} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: isDarkMode ? '#B7A795' : '#8E765F' }} />
                 <input
                   type="text"
                   placeholder="Search here"
                   style={{
                     width: '100%',
                     height: '38px',
-                    borderRadius: '8px',
-                    border: `1px solid ${isDarkMode ? '#2A2B2E' : '#DDD9D0'}`,
-                    backgroundColor: isDarkMode ? '#202124' : '#EAE5DB',
+                    borderRadius: '16px',
+                    border: `1px solid ${isDarkMode ? '#3A2F27' : '#E8DCCB'}`,
+                    backgroundColor: isDarkMode ? '#241D18' : '#FFFDF9',
                     paddingLeft: '32px',
                     fontSize: '13px',
                     outline: 'none',
-                    color: isDarkMode ? '#CBD5E1' : '#43403A',
+                    color: isDarkMode ? '#EADCCF' : '#5E4D3D',
                     boxSizing: 'border-box',
                   }}
                 />
@@ -1532,7 +1589,7 @@ export default function DashboardPage() {
             <>
               {/* Search box */}
               <div style={{ position: 'relative', marginBottom: '18px' }}>
-                <Search size={14} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: isDarkMode ? '#64748B' : '#928E85' }} />
+                <Search size={14} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: isDarkMode ? '#B7A795' : '#8E765F' }} />
                 <input
                   type="text"
                   placeholder="Search here"
@@ -1541,13 +1598,13 @@ export default function DashboardPage() {
                   style={{
                     width: '100%',
                     height: '38px',
-                    borderRadius: '8px',
-                    border: `1px solid ${isDarkMode ? '#2A2B2E' : '#DDD9D0'}`,
-                    backgroundColor: isDarkMode ? '#202124' : '#EAE5DB',
+                    borderRadius: '16px',
+                    border: `1px solid ${isDarkMode ? '#3A2F27' : '#E8DCCB'}`,
+                    backgroundColor: isDarkMode ? '#241D18' : '#FFFDF9',
                     paddingLeft: '32px',
                     fontSize: '13px',
                     outline: 'none',
-                    color: isDarkMode ? '#CBD5E1' : '#43403A',
+                    color: isDarkMode ? '#EADCCF' : '#5E4D3D',
                     boxSizing: 'border-box',
                   }}
                 />
@@ -1555,7 +1612,7 @@ export default function DashboardPage() {
 
               {/* Overview Section */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', padding: '0 4px' }}>
-                <span style={{ fontSize: '14px', fontWeight: 700, color: isDarkMode ? '#F1F5F9' : '#2D2B26' }}>Overview</span>
+                <span style={{ fontSize: '14px', fontWeight: 700, color: isDarkMode ? '#F4E6D5' : '#2D2B26' }}>Overview</span>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', marginBottom: '24px' }}>
@@ -1572,14 +1629,14 @@ export default function DashboardPage() {
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
-                    <Check size={14} style={{ color: isDarkMode ? '#F97316' : '#EA580C' }} />
-                    <span style={{ fontSize: '13px', fontWeight: 500, color: isDarkMode ? '#CBD5E1' : '#43403A' }}>Connected</span>
+                    <Check size={14} style={{ color: isDarkMode ? '#F59E0B' : '#B45309' }} />
+                    <span style={{ fontSize: '13px', fontWeight: 500, color: isDarkMode ? '#EADCCF' : '#5E4D3D' }}>Connected</span>
                   </div>
                   <span style={{
                     fontSize: '10px',
-                    color: isDarkMode ? '#F97316' : '#EA580C',
+                    color: isDarkMode ? '#F59E0B' : '#B45309',
                     fontWeight: 600,
-                    backgroundColor: isDarkMode ? 'rgba(249, 115, 22, 0.15)' : 'rgba(234, 88, 12, 0.12)',
+                    backgroundColor: isDarkMode ? 'rgba(245, 158, 11, 0.16)' : '#FFF1E0',
                     padding: '1px 6px',
                     borderRadius: '99px',
                   }}>
@@ -1601,7 +1658,7 @@ export default function DashboardPage() {
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
                     <AlertCircle size={14} style={{ color: '#EF4444' }} />
-                    <span style={{ fontSize: '13px', fontWeight: 500, color: isDarkMode ? '#CBD5E1' : '#43403A' }}>Error</span>
+                    <span style={{ fontSize: '13px', fontWeight: 500, color: isDarkMode ? '#EADCCF' : '#5E4D3D' }}>Error</span>
                   </div>
                   <span style={{
                     fontSize: '10px',
@@ -1629,13 +1686,13 @@ export default function DashboardPage() {
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
                     <Sparkles size={14} style={{ color: '#F59E0B' }} />
-                    <span style={{ fontSize: '13px', fontWeight: 500, color: isDarkMode ? '#CBD5E1' : '#43403A' }}>Recommended</span>
+                    <span style={{ fontSize: '13px', fontWeight: 500, color: isDarkMode ? '#EADCCF' : '#5E4D3D' }}>Recommended</span>
                   </div>
                   <span style={{
                     fontSize: '10px',
                     color: '#D97706',
                     fontWeight: 600,
-                    backgroundColor: isDarkMode ? '#2D220F' : '#FEF3C7',
+                    backgroundColor: isDarkMode ? '#3A2D1D' : '#FEF3C7',
                     padding: '1px 6px',
                     borderRadius: '99px',
                   }}>
@@ -1648,7 +1705,7 @@ export default function DashboardPage() {
               <div style={{
                 fontSize: '11px',
                 fontWeight: 700,
-                color: isDarkMode ? '#475569' : '#9A958C',
+                color: isDarkMode ? '#A7896A' : '#9A7D62',
                 textTransform: 'uppercase',
                 letterSpacing: '0.7px',
                 paddingLeft: '4px',
@@ -1687,8 +1744,8 @@ export default function DashboardPage() {
                         width: '15px',
                         height: '15px',
                         borderRadius: '4px',
-                        border: isChecked ? 'none' : (isDarkMode ? '1px solid #475569' : '1px solid #CBD5E1'),
-                        backgroundColor: isChecked ? (isDarkMode ? '#F97316' : '#EA580C') : 'transparent',
+                        border: isChecked ? 'none' : (isDarkMode ? '1px solid #7A6552' : '1px solid #CFB79D'),
+                        backgroundColor: isChecked ? (isDarkMode ? '#F59E0B' : '#D97706') : 'transparent',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -1701,7 +1758,7 @@ export default function DashboardPage() {
                       <span style={{
                         fontSize: '13px',
                         fontWeight: 500,
-                        color: isDarkMode ? '#94A3B8' : '#4B5563',
+                        color: isDarkMode ? '#C9B6A0' : '#6B5B4B',
                         userSelect: 'none',
                       }}>
                         {cat.label}
@@ -1725,23 +1782,25 @@ export default function DashboardPage() {
           height: '100vh',
           display: 'flex',
           flexDirection: 'column',
-          backgroundColor: isDarkMode ? '#141517' : '#EFECE6',
+          backgroundColor: isDarkMode ? '#171310' : '#FAF6F0',
           position: 'relative',
-          transition: 'margin-left 0.2s ease',
+          transition: 'margin-left 0.3s ease',
         }}
       >
-         {/* Decorative Grid Meshes (Soft Gold/Yellow glow aesthetic) */}
+         {/* Paper grain + journal illustration watermark */}
         {activeNav !== 'integrations' && (
           <div style={{
             position: 'absolute',
             top: 0, left: 0, right: 0, bottom: 0,
-            backgroundImage: isDarkMode ? `
-              radial-gradient(ellipse 60% 40% at 50% 10%, rgba(245, 192, 56, 0.08) 0%, transparent 60%),
-              radial-gradient(ellipse 50% 40% at 80% 80%, rgba(245, 192, 56, 0.05) 0%, transparent 60%)
-            ` : `
-              radial-gradient(ellipse 60% 40% at 50% 10%, rgba(184, 142, 16, 0.04) 0%, transparent 60%),
-              radial-gradient(ellipse 50% 40% at 80% 80%, rgba(184, 142, 16, 0.02) 0%, transparent 60%)
+            backgroundImage: `
+              radial-gradient(circle at 25% 25%, ${isDarkMode ? 'rgba(255,255,255,0.02)' : 'rgba(120,90,60,0.02)'} 0%, transparent 45%),
+              radial-gradient(circle at 75% 70%, ${isDarkMode ? 'rgba(255,255,255,0.015)' : 'rgba(120,90,60,0.015)'} 0%, transparent 42%),
+              url(${isDarkMode ? '/dashboard-journal-dark.png' : '/dashboard-journal-light.png'})
             `,
+            backgroundSize: 'auto, auto, cover',
+            backgroundPosition: 'center, center, center',
+            backgroundRepeat: 'no-repeat',
+            opacity: isDarkMode ? 0.06 : 0.055,
             pointerEvents: 'none',
             zIndex: 0,
           }} />
@@ -1813,8 +1872,8 @@ export default function DashboardPage() {
             width: isMobile ? '100%' : `${panelWidth}px`,
             display: isMobile && !isSidebarOpen ? 'none' : 'flex',
             flexDirection: 'column',
-            backgroundColor: isDarkMode ? '#1A1B1E' : '#F7F5F0',
-            borderLeft: `1px solid ${isDarkMode ? '#2A2B2E' : '#DDD9D0'}`,
+            backgroundColor: isDarkMode ? '#241D18' : '#FFFDF9',
+            borderLeft: `1px solid ${isDarkMode ? '#3A2F27' : '#E8DCCB'}`,
             zIndex: 40,
           }}
         >
@@ -1831,9 +1890,9 @@ export default function DashboardPage() {
                 cursor: 'col-resize',
                 zIndex: 50,
                 backgroundColor: 'transparent',
-                transition: 'background-color 0.2s',
+                transition: 'background-color 0.3s',
               }}
-              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#6366F1'}
+              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = isDarkMode ? '#F59E0B' : '#D97706'}
               onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
             />
           )}

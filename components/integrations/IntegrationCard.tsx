@@ -50,6 +50,15 @@ export const cardVariants = {
   },
 } as const;
 
+const memorySourceLabel = (appName: string): string | null => {
+  const normalized = appName.toLowerCase();
+  if (normalized.includes('gmail')) return 'Your letters';
+  if (normalized.includes('calendar')) return 'Your moments';
+  if (normalized.includes('drive')) return 'Your documents';
+  if (normalized.includes('zoom') || normalized.includes('meet')) return 'Your conversations';
+  return null;
+};
+
 export default function IntegrationCard({
   app,
   onConnect,
@@ -64,43 +73,43 @@ export default function IntegrationCard({
   const isComingSoon = app.comingSoon === true;
 
   const colors = isDarkMode ? {
-    cardBg: '#202124',
-    cardBorder: '#2A2B2E',
-    cardBorderHover: '#6366F1',
-    logoBg: '#252629',
-    logoBorder: '#2A2B2E',
-    titleText: '#F9FAFB',
-    descriptionText: '#94A3B8',
-    footerText: '#64748B',
-    buttonBg: '#252629',
-    buttonBorder: '#2A2B2E',
-    buttonText: '#CBD5E1',
-    buttonHoverBg: '#2D2F34',
-    buttonHoverBorder: '#3E4045',
-    buttonHoverText: '#E2E8F0',
-    menuBg: '#1F2937',
-    menuBorder: '#2A2B2E',
-    menuText: '#D1D5DB',
-    menuHoverBg: '#374151',
+    cardBg: '#241D18',
+    cardBorder: '#3A2F27',
+    cardBorderHover: '#F59E0B',
+    logoBg: '#2B221C',
+    logoBorder: '#3A2F27',
+    titleText: '#F4E6D5',
+    descriptionText: '#C4B19C',
+    footerText: '#B7A795',
+    buttonBg: '#2B221C',
+    buttonBorder: '#3A2F27',
+    buttonText: '#EADCCF',
+    buttonHoverBg: '#33271E',
+    buttonHoverBorder: '#F59E0B',
+    buttonHoverText: '#F4E6D5',
+    menuBg: '#2B221C',
+    menuBorder: '#3A2F27',
+    menuText: '#EADCCF',
+    menuHoverBg: '#33271E',
   } : {
-    cardBg: '#FFFFFF',
-    cardBorder: '#DFDAD0',
-    cardBorderHover: '#B5B0A5',
-    logoBg: '#F7F5F0',
-    logoBorder: '#DFDAD0',
+    cardBg: '#FFFDF9',
+    cardBorder: '#E8DCCB',
+    cardBorderHover: '#D97706',
+    logoBg: '#F8F3EB',
+    logoBorder: '#E8DCCB',
     titleText: '#2D2B26',
-    descriptionText: '#615E56',
-    footerText: '#8E8A80',
-    buttonBg: '#F7F5F0',
-    buttonBorder: '#DFDAD0',
-    buttonText: '#615E56',
-    buttonHoverBg: '#EFECE6',
-    buttonHoverBorder: '#B5B0A5',
+    descriptionText: '#6B5B4B',
+    footerText: '#8E765F',
+    buttonBg: '#F8F3EB',
+    buttonBorder: '#E8DCCB',
+    buttonText: '#6B5B4B',
+    buttonHoverBg: '#F3ECE3',
+    buttonHoverBorder: '#D97706',
     buttonHoverText: '#2D2B26',
-    menuBg: '#FFFFFF',
-    menuBorder: '#DFDAD0',
+    menuBg: '#FFFDF9',
+    menuBorder: '#E8DCCB',
     menuText: '#2D2B26',
-    menuHoverBg: '#F7F5F0',
+    menuHoverBg: '#F8F3EB',
   };
 
   return (
@@ -111,18 +120,18 @@ export default function IntegrationCard({
         display: 'flex',
         flexDirection: 'column',
         padding: '16px',
-        borderRadius: '12px',
+        borderRadius: '20px',
         border: `1px solid ${colors.cardBorder}`,
         backgroundColor: colors.cardBg,
         cursor: 'pointer',
         minHeight: '148px',
-        transition: 'box-shadow 0.18s ease, border-color 0.18s ease, transform 0.18s ease',
+        transition: 'box-shadow 0.3s ease, border-color 0.3s ease, transform 0.3s ease',
       }}
       whileHover={{
         y: -2,
         boxShadow: isDarkMode
-          ? '0 8px 24px rgba(0,0,0,0.4)'
-          : '0 6px 20px rgba(0,0,0,0.06)',
+          ? '0 10px 28px rgba(0,0,0,0.4)'
+          : '0 12px 40px rgba(90,55,20,0.08)',
         borderColor: colors.cardBorderHover,
       }}
     >
@@ -159,13 +168,13 @@ export default function IntegrationCard({
                 letterSpacing: '0.01em',
                 padding: '3px 8px',
                 borderRadius: '99px',
-                backgroundColor: isDarkMode ? 'rgba(16, 185, 129, 0.12)' : '#ECFDF5',
-                color: isDarkMode ? '#34D399' : '#059669',
-                border: `1px solid ${isDarkMode ? 'rgba(52, 211, 153, 0.2)' : '#A7F3D0'}`,
+                backgroundColor: isDarkMode ? 'rgba(245, 158, 11, 0.16)' : '#FFF1E0',
+                color: isDarkMode ? '#F59E0B' : '#B45309',
+                border: `1px solid ${isDarkMode ? 'rgba(245, 158, 11, 0.28)' : 'rgba(217, 119, 6, 0.2)'}`,
               }}
             >
               <CheckCircle2 size={9} strokeWidth={2.5} />
-              Connected
+              ✓ Connected
             </span>
           )}
           {isError && (
@@ -323,11 +332,23 @@ export default function IntegrationCard({
           lineHeight: 1.3,
           color: colors.titleText,
           margin: 0,
-          marginBottom: '4px',
+          marginBottom: '2px',
         }}
       >
         {app.name}
       </h3>
+      {memorySourceLabel(app.name) && (
+        <p
+          style={{
+            margin: '0 0 6px 0',
+            fontSize: '11px',
+            fontWeight: 600,
+            color: isDarkMode ? '#F59E0B' : '#B45309',
+          }}
+        >
+          {memorySourceLabel(app.name)}
+        </p>
+      )}
 
       {/* ── Description ── */}
       <p

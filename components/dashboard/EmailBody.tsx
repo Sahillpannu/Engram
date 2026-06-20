@@ -93,7 +93,7 @@ export function EmailBody({ email, colors, isDarkMode }: EmailBodyProps) {
               word-break: break-word;
             }
             a {
-              color: ${isDarkMode ? "#818CF8" : "#4F46E5"};
+              color: ${isDarkMode ? "#F59E0B" : "#B45309"};
               text-decoration: underline;
             }
             img {

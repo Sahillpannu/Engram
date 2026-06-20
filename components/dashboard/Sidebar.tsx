@@ -47,26 +47,26 @@ export default function Sidebar({
 }: SidebarProps) {
   const colors = isDarkMode
     ? {
-        bg: '#0D0D0D',
-        border: '#2A2B2E',
-        inactiveIcon: '#64748B',
-        activeIcon: '#F97316',
-        activeText: '#FED7AA',
-        inactiveText: '#94A3B8',
-        headingText: '#F1F5F9',
-        labelText: '#CBD5E1',
-        hoverBg: 'rgba(255, 255, 255, 0.03)',
+        bg: '#241D18',
+        border: '#3A2F27',
+        inactiveIcon: '#B7A795',
+        activeIcon: '#F59E0B',
+        activeText: '#FCD9A1',
+        inactiveText: '#C4B19C',
+        headingText: '#F4E6D5',
+        labelText: '#D4C0A9',
+        hoverBg: 'rgba(245, 158, 11, 0.06)',
       }
     : {
-        bg: '#F7F5F0',
-        border: '#DDD9D0',
-        inactiveIcon: '#928E85',
-        activeIcon: '#EA580C',
-        activeText: '#EA580C',
-        inactiveText: '#615E56',
+        bg: '#F3ECE3',
+        border: '#E8DCCB',
+        inactiveIcon: '#8A7560',
+        activeIcon: '#B45309',
+        activeText: '#B45309',
+        inactiveText: '#6B5B4B',
         headingText: '#2D2B26',
-        labelText: '#43403A',
-        hoverBg: 'rgba(0, 0, 0, 0.03)',
+        labelText: '#594D41',
+        hoverBg: 'rgba(217, 119, 6, 0.08)',
       };
 
   const navItems = [
@@ -112,7 +112,7 @@ export default function Sidebar({
         style={{
           height: '38px',
           padding: isMobile ? '0' : '0 12px',
-          borderRadius: '8px',
+          borderRadius: '999px',
           backgroundColor: activeStyles.backgroundColor,
           border: activeStyles.border,
           display: 'flex',
@@ -122,7 +122,7 @@ export default function Sidebar({
           cursor: 'pointer',
           width: '100%',
           textAlign: 'left',
-          transition: 'background 0.15s ease, border-color 0.15s ease',
+          transition: 'background 0.3s ease, border-color 0.3s ease',
           position: 'relative',
         }}
         onMouseEnter={(e) => {
@@ -132,20 +132,6 @@ export default function Sidebar({
           if (!isActive) e.currentTarget.style.backgroundColor = 'transparent';
         }}
       >
-        {isActive && !isMobile && (
-          <span
-            style={{
-              position: 'absolute',
-              left: 0,
-              top: '50%',
-              transform: 'translateY(-50%)',
-              width: '3px',
-              height: '16px',
-              borderRadius: '99px',
-              backgroundColor: colors.activeIcon,
-            }}
-          />
-        )}
         <IconComp
           size={16}
           style={{ color: isActive ? colors.activeIcon : colors.inactiveIcon }}
@@ -175,6 +161,9 @@ export default function Sidebar({
         minHeight: 0,
         backgroundColor: colors.bg,
         boxSizing: 'border-box',
+        backgroundImage: isDarkMode
+          ? 'linear-gradient(180deg, rgba(245,158,11,0.08), transparent 45%)'
+          : 'linear-gradient(180deg, rgba(255,255,255,0.5), transparent 45%)',
       }}
     >
       {/* Brand logo header */}
@@ -195,8 +184,8 @@ export default function Sidebar({
           style={{
             width: '32px',
             height: '32px',
-            borderRadius: '8px',
-            backgroundColor: isDarkMode ? 'rgba(249, 115, 22, 0.15)' : 'rgba(234, 88, 12, 0.12)',
+            borderRadius: '10px',
+            backgroundColor: isDarkMode ? 'rgba(245, 158, 11, 0.18)' : 'rgba(217, 119, 6, 0.14)',
             color: colors.activeIcon,
             display: 'flex',
             alignItems: 'center',
@@ -218,7 +207,7 @@ export default function Sidebar({
               letterSpacing: '-0.2px',
             }}
           >
-            Engram AI
+            Engram Journal
           </span>
         )}
       </div>
@@ -272,7 +261,7 @@ export default function Sidebar({
               width: '32px',
               height: '32px',
               borderRadius: '50%',
-              background: 'linear-gradient(135deg, #374151 0%, #1F2937 100%)',
+              background: isDarkMode ? 'linear-gradient(135deg, #5A4639 0%, #3A2F27 100%)' : 'linear-gradient(135deg, #A16207 0%, #B45309 100%)',
               color: '#FFFFFF',
               fontWeight: 700,
               fontSize: '11px',
@@ -331,14 +320,14 @@ export default function Sidebar({
             style={{
               background: 'none',
               border: `1px solid ${colors.border}`,
-              borderRadius: '8px',
+              borderRadius: '999px',
               width: '32px',
               height: '32px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               cursor: 'pointer',
-              transition: 'background 0.15s ease',
+              transition: 'background 0.3s ease',
             }}
             onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = colors.hoverBg)}
             onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
@@ -349,7 +338,7 @@ export default function Sidebar({
                 <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
               </svg>
             ) : (
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#D97706" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
               </svg>
             )}
@@ -363,7 +352,7 @@ export default function Sidebar({
               style={{
                 background: 'none',
                 border: `1px solid ${colors.border}`,
-                borderRadius: '8px',
+                borderRadius: '999px',
                 height: '32px',
                 padding: isMobile ? '0' : '0 10px',
                 width: isMobile ? '32px' : 'auto',

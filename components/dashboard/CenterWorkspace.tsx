@@ -160,19 +160,19 @@ export default function CenterWorkspace({
   calendarDateFromUrl,
 }: CenterWorkspaceProps) {
   const colors = isDarkMode ? {
-    bg: '#141517',
-    text: '#F1F5F9',
-    subText: '#94A3B8',
-    cardBg: '#202124',
-    border: '#2A2B2E',
-    iconBg: '#252629',
+    bg: '#171310',
+    text: '#F4E6D5',
+    subText: '#C4B19C',
+    cardBg: '#241D18',
+    border: '#3A2F27',
+    iconBg: '#2B221C',
   } : {
-    bg: '#EFECE6',
+    bg: '#FAF6F0',
     text: '#2D2B26',
-    subText: '#615E56',
-    cardBg: '#F7F5F0',
-    border: '#DDD9D0',
-    iconBg: '#EAE5DB',
+    subText: '#6B5B4B',
+    cardBg: '#FFFDF9',
+    border: '#E8DCCB',
+    iconBg: '#F3ECE3',
   };
 
   const [selectedEmailState, setSelectedEmailState] = React.useState<SelectedEmailState | null>(null);
@@ -321,13 +321,15 @@ export default function CenterWorkspace({
           width: '64px',
           height: '64px',
           borderRadius: '16px',
-          background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%)',
+          background: isDarkMode
+            ? 'linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(180, 83, 9, 0.12) 100%)'
+            : 'linear-gradient(135deg, rgba(217, 119, 6, 0.12) 0%, rgba(245, 158, 11, 0.08) 100%)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           marginBottom: '24px',
         }}>
-          <Sparkles size={32} style={{ color: '#6366F1' }} />
+          <Sparkles size={32} style={{ color: isDarkMode ? '#F59E0B' : '#D97706' }} />
         </div>
         <h2 style={{ fontSize: '20px', fontWeight: 600, color: colors.text, marginBottom: '8px' }}>
           Welcome to your workspace
@@ -441,7 +443,7 @@ export default function CenterWorkspace({
               gap: '8px',
               padding: '16px',
               borderRadius: '10px',
-              background: isDarkMode ? '#1a1b1e' : '#eae5db',
+              background: isDarkMode ? '#2B221C' : '#F3ECE3',
               fontSize: '13px',
             }}>
               <div style={{ display: 'flex', gap: '8px' }}>
@@ -510,28 +512,28 @@ export default function CenterWorkspace({
                   }}
                   style={{
                     padding: '10px 18px',
-                    borderRadius: '8px',
-                    backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
-                    border: `1px solid ${isDarkMode ? '#2A2B2E' : '#DDD9D0'}`,
-                    color: isDarkMode ? '#cbd5e1' : '#374151',
+                    borderRadius: '999px',
+                    backgroundColor: isDarkMode ? '#2B221C' : '#FFFDF9',
+                    border: `1px solid ${isDarkMode ? '#3A2F27' : '#E8DCCB'}`,
+                    color: isDarkMode ? '#EADCCF' : '#5E4D3D',
                     fontWeight: 600,
                     fontSize: '13px',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '8px',
-                    transition: 'all 0.15s ease',
+                    transition: 'all 0.3s ease',
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.borderColor = isDarkMode ? '#4B5563' : '#9CA3AF';
-                    e.currentTarget.style.transform = 'translateY(-1px)';
+                    e.currentTarget.style.borderColor = isDarkMode ? '#F59E0B' : '#D97706';
+                    e.currentTarget.style.transform = 'translateY(-2px)';
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.borderColor = isDarkMode ? '#2A2B2E' : '#DDD9D0';
+                    e.currentTarget.style.borderColor = isDarkMode ? '#3A2F27' : '#E8DCCB';
                     e.currentTarget.style.transform = 'translateY(0)';
                   }}
                 >
-                  Summarize with AI
+                  Summarize
                 </button>
 
                 <button
@@ -540,28 +542,28 @@ export default function CenterWorkspace({
                   }}
                   style={{
                     padding: '10px 18px',
-                    borderRadius: '8px',
-                    backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
-                    border: `1px solid ${isDarkMode ? '#2A2B2E' : '#DDD9D0'}`,
-                    color: isDarkMode ? '#cbd5e1' : '#374151',
+                    borderRadius: '999px',
+                    backgroundColor: isDarkMode ? '#2B221C' : '#FFFDF9',
+                    border: `1px solid ${isDarkMode ? '#3A2F27' : '#E8DCCB'}`,
+                    color: isDarkMode ? '#EADCCF' : '#5E4D3D',
                     fontWeight: 600,
                     fontSize: '13px',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '8px',
-                    transition: 'all 0.15s ease',
+                    transition: 'all 0.3s ease',
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.borderColor = isDarkMode ? '#4B5563' : '#9CA3AF';
-                    e.currentTarget.style.transform = 'translateY(-1px)';
+                    e.currentTarget.style.borderColor = isDarkMode ? '#F59E0B' : '#D97706';
+                    e.currentTarget.style.transform = 'translateY(-2px)';
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.borderColor = isDarkMode ? '#2A2B2E' : '#DDD9D0';
+                    e.currentTarget.style.borderColor = isDarkMode ? '#3A2F27' : '#E8DCCB';
                     e.currentTarget.style.transform = 'translateY(0)';
                   }}
                 >
-                  Draft Reply via AI
+                  Draft Reply
                 </button>
               </div>
             </div>
@@ -588,7 +590,7 @@ export default function CenterWorkspace({
                 style={{
                   background: 'transparent',
                   border: `1px solid ${colors.border}`,
-                  borderRadius: '8px',
+                  borderRadius: '999px',
                   color: colors.subText,
                   cursor: isLoadingEmails ? 'not-allowed' : 'pointer',
                   width: '36px',
@@ -596,7 +598,7 @@ export default function CenterWorkspace({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  transition: 'background 0.2s ease, color 0.2s ease, border-color 0.2s ease',
+                  transition: 'background 0.3s ease, color 0.3s ease, border-color 0.3s ease',
                   opacity: isLoadingEmails ? 0.6 : 1,
                 }}
                 onMouseEnter={(e) => {
@@ -617,10 +619,10 @@ export default function CenterWorkspace({
               onClick={() => setComposeOpen(true)}
               title="New draft"
               style={{
-                background: isDarkMode ? 'rgba(249, 115, 22, 0.12)' : 'rgba(234, 88, 12, 0.1)',
-                border: `1px solid ${isDarkMode ? 'rgba(249, 115, 22, 0.3)' : 'rgba(234, 88, 12, 0.25)'}`,
-                borderRadius: '8px',
-                color: isDarkMode ? '#F97316' : '#EA580C',
+                background: isDarkMode ? '#F59E0B' : '#D97706',
+                border: 'none',
+                borderRadius: '999px',
+                color: '#FFFFFF',
                 cursor: 'pointer',
                 height: '36px',
                 padding: '0 14px',
@@ -630,14 +632,14 @@ export default function CenterWorkspace({
                 gap: '6px',
                 fontSize: '13px',
                 fontWeight: 600,
-                transition: 'background 0.2s ease, transform 0.15s ease',
+                transition: 'background 0.3s ease, transform 0.3s ease',
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.background = isDarkMode ? 'rgba(249, 115, 22, 0.2)' : 'rgba(234, 88, 12, 0.16)';
-                e.currentTarget.style.transform = 'translateY(-1px)';
+                e.currentTarget.style.background = isDarkMode ? '#FBBF24' : '#B45309';
+                e.currentTarget.style.transform = 'translateY(-2px)';
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.background = isDarkMode ? 'rgba(249, 115, 22, 0.12)' : 'rgba(234, 88, 12, 0.1)';
+                e.currentTarget.style.background = isDarkMode ? '#F59E0B' : '#D97706';
                 e.currentTarget.style.transform = 'translateY(0)';
               }}
             >
@@ -661,7 +663,7 @@ export default function CenterWorkspace({
             {[1, 2, 3].map((i) => (
               <div key={i} style={{
                 padding: '16px 20px',
-                borderRadius: '12px',
+                borderRadius: '20px',
                 backgroundColor: colors.cardBg,
                 border: `1px solid ${colors.border}`,
                 display: 'flex',
@@ -694,12 +696,12 @@ export default function CenterWorkspace({
             <div style={{
               width: '48px',
               height: '48px',
-              borderRadius: '12px',
+              borderRadius: '16px',
               backgroundColor: colors.iconBg,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#6366F1'
+              color: isDarkMode ? '#F59E0B' : '#D97706'
             }}>
               <Mail size={24} />
             </div>
@@ -713,17 +715,23 @@ export default function CenterWorkspace({
               onClick={handleConnectClick}
               style={{
                 padding: '8px 16px',
-                borderRadius: '8px',
-                backgroundColor: '#1F2937',
+                borderRadius: '999px',
+                backgroundColor: isDarkMode ? '#F59E0B' : '#D97706',
                 color: '#FFFFFF',
                 border: 'none',
                 fontWeight: 600,
                 fontSize: '13px',
                 cursor: 'pointer',
-                transition: 'background 0.2s',
+                transition: 'background 0.3s, transform 0.3s',
               }}
-              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#374151'}
-              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#1F2937'}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = isDarkMode ? '#FBBF24' : '#B45309';
+                e.currentTarget.style.transform = 'translateY(-2px)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = isDarkMode ? '#F59E0B' : '#D97706';
+                e.currentTarget.style.transform = 'translateY(0)';
+              }}
             >
               Connect Gmail
             </button>
@@ -849,17 +857,18 @@ export default function CenterWorkspace({
               return (
                 <div key={email.id} style={{
                   padding: '14px 16px',
-                  borderRadius: '12px',
-                  backgroundColor: isSelected ? (isDarkMode ? '#252629' : '#EAE5DB') : colors.cardBg,
-                  border: `1px solid ${isSelected ? (isDarkMode ? '#F97316' : '#EA580C') : colors.border}`,
+                  borderRadius: '20px',
+                  backgroundColor: isSelected ? (isDarkMode ? '#2B221C' : '#F3ECE3') : colors.cardBg,
+                  border: `1px solid ${isSelected ? (isDarkMode ? '#F59E0B' : '#D97706') : colors.border}`,
                   display: 'flex',
                   flexDirection: 'row',
                   gap: '10px',
                   cursor: 'pointer',
-                  transition: 'border-color 0.2s, background-color 0.2s',
+                  transition: 'border-color 0.3s, background-color 0.3s, box-shadow 0.3s',
+                  boxShadow: isDarkMode ? '0 10px 28px rgba(0,0,0,0.22)' : '0 12px 40px rgba(90,55,20,0.08)',
                 }}
                 onMouseEnter={(e) => {
-                  if (!isSelected) e.currentTarget.style.borderColor = isDarkMode ? 'rgba(249, 115, 22, 0.35)' : 'rgba(234, 88, 12, 0.35)';
+                  if (!isSelected) e.currentTarget.style.borderColor = isDarkMode ? 'rgba(245, 158, 11, 0.4)' : 'rgba(217, 119, 6, 0.35)';
                 }}
                 onMouseLeave={(e) => {
                   if (!isSelected) e.currentTarget.style.borderColor = colors.border;
@@ -885,7 +894,7 @@ export default function CenterWorkspace({
                     }}
                     onClick={(e) => e.stopPropagation()}
                     aria-label={`Select email from ${senderName}`}
-                    style={{ marginTop: '4px', accentColor: isDarkMode ? '#F97316' : '#EA580C' }}
+                    style={{ marginTop: '4px', accentColor: isDarkMode ? '#F59E0B' : '#D97706' }}
                   />
                 )}
                 <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
@@ -898,7 +907,7 @@ export default function CenterWorkspace({
                             width: 7,
                             height: 7,
                             borderRadius: '50%',
-                            backgroundColor: isDarkMode ? '#F97316' : '#EA580C',
+                            backgroundColor: isDarkMode ? '#F59E0B' : '#D97706',
                             flexShrink: 0,
                           }}
                           aria-label="Unread"

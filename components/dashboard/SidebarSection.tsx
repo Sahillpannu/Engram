@@ -16,7 +16,7 @@ export default function SidebarSection({
   isMobile = false,
   isDarkMode = true,
 }: SidebarSectionProps) {
-  const labelColor = isDarkMode ? '#475569' : '#9A958C';
+  const labelColor = isDarkMode ? '#A7896A' : '#9A7D62';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>

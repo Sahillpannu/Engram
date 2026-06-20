@@ -189,15 +189,15 @@ export default function CalendarWorkspace({
   };
 
   const getEventTextColor = (index: number) => {
-    const darkColors = ['#818CF8', '#34D399', '#FBBF24', '#F87171', '#60A5FA'];
-    const lightColors = ['#4F46E5', '#059669', '#D97706', '#DC2626', '#2563EB'];
+    const darkColors = ['#F59E0B', '#D97706', '#FBBF24', '#F87171', '#FB923C'];
+    const lightColors = ['#B45309', '#D97706', '#D97706', '#DC2626', '#C2410C'];
     return isDarkMode
       ? darkColors[index % darkColors.length]
       : lightColors[index % lightColors.length];
   };
 
   const getEventBorderLeft = (index: number) => {
-    const colorsList = ['#6366F1', '#10B981', '#F59E0B', '#EF4444', '#3B82F6'];
+    const colorsList = ['#D97706', '#B45309', '#F59E0B', '#EF4444', '#C2410C'];
     return `3px solid ${colorsList[index % colorsList.length]}`;
   };
 

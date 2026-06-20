@@ -20,18 +20,18 @@ export default function CategoryTabs({
 }: CategoryTabsProps) {
   const colors = isDarkMode
     ? {
-        border: '#2A2B2E',
-        activeBg: '#0D0D0D',
-        activeText: '#F97316',
-        inactiveText: '#94A3B8',
-        hoverBg: 'rgba(255, 255, 255, 0.03)',
+        border: '#3A2F27',
+        activeBg: 'rgba(245, 158, 11, 0.16)',
+        activeText: '#F59E0B',
+        inactiveText: '#C4B19C',
+        hoverBg: 'rgba(245, 158, 11, 0.08)',
       }
     : {
-        border: '#DDD9D0',
-        activeBg: '#FFFFFF',
-        activeText: '#EA580C',
-        inactiveText: '#615E56',
-        hoverBg: 'rgba(0, 0, 0, 0.03)',
+        border: '#E8DCCB',
+        activeBg: 'rgba(217,119,6,0.12)',
+        activeText: '#B45309',
+        inactiveText: '#6B5B4B',
+        hoverBg: 'rgba(217,119,6,0.08)',
       };
 
   const categories = [
@@ -65,17 +65,17 @@ export default function CategoryTabs({
               alignItems: 'center',
               gap: '8px',
               padding: '8px 16px',
-              borderRadius: '8px',
+              borderRadius: '999px',
               backgroundColor: isActive ? colors.activeBg : 'transparent',
               border: `1px solid ${isActive ? colors.border : 'transparent'}`,
               color: isActive ? colors.activeText : colors.inactiveText,
               fontWeight: isActive ? 600 : 500,
               fontSize: '13px',
               cursor: disabled ? 'not-allowed' : 'pointer',
-              transition: 'all 0.15s ease',
+              transition: 'all 0.3s ease',
               outline: 'none',
               opacity: disabled && !isActive ? 0.5 : 1,
-              boxShadow: isActive && !isDarkMode ? '0 1px 3px rgba(0,0,0,0.05)' : 'none',
+              boxShadow: isActive && !isDarkMode ? '0 4px 16px rgba(90,55,20,0.08)' : 'none',
             }}
             onMouseEnter={(e) => {
               if (!isActive && !disabled) {

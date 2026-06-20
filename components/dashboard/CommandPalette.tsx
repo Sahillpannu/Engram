@@ -75,10 +75,10 @@ export default function CommandPalette({
 
   if (!open) return null;
 
-  const bg = isDarkMode ? '#1A1B1E' : '#FFFFFF';
-  const border = isDarkMode ? '#2A2B2E' : '#E5E7EB';
-  const text = isDarkMode ? '#F1F5F9' : '#111827';
-  const sub = isDarkMode ? '#94A3B8' : '#6B7280';
+  const bg = isDarkMode ? '#241D18' : '#FFFDF9';
+  const border = isDarkMode ? '#3A2F27' : '#E8DCCB';
+  const text = isDarkMode ? '#F4E6D5' : '#2D2B26';
+  const sub = isDarkMode ? '#C4B19C' : '#6B5B4B';
 
   return (
     <div
@@ -102,8 +102,8 @@ export default function CommandPalette({
           width: 'min(560px, 92vw)',
           backgroundColor: bg,
           border: `1px solid ${border}`,
-          borderRadius: '14px',
-          boxShadow: '0 24px 48px rgba(0,0,0,0.35)',
+          borderRadius: '24px',
+          boxShadow: isDarkMode ? '0 30px 80px rgba(0,0,0,0.5)' : '0 30px 80px rgba(90,55,20,0.12)',
           overflow: 'hidden',
         }}
         onClick={(e) => e.stopPropagation()}
@@ -136,7 +136,7 @@ export default function CommandPalette({
                 <button
                   type="button"
                   onClick={() => { onSearch(query); onClose(); }}
-                  style={{ background: 'none', border: 'none', color: isDarkMode ? '#F97316' : '#EA580C', cursor: 'pointer', fontWeight: 600 }}
+                  style={{ background: 'none', border: 'none', color: isDarkMode ? '#F59E0B' : '#B45309', cursor: 'pointer', fontWeight: 600 }}
                 >
                   Search for &quot;{query}&quot;
                 </button>
@@ -156,11 +156,11 @@ export default function CommandPalette({
                   alignItems: 'center',
                   gap: '12px',
                   padding: '10px 12px',
-                  borderRadius: '8px',
+                  borderRadius: '16px',
                   border: 'none',
                   cursor: 'pointer',
                   textAlign: 'left',
-                  backgroundColor: i === selected ? (isDarkMode ? '#252629' : '#F3F4F6') : 'transparent',
+                  backgroundColor: i === selected ? (isDarkMode ? 'rgba(245,158,11,0.12)' : 'rgba(217,119,6,0.12)') : 'transparent',
                   color: text,
                 }}
               >

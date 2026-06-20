@@ -179,7 +179,7 @@ export default function ZoomWorkspace({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: '#0B84FE'
+            color: '#D97706'
           }}>
             <Video size={24} />
           </div>
@@ -195,7 +195,7 @@ export default function ZoomWorkspace({
               style={{
                 padding: '8px 16px',
                 borderRadius: '8px',
-                backgroundColor: '#0B84FE',
+                backgroundColor: '#D97706',
                 color: '#FFFFFF',
                 border: 'none',
                 fontWeight: 600,
@@ -203,8 +203,8 @@ export default function ZoomWorkspace({
                 cursor: 'pointer',
                 transition: 'background 0.2s',
               }}
-              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0267D2'}
-              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0B84FE'}
+              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#B45309'}
+              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#D97706'}
             >
               Connect Zoom
             </button>
@@ -276,7 +276,7 @@ export default function ZoomWorkspace({
             style={{
               padding: '8px 16px',
               borderRadius: '8px',
-              backgroundColor: '#0B84FE',
+              backgroundColor: '#D97706',
               color: '#FFFFFF',
               border: 'none',
               fontWeight: 600,
@@ -284,8 +284,8 @@ export default function ZoomWorkspace({
               cursor: 'pointer',
               transition: 'background 0.2s',
             }}
-            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0267D2'}
-            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0B84FE'}
+            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#B45309'}
+            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#D97706'}
           >
             Connect Fireflies for Transcripts
           </button>
@@ -339,7 +339,7 @@ export default function ZoomWorkspace({
             style={{
               padding: '8px 16px',
               borderRadius: '8px',
-              backgroundColor: '#0B84FE',
+              backgroundColor: '#D97706',
               color: '#FFFFFF',
               border: 'none',
               fontWeight: 600,
@@ -347,8 +347,8 @@ export default function ZoomWorkspace({
               cursor: 'pointer',
               transition: 'background 0.2s',
             }}
-            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0267D2'}
-            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0B84FE'}
+            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#B45309'}
+            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#D97706'}
           >
             Connect Zoom for Scheduling
           </button>
@@ -432,7 +432,7 @@ export default function ZoomWorkspace({
                   gap: '6px',
                   fontSize: '13px',
                   fontWeight: 600,
-                  color: '#0B84FE',
+                  color: '#D97706',
                   textDecoration: 'none',
                   padding: '6px 12px',
                   borderRadius: '6px',
@@ -476,7 +476,7 @@ export default function ZoomWorkspace({
           {selectedMeeting.summaryOverview && (
             <div>
               <h3 style={{ fontSize: '16px', fontWeight: 600, color: colors.text, margin: '0 0 8px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <FileText size={18} style={{ color: '#0B84FE' }} />
+                <FileText size={18} style={{ color: '#D97706' }} />
                 Overview Summary
               </h3>
               <p style={{ fontSize: '15px', color: colors.text, lineHeight: '1.6', margin: 0 }}>
@@ -506,7 +506,7 @@ export default function ZoomWorkspace({
           {sentences.length > 0 && (
             <div>
               <h3 style={{ fontSize: '16px', fontWeight: 600, color: colors.text, margin: '0 0 12px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <MessageSquare size={18} style={{ color: '#818cf8' }} />
+                <MessageSquare size={18} style={{ color: '#D97706' }} />
                 Transcript Conversation
               </h3>
               <div style={{
@@ -539,7 +539,7 @@ export default function ZoomWorkspace({
               fontWeight: 700,
               textTransform: 'uppercase',
               letterSpacing: '0.05em',
-              color: isDarkMode ? '#818cf8' : '#4f46e5',
+              color: isDarkMode ? '#F59E0B' : '#B45309',
               margin: 0,
               display: 'flex',
               alignItems: 'center',
@@ -557,7 +557,7 @@ export default function ZoomWorkspace({
                   padding: '10px 18px',
                   borderRadius: '8px',
                   backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
-                  border: `1px solid ${isDarkMode ? '#334155' : '#c7d2fe'}`,
+                  border: `1px solid ${isDarkMode ? '#334155' : '#E8DCCB'}`,
                   color: isDarkMode ? '#cbd5e1' : '#374151',
                   fontWeight: 600,
                   fontSize: '13px',
@@ -565,10 +565,10 @@ export default function ZoomWorkspace({
                   transition: 'all 0.15s ease',
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.borderColor = isDarkMode ? '#818cf8' : '#4f46e5';
+                  e.currentTarget.style.borderColor = isDarkMode ? '#F59E0B' : '#B45309';
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.borderColor = isDarkMode ? '#334155' : '#c7d2fe';
+                  e.currentTarget.style.borderColor = isDarkMode ? '#334155' : '#E8DCCB';
                 }}
               >
                 Summarize with Agent
@@ -582,7 +582,7 @@ export default function ZoomWorkspace({
                   padding: '10px 18px',
                   borderRadius: '8px',
                   backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
-                  border: `1px solid ${isDarkMode ? '#334155' : '#c7d2fe'}`,
+                  border: `1px solid ${isDarkMode ? '#334155' : '#E8DCCB'}`,
                   color: isDarkMode ? '#cbd5e1' : '#374151',
                   fontWeight: 600,
                   fontSize: '13px',
@@ -590,10 +590,10 @@ export default function ZoomWorkspace({
                   transition: 'all 0.15s ease',
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.borderColor = isDarkMode ? '#818cf8' : '#4f46e5';
+                  e.currentTarget.style.borderColor = isDarkMode ? '#F59E0B' : '#B45309';
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.borderColor = isDarkMode ? '#334155' : '#c7d2fe';
+                  e.currentTarget.style.borderColor = isDarkMode ? '#334155' : '#E8DCCB';
                 }}
               >
                 Ask Agent for Action Items
@@ -645,7 +645,7 @@ export default function ZoomWorkspace({
               opacity: syncing ? 0.6 : 1,
             }}
             onMouseEnter={(e) => {
-              if (!syncing) e.currentTarget.style.borderColor = '#0B84FE';
+              if (!syncing) e.currentTarget.style.borderColor = '#D97706';
             }}
             onMouseLeave={(e) => {
               e.currentTarget.style.borderColor = colors.border;
@@ -663,7 +663,7 @@ export default function ZoomWorkspace({
             style={{
               padding: '8px 16px',
               borderRadius: '8px',
-              backgroundColor: '#0B84FE',
+              backgroundColor: '#D97706',
               color: '#FFFFFF',
               border: 'none',
               fontWeight: 600,
@@ -674,8 +674,8 @@ export default function ZoomWorkspace({
               gap: '8px',
               transition: 'background 0.2s',
             }}
-            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0267D2'}
-            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0B84FE'}
+            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#B45309'}
+            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#D97706'}
           >
             <Plus size={16} />
             Schedule Recorded Meeting
@@ -721,7 +721,7 @@ export default function ZoomWorkspace({
             width: '32px',
             height: '32px',
             border: `3px solid ${colors.border}`,
-            borderTopColor: '#0B84FE',
+            borderTopColor: '#D97706',
             borderRadius: '50%',
             animation: 'spin 1s linear infinite',
           }} />
@@ -756,7 +756,7 @@ export default function ZoomWorkspace({
               style={{
                 padding: '8px 16px',
                 borderRadius: '8px',
-                backgroundColor: '#0B84FE',
+                backgroundColor: '#D97706',
                 color: '#FFFFFF',
                 border: 'none',
                 fontWeight: 600,
@@ -816,7 +816,7 @@ export default function ZoomWorkspace({
               style={{
                 padding: '8px 16px',
                 borderRadius: '8px',
-                backgroundColor: '#0B84FE',
+                backgroundColor: '#D97706',
                 color: '#FFFFFF',
                 border: 'none',
                 fontWeight: 600,
@@ -857,7 +857,7 @@ export default function ZoomWorkspace({
                   transition: 'border-color 0.2s',
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.borderColor = '#0B84FE';
+                  e.currentTarget.style.borderColor = '#D97706';
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.borderColor = colors.border;

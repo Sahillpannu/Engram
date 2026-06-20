@@ -41,8 +41,8 @@ export default function PromptInput({ onSend, disabled, isDarkMode, isMobile = f
       style={{
         width: '100%',
         padding: isMobile ? '12px 16px 16px' : '14px 20px 20px',
-        backgroundColor: isDarkMode ? '#141517' : '#EFECE6',
-        borderTop: isDarkMode ? '1px solid #2A2B2E' : '1px solid #DFDAD0',
+        backgroundColor: isDarkMode ? '#241D18' : '#FFFDF9',
+        borderTop: isDarkMode ? '1px solid #3A2F27' : '1px solid #E8DCCB',
       }}
     >
       <input 
@@ -58,14 +58,14 @@ export default function PromptInput({ onSend, disabled, isDarkMode, isMobile = f
           alignItems: 'center',
           gap: '10px',
           borderRadius: '999px',
-          backgroundColor: isDarkMode ? '#202124' : '#FFFFFF',
+          backgroundColor: isDarkMode ? '#2B221C' : '#FFFDF9',
           border: isFocused
-            ? (isDarkMode ? '1.5px solid #4B5563' : '1.5px solid #9CA3AF')
-            : (isDarkMode ? '1px solid #2A2B2E' : '1px solid #DDD9D0'),
+            ? (isDarkMode ? '1.5px solid #F59E0B' : '1.5px solid #D97706')
+            : (isDarkMode ? '1px solid #3A2F27' : '1px solid #E8DCCB'),
           boxShadow: isFocused
-            ? (isDarkMode ? '0 0 0 3px rgba(75,85,99,0.15)' : '0 0 0 3px rgba(0,0,0,0.06)')
-            : (isDarkMode ? 'none' : '0 1px 4px rgba(0,0,0,0.06)'),
-          transition: 'all 0.15s ease',
+            ? (isDarkMode ? '0 0 0 3px rgba(245,158,11,0.15)' : '0 0 0 3px rgba(217,119,6,0.1)')
+            : (isDarkMode ? 'none' : '0 8px 20px rgba(90,55,20,0.08)'),
+          transition: 'all 0.3s ease',
           padding: '9px 12px 9px 18px',
         }}
       >
@@ -77,7 +77,7 @@ export default function PromptInput({ onSend, disabled, isDarkMode, isMobile = f
           style={{
             background: 'none',
             border: 'none',
-            color: isDarkMode ? '#475569' : '#9CA3AF',
+            color: isDarkMode ? '#B7A795' : '#8E765F',
             cursor: disabled ? 'not-allowed' : 'pointer',
             padding: '4px',
             display: 'flex',
@@ -85,17 +85,17 @@ export default function PromptInput({ onSend, disabled, isDarkMode, isMobile = f
             justifyContent: 'center',
             borderRadius: '50%',
             opacity: disabled ? 0.5 : 1,
-            transition: 'all 0.12s ease',
+            transition: 'all 0.3s ease',
           }}
           onMouseEnter={(e) => {
             if (!disabled) {
-              e.currentTarget.style.backgroundColor = isDarkMode ? '#334155' : '#F1F3F5';
-              e.currentTarget.style.color = isDarkMode ? '#F8FAFC' : '#374151';
+              e.currentTarget.style.backgroundColor = isDarkMode ? '#3A2F27' : '#F3ECE3';
+              e.currentTarget.style.color = isDarkMode ? '#F4E6D5' : '#5E4D3D';
             }
           }}
           onMouseLeave={(e) => {
             e.currentTarget.style.backgroundColor = 'transparent';
-            e.currentTarget.style.color = isDarkMode ? '#475569' : '#9CA3AF';
+            e.currentTarget.style.color = isDarkMode ? '#B7A795' : '#8E765F';
           }}
         >
           <Plus size={19} />
@@ -116,7 +116,7 @@ export default function PromptInput({ onSend, disabled, isDarkMode, isMobile = f
             backgroundColor: 'transparent',
             border: 'none',
             outline: 'none',
-            color: isDarkMode ? '#F1F5F9' : '#111827',
+            color: isDarkMode ? '#F4E6D5' : '#2D2B26',
             fontSize: '15px',
             fontFamily: 'Inter, sans-serif',
             padding: '6px 0',
@@ -132,18 +132,18 @@ export default function PromptInput({ onSend, disabled, isDarkMode, isMobile = f
             width: '36px',
             height: '36px',
             background: text.trim() && !disabled
-              ? (isDarkMode ? 'linear-gradient(135deg, #F97316, #EA580C)' : 'linear-gradient(135deg, #EA580C, #C2410C)')
-              : (isDarkMode ? '#1E293B' : '#F1F3F5'),
-            border: 'none',
-            color: text.trim() && !disabled ? '#FFFFFF' : (isDarkMode ? '#334155' : '#CBD5E1'),
+              ? (isDarkMode ? '#F59E0B' : '#D97706')
+              : (isDarkMode ? '#3A2F27' : '#F3ECE3'),
+            border: text.trim() && !disabled ? 'none' : `1px solid ${isDarkMode ? '#3A2F27' : '#E8DCCB'}`,
+            color: text.trim() && !disabled ? '#FFFFFF' : (isDarkMode ? '#7A6552' : '#C3AB92'),
             cursor: !text.trim() || disabled ? 'not-allowed' : 'pointer',
             borderRadius: '50%',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            transition: 'all 0.15s ease',
+            transition: 'all 0.3s ease',
             boxShadow: text.trim() && !disabled
-              ? (isDarkMode ? '0 2px 8px rgba(249, 115, 22, 0.25)' : '0 2px 8px rgba(234, 88, 12, 0.2)')
+              ? (isDarkMode ? '0 8px 18px rgba(245, 158, 11, 0.28)' : '0 8px 18px rgba(217, 119, 6, 0.22)')
               : 'none',
             flexShrink: 0,
           }}
