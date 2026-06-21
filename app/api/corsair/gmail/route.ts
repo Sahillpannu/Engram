@@ -13,6 +13,15 @@ function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+function mapGmailCategory(labelIds: string[]): string {
+  if (labelIds.includes("CATEGORY_PERSONAL")) return "primary";
+  if (labelIds.includes("CATEGORY_SOCIAL")) return "social";
+  if (labelIds.includes("CATEGORY_PROMOTIONS")) return "promotions";
+  if (labelIds.includes("CATEGORY_UPDATES")) return "updates";
+  if (labelIds.includes("CATEGORY_FORUMS")) return "forums";
+  return "unknown";
+}
+
 // How long (ms) between foreground pre-syncs for a given user+category.
 // Stored in Postgres via getLastSyncTime/setLastSyncTime — survives cold starts.
 const SYNC_COOLDOWN_MS = 60_000; // 1 minute
@@ -82,7 +91,9 @@ export async function GET(req: NextRequest) {
         }
 
         try {
-          await syncEmailsFromCorsair(payload.id, tenantId, limit, category);
+          await syncEmailsFromCorsair(payload.id, tenantId, limit, category, {
+            backfillMissingLabels: forceSync,
+          });
           await setLastSyncTime(payload.id, category, now);
           console.log(`[Gmail] Foreground sync complete for ${payload.id}:${category}`);
           emails = await getCachedEmails(payload.id, { query, limit, category });
@@ -113,15 +124,7 @@ export async function GET(req: NextRequest) {
       labelIds: e.labelIds,
       threadId: e.threadId,
       triagePriority: e.triagePriority,
-      category:
-        e.triagePriority ||
-        (e.labelIds.includes("CATEGORY_PROMOTIONS")
-          ? "promotions"
-          : e.labelIds.includes("CATEGORY_SOCIAL")
-            ? "social"
-            : e.labelIds.includes("SPAM")
-              ? "spam"
-              : "primary"),
+      category: mapGmailCategory(e.labelIds),
     }));
 
     return NextResponse.json({

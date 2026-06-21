@@ -86,18 +86,8 @@ export async function getCachedEmails(
         sql`${cachedEmails.labelIds} @> '["CATEGORY_UPDATES"]'::jsonb`
       );
     } else if (opts.category === "primary") {
-      // Primary should be label-driven so newly synced Gmail rows appear immediately.
-      // CATEGORY_PERSONAL is preferred; fallback accepts messages that are not in the
-      // other explicit category buckets.
       conditions.push(
-        or(
-          sql`${cachedEmails.labelIds} @> '["CATEGORY_PERSONAL"]'::jsonb`,
-          and(
-            sql`not (${cachedEmails.labelIds} @> '["CATEGORY_PROMOTIONS"]'::jsonb)`,
-            sql`not (${cachedEmails.labelIds} @> '["CATEGORY_SOCIAL"]'::jsonb)`,
-            sql`not (${cachedEmails.labelIds} @> '["CATEGORY_UPDATES"]'::jsonb)`
-          )
-        )!
+        sql`${cachedEmails.labelIds} @> '["CATEGORY_PERSONAL"]'::jsonb`
       );
     }
   }
@@ -128,9 +118,11 @@ export async function syncEmailsFromCorsair(
   userId: string,
   tenantId: string,
   limit = 50,
-  category = "primary"
+  category = "primary",
+  opts: { backfillMissingLabels?: boolean } = {}
 ): Promise<number> {
   const t = corsairInstance.tenant(tenantId);
+  let loggedMetadataSample = false;
   let synced = 0;
 
   const upsertEmail = async (
@@ -245,6 +237,17 @@ export async function syncEmailsFromCorsair(
           continue;
         }
         const raw = detailResult.data as Record<string, unknown>;
+        if (!loggedMetadataSample) {
+          console.log(
+            "[Gmail] metadata sample keys/labels:",
+            JSON.stringify({
+              id,
+              keys: Object.keys(raw),
+              labelIds: Array.isArray(raw.labelIds) ? raw.labelIds : [],
+            })
+          );
+          loggedMetadataSample = true;
+        }
         const msg = normalizeGmailApiDetail({ ...(raw as Record<string, unknown>), id } as any);
         if (msg.labelIds.includes("SPAM") || msg.labelIds.includes("TRASH")) continue;
         await upsertEmail(msg, raw);
@@ -254,6 +257,9 @@ export async function syncEmailsFromCorsair(
   }
 
   if (synced > 0) {
+    if (opts.backfillMissingLabels) {
+      synced += await backfillMissingCategoryLabels(userId, tenantId, 200);
+    }
     return synced;
   }
 
@@ -292,7 +298,82 @@ export async function syncEmailsFromCorsair(
     synced++;
   }
 
+  if (opts.backfillMissingLabels) {
+    synced += await backfillMissingCategoryLabels(userId, tenantId, 200);
+  }
+
   return synced;
+}
+
+async function backfillMissingCategoryLabels(
+  userId: string,
+  tenantId: string,
+  limit = 200
+): Promise<number> {
+  const t = corsairInstance.tenant(tenantId);
+  const rowsNeedingBackfill = await db
+    .select({
+      messageId: cachedEmails.corsairMessageId,
+    })
+    .from(cachedEmails)
+    .where(
+      and(
+        eq(cachedEmails.userId, userId),
+        or(
+          sql`coalesce(jsonb_array_length(${cachedEmails.labelIds}), 0) = 0`,
+          and(
+            sql`not (${cachedEmails.labelIds} @> '["CATEGORY_PERSONAL"]'::jsonb)`,
+            sql`not (${cachedEmails.labelIds} @> '["CATEGORY_SOCIAL"]'::jsonb)`,
+            sql`not (${cachedEmails.labelIds} @> '["CATEGORY_PROMOTIONS"]'::jsonb)`,
+            sql`not (${cachedEmails.labelIds} @> '["CATEGORY_UPDATES"]'::jsonb)`,
+            sql`not (${cachedEmails.labelIds} @> '["CATEGORY_FORUMS"]'::jsonb)`
+          )
+        )
+      )
+    )
+    .orderBy(desc(cachedEmails.receivedAt))
+    .limit(limit);
+
+  if (rowsNeedingBackfill.length === 0) {
+    return 0;
+  }
+
+  let updated = 0;
+  const BATCH_SIZE = 5;
+  for (let i = 0; i < rowsNeedingBackfill.length; i += BATCH_SIZE) {
+    const batch = rowsNeedingBackfill.slice(i, i + BATCH_SIZE);
+    const details = await Promise.all(
+      batch.map(async ({ messageId }) => {
+        const result = await t.run("gmail.api.messages.get", {
+          userId: "me",
+          id: messageId,
+          format: "metadata",
+        });
+        return { messageId, result };
+      })
+    );
+
+    for (const { messageId, result } of details) {
+      if (!result.success || !result.data || typeof result.data !== "object") continue;
+      const raw = result.data as Record<string, unknown>;
+      const labelIds = Array.isArray(raw.labelIds)
+        ? raw.labelIds.filter((x): x is string => typeof x === "string")
+        : [];
+      if (labelIds.length === 0) continue;
+      await db
+        .update(cachedEmails)
+        .set({
+          labelIds,
+          rawPayload: raw,
+          updatedAt: new Date(),
+        })
+        .where(and(eq(cachedEmails.userId, userId), eq(cachedEmails.corsairMessageId, messageId)));
+      updated++;
+    }
+  }
+
+  console.log(`[Gmail] Label backfill updated ${updated} rows for ${userId}`);
+  return updated;
 }
 
 export async function syncCalendarFromCorsair(

@@ -24,11 +24,11 @@ export interface MemoryChunk {
 export function extractCategory(labelIds: string[]): string {
   if (labelIds.includes("SPAM")) return "spam";
   if (labelIds.includes("TRASH")) return "trash";
+  if (labelIds.includes("CATEGORY_PERSONAL")) return "primary";
   if (labelIds.includes("CATEGORY_PROMOTIONS")) return "promotions";
   if (labelIds.includes("CATEGORY_SOCIAL")) return "social";
   if (labelIds.includes("CATEGORY_UPDATES")) return "updates";
   if (labelIds.includes("CATEGORY_FORUMS")) return "forums";
-  if (labelIds.includes("INBOX")) return "primary";
   return "other";
 }
 
