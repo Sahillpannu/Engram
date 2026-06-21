@@ -1,15 +1,11 @@
 import React from "react";
 import DOMPurify from "isomorphic-dompurify";
-import { decodeEmailBody } from "@/lib/email";
+import { decodeEmailBody, type GmailMessage } from "@/lib/email";
 
 interface EmailBodyProps {
-  email: {
-    snippet?: string;
-    body?: string;
+  email: GmailMessage & {
     textBody?: string;
     htmlBody?: string;
-    payload?: unknown;
-    rawPayload?: unknown;
   };
   colors: {
     text: string;

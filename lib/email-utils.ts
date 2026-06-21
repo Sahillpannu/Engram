@@ -5,7 +5,7 @@ export function extractEmailAddress(from: string): string {
   return (match?.[1] || from).trim().toLowerCase();
 }
 
-type GmailHeader = { name: string; value: string };
+type GmailHeader = { name?: string; value?: string };
 
 /** Extract common fields from Gmail API / Corsair DB payload.headers. */
 export function parseGmailHeaders(headers: GmailHeader[] | undefined): {
@@ -18,7 +18,8 @@ export function parseGmailHeaders(headers: GmailHeader[] | undefined): {
   if (!headers?.length) return {};
   const map: Record<string, string> = {};
   for (const h of headers) {
-    map[h.name.toLowerCase()] = h.value;
+    if (!h.name) continue;
+    map[h.name.toLowerCase()] = h.value || "";
   }
   return {
     subject: map.subject,
