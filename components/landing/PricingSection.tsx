@@ -67,7 +67,7 @@ export function PricingSection() {
               </ul>
               <button
                 type="button"
-                onClick={() => router.push(plan.highlight ? '/pricing' : '/signup')}
+                onClick={() => router.push(plan.highlight ? '/#pricing' : '/signup')}
                 className={`landing-btn ${plan.highlight ? 'landing-btn--light' : 'landing-btn--dark'}`}
               >
                 {plan.cta}

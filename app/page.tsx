@@ -1,6 +1,8 @@
 'use client';
 
 import '@/components/landing/landing.css';
+import React from 'react';
+import { useRouter } from 'next/navigation';
 import { useScrollReveal } from '@/hooks/useScrollReveal';
 import { useLandingReveal } from '@/hooks/useLandingReveal';
 import HeroSection from '@/components/HeroSection';
@@ -14,7 +16,7 @@ import { PrivacySection } from '@/components/landing/PrivacySection';
 import { CTASection } from '@/components/landing/CTASection';
 import { Footer } from '@/components/landing/footer';
 
-export default function Home() {
+function LandingContent() {
   useScrollReveal();
   useLandingReveal();
 
@@ -34,4 +36,47 @@ export default function Home() {
       </div>
     </main>
   );
+}
+
+export default function Home() {
+  const router = useRouter();
+  const [isCheckingSession, setIsCheckingSession] = React.useState(true);
+
+  React.useEffect(() => {
+    let active = true;
+    const checkSession = async () => {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        if (active) setIsCheckingSession(false);
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/auth/me', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (res.ok) {
+          document.cookie = `token=${token}; path=/; max-age=86400; SameSite=Lax`;
+          router.replace('/dashboard');
+          return;
+        }
+      } catch {
+        // Ignore network errors and continue to landing page
+      }
+
+      localStorage.removeItem('token');
+      document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+      if (active) setIsCheckingSession(false);
+    };
+
+    checkSession();
+    return () => { active = false; };
+  }, [router]);
+
+  if (isCheckingSession) {
+    return null;
+  }
+
+  return <LandingContent />;
 }

@@ -1030,7 +1030,7 @@ export default function SettingsContent({
                 </div>
               ) : (
                 <button
-                  onClick={() => router.push("/pricing")}
+                  onClick={() => router.push("/#pricing")}
                   style={{
                     padding: "8px 16px",
                     borderRadius: "8px",

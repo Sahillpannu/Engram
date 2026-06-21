@@ -188,7 +188,14 @@ export default function HeroSection() {
 
           <button
             id="hero-cta-pricing"
-            onClick={() => router.push('/pricing')}
+            onClick={() => {
+              const pricing = document.getElementById('pricing');
+              if (pricing) {
+                pricing.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                return;
+              }
+              router.push('/#pricing');
+            }}
             style={{
               borderRadius: 999,
               border: '1px solid rgba(255,255,255,0.15)',
