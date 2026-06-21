@@ -93,7 +93,20 @@ Engram can:
 - Draft intelligent responses
 - Send emails directly from the UI
 - Understand email context
-- Sync new emails in real time using Google Pub/Sub
+- Sync new emails in real time using Google Pub/Sub, with automatic watch renewal so push delivery never silently lapses
+
+### Native Gmail Categories
+
+Inbox is organized using Gmail's own category labels, not custom heuristics — so the dashboard always matches what Gmail itself considers each message to be:
+
+- **All** — every inbox message, unfiltered (default view)
+- **Updates**, **Social**, **Promotions** — strict matches against Gmail's `CATEGORY_*` labels
+
+### Full Mail Management
+
+- **Drafts** — real Gmail Drafts API integration: create, edit, save, send, and delete drafts directly from the dashboard, not just a local compose box
+- **Sent** — synced via Gmail's native `SENT` label
+- **Spam / Trash** — fetched live on demand, not persisted to local storage, by design
 
 ### Local-First Sync Architecture
 
@@ -138,6 +151,7 @@ sequenceDiagram
 - Check availability
 - Find free time slots
 - Manage your schedule using natural language
+- Local-first caching with the same cooldown-based sync pattern as Gmail, bounded to a rolling forward window of upcoming events
 
 ---
 
@@ -321,7 +335,7 @@ Engram currently includes **23 specialized tools**.
 
 Engram uses **Corsair Hosted OAuth 2.0**.
 
-The application never stores Google access tokens or refresh tokens.
+The application never stores Google access tokens or refresh tokens. Gmail and Calendar are connected as independent OAuth grants, so each can be authorized, revoked, or re-authenticated separately.
 
 Authentication flow:
 
@@ -413,6 +427,8 @@ OpenAI Embeddings
 Qdrant Memory
 ```
 
+A scheduled background job checks Gmail watch subscriptions every 6 hours and renews any that are missing or expiring within 24 hours, with renewal also triggered immediately on a successful Google OAuth connection — keeping push delivery continuous without manual intervention.
+
 ---
 
 # 🧠 Agent Architecture
@@ -480,6 +496,15 @@ Stores:
 - Connected services
 - Integration status
 - User mappings
+
+---
+
+### cached_emails / cached_calendar_events
+
+Local-first caches that power sub-second dashboard reads for Inbox and Calendar:
+
+- Full message/event payload plus extracted metadata (labels, category, start/end time, attendees)
+- Backed by a cooldown-tracked sync state per tenant, so repeated reads serve instantly from cache while background syncs stay rate-limited against the Gmail and Calendar APIs
 
 ---
 
@@ -700,13 +725,16 @@ Connect your Google Workspace account and start building your AI brain.
 - ✅ Real-time Meetings dashboard (no mock data)
 - ✅ Fireflies webhook ingestion (`transcriptionComplete`)
 - ✅ Agent tools: `search_meeting_transcripts`, `list_upcoming_meetings`, `schedule_recorded_meeting`
+- ✅ Automatic Gmail watch renewal
+- ✅ Native Gmail category tabs (All / Updates / Social / Promotions)
+- ✅ Full Drafts management via the Gmail Drafts API (create, edit, send, delete)
+- ✅ Sent mail sync
 
 ## Upcoming
 
 - [ ] Push notifications
 - [ ] Mobile responsiveness
 - [ ] Better onboarding experience
-- [ ] Automatic Gmail watch renewal
 - [ ] Advanced memory search
 - [ ] Knowledge graph memory
 - [ ] Hybrid search (Vector + BM25)
@@ -730,22 +758,7 @@ Connect your Google Workspace account and start building your AI brain.
 
 ---
 
-# 🏆 Built For
-
-## Corsair Hackathon 2026
-
-Built using:
-
-- Corsair for OAuth and integrations
-- OpenAI for reasoning and embeddings
-- Qdrant for semantic memory
-- Neon for multi-tenant data
-- Vercel for frontend deployment
-- Railway for AI agent infrastructure
-
----
-
-## 🎬 Demo Videos (Hackathon Submission)
+## 🎬 Demo Videos
 
 ### Instagram Reels
 
@@ -760,23 +773,6 @@ Built using:
 
 - **YC Video:** [YC style video.mp4](./YC%20style%20video.mp4) (repo root)
 
-### Demo Strategy
-
-**Target length:** 0:00–1:30
-
-
-|---------|---------|
-| **0:00–0:15** | Painful native Google workflow (5 clicks to decline a meeting) |
-| **0:15–0:30** | Engram: `⌘K` → "Decline and suggest tomorrow" → Enter |
-| **0:30–1:30** | Rapid-fire: webhooks, MCP agent tool trail, vector search, unified email+calendar sidebar |
-
----
-
-
-**Suggested tags:** `#CorsairHackathon` `#BuilderMode` `#EngramAI` `#AIProductivity`
-
-
-
 ---
 
 # 👨‍💻 Author
@@ -784,7 +780,6 @@ Built using:
 ## Hitesh Dhayal
 
 Full-stack engineer building the future of personal AI systems.
-
 
 ---
 
