@@ -1,3 +1,5 @@
+import { decodeEmailBody, type ParsedAttachment } from "./email";
+
 export function extractEmailAddress(from: string): string {
   const match = from.match(/<([^>]+)>/);
   return (match?.[1] || from).trim().toLowerCase();
@@ -10,6 +12,7 @@ export function parseGmailHeaders(headers: GmailHeader[] | undefined): {
   subject?: string;
   from?: string;
   to?: string;
+  cc?: string;
   date?: string;
 } {
   if (!headers?.length) return {};
@@ -21,6 +24,7 @@ export function parseGmailHeaders(headers: GmailHeader[] | undefined): {
     subject: map.subject,
     from: map.from,
     to: map.to,
+    cc: map.cc,
     date: map.date,
   };
 }
@@ -30,8 +34,12 @@ export type NormalizedGmailMessage = {
   subject: string;
   from: string;
   to: string;
+  cc: string;
   snippet: string;
   body: string;
+  textBody: string;
+  htmlBody: string;
+  attachments: ParsedAttachment[];
   labelIds: string[];
   threadId?: string;
   receivedAt: Date;
@@ -42,10 +50,14 @@ type GmailMessageFields = {
   subject?: string;
   from?: string;
   to?: string;
+  cc?: string;
   date?: string;
   createdAt?: string;
   snippet?: string;
   body?: string;
+  textBody?: string;
+  htmlBody?: string;
+  attachments?: ParsedAttachment[];
   labelIds?: string[];
   threadId?: string;
   internalDate?: string;
@@ -75,7 +87,7 @@ export function needsGmailHydration(msg: NormalizedGmailMessage): boolean {
     !msg.from ||
     msg.from === "Unknown Sender" ||
     !msg.subject ||
-    msg.subject === "(No Subject)"
+    msg.subject === "No Subject"
   );
 }
 
@@ -89,11 +101,15 @@ export function normalizeGmailApiDetail(
 
   return {
     id: detail.id,
-    subject: detail.subject || headers.subject || "(No Subject)",
+    subject: detail.subject || headers.subject || "No Subject",
     from: detail.from || headers.from || "Unknown Sender",
     to: detail.to || headers.to || "",
+    cc: detail.cc || headers.cc || "",
     snippet: detail.snippet || "",
     body: detail.body || detail.snippet || "",
+    textBody: detail.textBody || "",
+    htmlBody: detail.htmlBody || "",
+    attachments: Array.isArray(detail.attachments) ? detail.attachments : [],
     labelIds: labels,
     threadId: detail.threadId || detail.id,
     receivedAt: parseReceivedAt(detail, headers, fallbackCreated),
@@ -116,11 +132,15 @@ export function normalizeGmailDbItem(item: {
 
   return {
     id: messageId,
-    subject: d.subject || headers.subject || "(No Subject)",
+    subject: d.subject || headers.subject || "No Subject",
     from: d.from || headers.from || "Unknown Sender",
     to: d.to || headers.to || "",
+    cc: d.cc || headers.cc || "",
     snippet: d.snippet || "",
     body: d.body || d.snippet || "",
+    textBody: d.textBody || "",
+    htmlBody: d.htmlBody || "",
+    attachments: Array.isArray(d.attachments) ? d.attachments : [],
     labelIds: labels,
     threadId: d.threadId || messageId,
     receivedAt: parseReceivedAt(d, headers, item.created_at),
@@ -145,7 +165,7 @@ export async function hydrateGmailMessage(
     const result = await tenant.run("gmail.api.messages.get", {
       userId: "me",
       id: msg.id,
-      format: "metadata",
+      format: "full",
     });
 
     if (!result.success || !result.data || typeof result.data !== "object") {
@@ -153,6 +173,7 @@ export async function hydrateGmailMessage(
     }
 
     const detail = result.data as GmailMessageFields & { id?: string };
+    const decoded = decodeEmailBody(detail as unknown as Parameters<typeof decodeEmailBody>[0]);
     const hydrated = normalizeGmailApiDetail(
       { ...detail, id: detail.id || msg.id },
       msg.receivedAt.toISOString()
@@ -161,7 +182,10 @@ export async function hydrateGmailMessage(
     return {
       ...hydrated,
       snippet: hydrated.snippet || msg.snippet,
-      body: hydrated.body || msg.body || msg.snippet,
+      body: decoded.htmlBody || decoded.textBody || hydrated.body || msg.body || msg.snippet,
+      textBody: decoded.textBody || hydrated.textBody || msg.textBody,
+      htmlBody: decoded.htmlBody || hydrated.htmlBody || msg.htmlBody,
+      attachments: decoded.attachments.length ? decoded.attachments : hydrated.attachments,
       labelIds: hydrated.labelIds.length ? hydrated.labelIds : msg.labelIds,
     };
   } catch {

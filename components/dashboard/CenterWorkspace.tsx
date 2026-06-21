@@ -65,8 +65,19 @@ interface DashboardEmail {
   subject?: string;
   from: string;
   to?: string;
+  cc?: string;
   snippet?: string;
   body?: string;
+  textBody?: string;
+  htmlBody?: string;
+  attachments?: Array<{
+    filename: string;
+    mimeType: string;
+    attachmentId: string;
+    size: number;
+    contentId?: string;
+    inline?: boolean;
+  }>;
   date: string;
   category?: string;
   labelIds?: string[];
@@ -237,9 +248,8 @@ export default function CenterWorkspace({
     }
 
     const alreadyHydrated =
-      selectedEmail.body &&
-      selectedEmail.snippet &&
-      selectedEmail.body !== selectedEmail.snippet;
+      Boolean(selectedEmail.htmlBody) ||
+      Boolean(selectedEmail.textBody && selectedEmail.textBody !== selectedEmail.snippet);
 
     if (alreadyHydrated) {
       setDetailedEmail(selectedEmail);
@@ -416,6 +426,9 @@ export default function CenterWorkspace({
           </button>
 
           {/* Detail Card Container */}
+          {(() => {
+            const emailForView = detailedEmail || selectedEmail;
+            return (
           <div style={{
             backgroundColor: colors.cardBg,
             border: `1px solid ${colors.border}`,
@@ -434,7 +447,7 @@ export default function CenterWorkspace({
               margin: 0,
               lineHeight: 1.3,
             }}>
-              {decodeHtmlEntities(selectedEmail.subject)}
+              {decodeHtmlEntities(emailForView.subject) || 'No Subject'}
             </h1>
 
             {/* Metadata */}
@@ -449,12 +462,18 @@ export default function CenterWorkspace({
             }}>
               <div style={{ display: 'flex', gap: '8px' }}>
                 <span style={{ fontWeight: 600, color: colors.text, width: '45px' }}>From:</span>
-                <span style={{ color: colors.text }}>{selectedEmail.from}</span>
+                <span style={{ color: colors.text }}>{emailForView.from}</span>
               </div>
-              {selectedEmail.to && (
+              {emailForView.to && (
                 <div style={{ display: 'flex', gap: '8px' }}>
                   <span style={{ fontWeight: 600, color: colors.text, width: '45px' }}>To:</span>
-                  <span style={{ color: colors.text }}>{selectedEmail.to}</span>
+                  <span style={{ color: colors.text }}>{emailForView.to}</span>
+                </div>
+              )}
+              {emailForView.cc && (
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <span style={{ fontWeight: 600, color: colors.text, width: '45px' }}>Cc:</span>
+                  <span style={{ color: colors.text }}>{emailForView.cc}</span>
                 </div>
               )}
               <div style={{ display: 'flex', gap: '8px' }}>
@@ -473,7 +492,7 @@ export default function CenterWorkspace({
               </div>
             ) : (
               <EmailBody
-                email={detailedEmail || selectedEmail}
+                email={emailForView}
                 colors={colors}
                 isDarkMode={isDarkMode}
               />
@@ -509,7 +528,7 @@ export default function CenterWorkspace({
               }}>
                 <button
                   onClick={() => {
-                    onSendMessage?.(`Summarize this email from "${selectedEmail.from}" with subject "${decodeHtmlEntities(selectedEmail.subject)}".`);
+                    onSendMessage?.(`Summarize this email from "${emailForView.from}" with subject "${decodeHtmlEntities(emailForView.subject)}".`);
                   }}
                   style={{
                     padding: '10px 18px',
@@ -539,7 +558,7 @@ export default function CenterWorkspace({
 
                 <button
                   onClick={() => {
-                    onSendMessage?.(`Draft a response to this email from "${selectedEmail.from}" with subject "${decodeHtmlEntities(selectedEmail.subject)}". Context: ${decodeHtmlEntities(selectedEmail.body || selectedEmail.snippet)}`);
+                    onSendMessage?.(`Draft a response to this email from "${emailForView.from}" with subject "${decodeHtmlEntities(emailForView.subject)}". Context: ${decodeHtmlEntities(emailForView.textBody || emailForView.body || emailForView.snippet)}`);
                   }}
                   style={{
                     padding: '10px 18px',
@@ -569,6 +588,8 @@ export default function CenterWorkspace({
               </div>
             </div>
           </div>
+            );
+          })()}
         </div>
       );
     }
@@ -965,7 +986,7 @@ export default function CenterWorkspace({
                     whiteSpace: 'nowrap',
                     paddingLeft: unread ? 15 : 0,
                   }}>
-                    {decodeHtmlEntities(email.subject) || '(No subject)'}
+                    {decodeHtmlEntities(email.subject) || 'No Subject'}
                   </span>
                   {/* Line 3: preview */}
                   <p style={{

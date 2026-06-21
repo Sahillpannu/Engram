@@ -253,3 +253,18 @@ body {
   background: #ffffff;
   color: #111111;
 }
+
+.email-body {
+  width: 100%;
+  overflow-x: auto;
+  line-height: 1.5;
+}
+
+.email-body img {
+  max-width: 100%;
+  height: auto;
+}
+
+.email-body table {
+  max-width: 100%;
+}

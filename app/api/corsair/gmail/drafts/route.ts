@@ -83,12 +83,14 @@ export async function GET(req: NextRequest) {
         const labelIds = Array.isArray(message.labelIds)
           ? message.labelIds.filter((x): x is string => typeof x === "string")
           : ["DRAFT"];
-        const body = decodeEmailBody(message as any);
+        const body = decodeEmailBody(
+          message as Parameters<typeof decodeEmailBody>[0]
+        );
 
         return {
           id: (typeof message.id === "string" ? message.id : `draft-${draftId}`),
           draftId,
-          subject: parseHeader(payloadNode?.headers, "Subject") || "(No Subject)",
+          subject: parseHeader(payloadNode?.headers, "Subject") || "No Subject",
           from: parseHeader(payloadNode?.headers, "From") || payload.email || "Me",
           to: parseHeader(payloadNode?.headers, "To") || "",
           snippet: typeof message.snippet === "string" ? message.snippet : "",

@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, isNull, or, lte, gt, not, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, isNull, or, lte, gt, sql } from "drizzle-orm";
 import { db } from "./db";
 import { cachedEmails, cachedCalendarEvents, emailSyncState } from "./schema";
 import { corsairInstance } from "./corsair";
@@ -12,7 +12,7 @@ import {
   parseGmailHeaders,
   parseReceivedAt,
 } from "./email-utils";
-import { decodeEmailBody } from "./email";
+import { decodeEmailBody, resolveInlineCidImages, type ParsedAttachment } from "./email";
 import { heuristicTriage } from "./triage";
 
 const ENABLE_GMAIL_DEBUG_LOGS = process.env.DEBUG_GMAIL_CACHE_LOGS === "1";
@@ -24,8 +24,12 @@ export type CachedEmailRow = {
   subject: string | null;
   from: string;
   to: string;
+  cc: string;
   snippet: string;
   body: string;
+  textBody: string;
+  htmlBody: string;
+  attachments: ParsedAttachment[];
   date: string;
   labelIds: string[];
   triagePriority: TriagePriority | null;
@@ -38,11 +42,15 @@ export function rowToEmail(row: typeof cachedEmails.$inferSelect): CachedEmailRo
     id: row.corsairMessageId,
     corsairMessageId: row.corsairMessageId,
     threadId: row.threadId,
-    subject: decodeHtmlEntities(row.subject || "(No Subject)"),
+    subject: decodeHtmlEntities(row.subject || "No Subject"),
     from: row.fromAddress || "Unknown Sender",
     to: row.toAddress || "",
+    cc: row.ccAddress || "",
     snippet: decodeHtmlEntities(row.snippet || ""),
-    body: decodeHtmlEntities(row.body || row.snippet || ""),
+    body: row.body || row.htmlBody || row.textBody || row.snippet || "",
+    textBody: row.textBody || "",
+    htmlBody: row.htmlBody || "",
+    attachments: Array.isArray(row.attachments) ? (row.attachments as ParsedAttachment[]) : [],
     date: row.receivedAt.toISOString(),
     labelIds: (row.labelIds as string[]) || [],
     triagePriority: (row.triagePriority as TriagePriority) || null,
@@ -146,8 +154,12 @@ export async function syncEmailsFromCorsair(
       subject: string;
       from: string;
       to: string;
+      cc: string;
       snippet: string;
       body: string;
+      textBody: string;
+      htmlBody: string;
+      attachments: ParsedAttachment[];
       labelIds: string[];
       receivedAt: Date;
     },
@@ -163,8 +175,12 @@ export async function syncEmailsFromCorsair(
         subject: msg.subject,
         fromAddress: msg.from,
         toAddress: msg.to,
+        ccAddress: msg.cc,
         snippet: msg.snippet,
         body: msg.body,
+        textBody: msg.textBody,
+        htmlBody: msg.htmlBody,
+        attachments: msg.attachments,
         labelIds: msg.labelIds,
         triagePriority: heuristic || "primary",
         receivedAt: msg.receivedAt,
@@ -177,8 +193,12 @@ export async function syncEmailsFromCorsair(
           subject: msg.subject,
           fromAddress: msg.from,
           toAddress: msg.to,
+          ccAddress: msg.cc,
           snippet: msg.snippet,
           body: msg.body,
+          textBody: msg.textBody,
+          htmlBody: msg.htmlBody,
+          attachments: msg.attachments,
           labelIds: msg.labelIds,
           threadId: msg.threadId || msg.id,
           receivedAt: msg.receivedAt,
@@ -240,7 +260,7 @@ export async function syncEmailsFromCorsair(
           const detailResult = await t.run("gmail.api.messages.get", {
             userId: "me",
             id,
-            format: "metadata",
+            format: "full",
           });
           return { id, detailResult };
         })
@@ -262,7 +282,17 @@ export async function syncEmailsFromCorsair(
           );
           loggedMetadataSample = true;
         }
-        const msg = normalizeGmailApiDetail({ ...(raw as Record<string, unknown>), id } as any);
+        const decoded = decodeEmailBody(raw as Parameters<typeof decodeEmailBody>[0]);
+        const normalized = normalizeGmailApiDetail(
+          { ...(raw as Record<string, unknown>), id } as Parameters<typeof normalizeGmailApiDetail>[0]
+        );
+        const msg = {
+          ...normalized,
+          body: decoded.htmlBody || decoded.textBody || normalized.snippet,
+          textBody: decoded.textBody,
+          htmlBody: decoded.htmlBody,
+          attachments: decoded.attachments,
+        };
         if (!opts.includeSpamTrash && (msg.labelIds.includes("SPAM") || msg.labelIds.includes("TRASH"))) continue;
         await upsertEmail(msg, raw);
         synced++;
@@ -659,18 +689,46 @@ export async function getOrHydrateFullEmail(
     return null;
   }
 
-  const detail = result.data as any;
+  const detail = result.data as Parameters<typeof decodeEmailBody>[0] & {
+    payload?: { headers?: Array<{ name?: string; value?: string }> };
+    labelIds?: string[];
+    subject?: string;
+    from?: string;
+    to?: string;
+    cc?: string;
+    snippet?: string;
+    threadId?: string;
+  };
   const decoded = decodeEmailBody(detail);
   const headers = parseGmailHeaders(detail.payload?.headers);
-  const labels = detail.labelIds || [];
+  const labels = Array.isArray(detail.labelIds) ? detail.labelIds : [];
+  const inlineResolvedHtml = await resolveInlineCidImages(
+    decoded.htmlBody,
+    decoded.attachments,
+    async (attachmentId: string) => {
+      const attachmentResult = await t.run("gmail.api.messages.attachments.get", {
+        userId: "me",
+        messageId,
+        id: attachmentId,
+      });
+      if (!attachmentResult.success || !attachmentResult.data || typeof attachmentResult.data !== "object") {
+        return null;
+      }
+      return attachmentResult.data as { data?: string };
+    }
+  );
 
   const parsedMsg = {
     id: messageId,
-    subject: detail.subject || headers.subject || "(No Subject)",
+    subject: detail.subject || headers.subject || "No Subject",
     from: detail.from || headers.from || "Unknown Sender",
     to: detail.to || headers.to || "",
+    cc: detail.cc || headers.cc || "",
     snippet: detail.snippet || "",
-    body: decoded.content || detail.snippet || "",
+    body: inlineResolvedHtml || decoded.textBody || detail.snippet || "",
+    textBody: decoded.textBody || "",
+    htmlBody: inlineResolvedHtml || "",
+    attachments: decoded.attachments,
     labelIds: labels,
     threadId: detail.threadId || messageId,
     receivedAt: parseReceivedAt(detail, headers),
@@ -686,28 +744,47 @@ export async function getOrHydrateFullEmail(
       subject: parsedMsg.subject,
       fromAddress: parsedMsg.from,
       toAddress: parsedMsg.to,
+      ccAddress: parsedMsg.cc,
       snippet: parsedMsg.snippet,
       body: parsedMsg.body,
+      textBody: parsedMsg.textBody,
+      htmlBody: parsedMsg.htmlBody,
+      attachments: parsedMsg.attachments,
       labelIds: parsedMsg.labelIds,
       receivedAt: parsedMsg.receivedAt,
-      rawPayload: detail as any,
+      rawPayload: detail,
       updatedAt: new Date(),
     })
     .onConflictDoUpdate({
       target: [cachedEmails.userId, cachedEmails.corsairMessageId],
       set: {
+        subject: parsedMsg.subject,
+        fromAddress: parsedMsg.from,
+        toAddress: parsedMsg.to,
+        ccAddress: parsedMsg.cc,
+        snippet: parsedMsg.snippet,
         body: parsedMsg.body,
-        rawPayload: detail as any,
+        textBody: parsedMsg.textBody,
+        htmlBody: parsedMsg.htmlBody,
+        attachments: parsedMsg.attachments,
+        rawPayload: detail,
         updatedAt: new Date(),
       },
     })
     .returning();
 
-  return updatedRow ? rowToEmail(updatedRow) : rowToEmail({
-    ...cached,
-    body: parsedMsg.body,
-    rawPayload: detail,
-  } as any);
+  if (updatedRow) return rowToEmail(updatedRow);
+  if (cached) {
+    return rowToEmail({
+      ...cached,
+      body: parsedMsg.body,
+      textBody: parsedMsg.textBody,
+      htmlBody: parsedMsg.htmlBody,
+      attachments: parsedMsg.attachments,
+      rawPayload: detail,
+    });
+  }
+  return null;
 }
 
 /**

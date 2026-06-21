@@ -78,8 +78,23 @@ export const cachedEmails = pgTable(
     subject: text("subject"),
     fromAddress: text("from_address"),
     toAddress: text("to_address"),
+    ccAddress: text("cc_address"),
     snippet: text("snippet"),
     body: text("body"),
+    textBody: text("text_body"),
+    htmlBody: text("html_body"),
+    attachments: jsonb("attachments")
+      .$type<
+        Array<{
+          filename: string;
+          mimeType: string;
+          attachmentId: string;
+          size: number;
+          contentId?: string;
+          inline: boolean;
+        }>
+      >()
+      .default([]),
     labelIds: jsonb("label_ids").$type<string[]>().default([]),
     triagePriority: text("triage_priority"),
     receivedAt: timestamp("received_at").notNull(),

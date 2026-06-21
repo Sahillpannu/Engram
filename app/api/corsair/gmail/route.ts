@@ -8,6 +8,7 @@ import {
   setLastSyncTime,
 } from "@/lib/email-cache";
 import { enqueueJob } from "@/lib/job-queue";
+import { decodeEmailBody } from "@/lib/email";
 
 const ENABLE_GMAIL_DEBUG_LOGS = process.env.DEBUG_GMAIL_CACHE_LOGS === "1";
 
@@ -42,8 +43,19 @@ async function fetchLiveSystemLabelEmails(
     subject: string;
     from: string;
     to: string;
+    cc: string;
     snippet: string;
     body: string;
+    textBody: string;
+    htmlBody: string;
+    attachments: Array<{
+      filename: string;
+      mimeType: string;
+      attachmentId: string;
+      size: number;
+      contentId?: string;
+      inline: boolean;
+    }>;
     date: string;
     labelIds: string[];
     threadId: string;
@@ -78,7 +90,7 @@ async function fetchLiveSystemLabelEmails(
       const detail = await t.run("gmail.api.messages.get", {
         userId: "me",
         id,
-        format: "metadata",
+        format: "full",
       });
       return { id, detail };
     })
@@ -92,13 +104,18 @@ async function fetchLiveSystemLabelEmails(
       const labelIds = Array.isArray(data.labelIds)
         ? data.labelIds.filter((x): x is string => typeof x === "string")
         : [label];
+      const decoded = decodeEmailBody(data as Parameters<typeof decodeEmailBody>[0]);
       return {
         id,
-        subject: parseHeader(headers, "Subject") || "(No Subject)",
+        subject: parseHeader(headers, "Subject") || "No Subject",
         from: parseHeader(headers, "From") || "Unknown Sender",
         to: parseHeader(headers, "To") || "",
+        cc: parseHeader(headers, "Cc") || "",
         snippet: typeof data.snippet === "string" ? data.snippet : "",
-        body: typeof data.snippet === "string" ? data.snippet : "",
+        body: decoded.htmlBody || decoded.textBody || (typeof data.snippet === "string" ? data.snippet : ""),
+        textBody: decoded.textBody || "",
+        htmlBody: decoded.htmlBody || "",
+        attachments: decoded.attachments,
         date: typeof data.internalDate === "string" ? new Date(Number(data.internalDate)).toISOString() : new Date().toISOString(),
         labelIds,
         threadId: typeof data.threadId === "string" ? data.threadId : id,
@@ -167,7 +184,7 @@ export async function GET(req: NextRequest) {
     const cacheLooksIncomplete =
       emails.length > 0 &&
       emails.filter(
-        (e) => e.from === "Unknown Sender" || e.subject === "(No Subject)"
+        (e) => e.from === "Unknown Sender" || e.subject === "No Subject"
       ).length >= Math.ceil(emails.length * 0.8);
 
     // Postgres-backed cooldown: survives cold starts across all serverless instances
@@ -234,8 +251,12 @@ export async function GET(req: NextRequest) {
       subject: e.subject,
       from: e.from,
       to: e.to,
+      cc: e.cc,
       snippet: e.snippet,
       body: e.body,
+      textBody: e.textBody,
+      htmlBody: e.htmlBody,
+      attachments: e.attachments,
       date: e.date,
       labelIds: e.labelIds,
       threadId: e.threadId,

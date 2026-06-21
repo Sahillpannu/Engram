@@ -29,9 +29,20 @@ type DashboardEmail = {
   id?: string;
   from: string;
   to?: string;
+  cc?: string;
   subject?: string;
   snippet?: string;
   body?: string;
+  textBody?: string;
+  htmlBody?: string;
+  attachments?: Array<{
+    filename: string;
+    mimeType: string;
+    attachmentId: string;
+    size: number;
+    contentId?: string;
+    inline?: boolean;
+  }>;
   date: string;
   labelIds?: string[];
   threadId?: string;
@@ -202,9 +213,26 @@ const normalizeEmails = (input: unknown[]): DashboardEmail[] => {
       from: typeof item.from === 'string' && item.from.trim() ? item.from : 'Unknown Sender',
       date: typeof item.date === 'string' && item.date.trim() ? item.date : new Date().toISOString(),
       to: typeof item.to === 'string' ? item.to : undefined,
+      cc: typeof item.cc === 'string' ? item.cc : undefined,
       subject: typeof item.subject === 'string' ? item.subject : undefined,
       snippet: typeof item.snippet === 'string' ? item.snippet : undefined,
       body: typeof item.body === 'string' ? item.body : undefined,
+      textBody: typeof item.textBody === 'string' ? item.textBody : undefined,
+      htmlBody: typeof item.htmlBody === 'string' ? item.htmlBody : undefined,
+      attachments: Array.isArray(item.attachments)
+        ? item.attachments.filter(
+            (
+              att
+            ): att is {
+              filename: string;
+              mimeType: string;
+              attachmentId: string;
+              size: number;
+              contentId?: string;
+              inline?: boolean;
+            } => Boolean(att && typeof att === "object")
+          )
+        : undefined,
       labelIds: Array.isArray(item.labelIds) ? (item.labelIds.filter((x): x is string => typeof x === 'string')) : undefined,
       threadId: typeof item.threadId === 'string' ? item.threadId : undefined,
     };
