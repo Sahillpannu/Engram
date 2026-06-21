@@ -51,7 +51,13 @@ export function rowToEmail(row: typeof cachedEmails.$inferSelect): CachedEmailRo
 
 export async function getCachedEmails(
   userId: string,
-  opts: { query?: string; limit?: number; includeArchived?: boolean; category?: string } = {}
+  opts: {
+    query?: string;
+    limit?: number;
+    includeArchived?: boolean;
+    category?: string;
+    folder?: "inbox" | "sent" | "spam" | "trash";
+  } = {}
 ): Promise<CachedEmailRow[]> {
   const limit = opts.limit ?? 50;
   const now = new Date();
@@ -72,7 +78,13 @@ export async function getCachedEmails(
     );
   }
 
-  if (opts.category) {
+  if (opts.folder === "sent") {
+    conditions.push(sql`${cachedEmails.labelIds} @> '["SENT"]'::jsonb`);
+  } else if (opts.folder === "spam") {
+    conditions.push(sql`${cachedEmails.labelIds} @> '["SPAM"]'::jsonb`);
+  } else if (opts.folder === "trash") {
+    conditions.push(sql`${cachedEmails.labelIds} @> '["TRASH"]'::jsonb`);
+  } else if (opts.category) {
     if (opts.category === "promotions") {
       conditions.push(
         sql`${cachedEmails.labelIds} @> '["CATEGORY_PROMOTIONS"]'::jsonb`
@@ -119,7 +131,11 @@ export async function syncEmailsFromCorsair(
   tenantId: string,
   limit = 50,
   category = "primary",
-  opts: { backfillMissingLabels?: boolean } = {}
+  opts: {
+    backfillMissingLabels?: boolean;
+    syncLabelIds?: string[];
+    includeSpamTrash?: boolean;
+  } = {}
 ): Promise<number> {
   const t = corsairInstance.tenant(tenantId);
   let loggedMetadataSample = false;
@@ -193,7 +209,7 @@ export async function syncEmailsFromCorsair(
   const listResult = await t.run("gmail.api.messages.list", {
     userId: "me",
     maxResults: Math.max(limit * 2, 50),
-    labelIds: ["INBOX"],
+    labelIds: opts.syncLabelIds && opts.syncLabelIds.length ? opts.syncLabelIds : ["INBOX"],
   });
 
   const listData = listResult.success ? listResult.data : null;
@@ -249,7 +265,7 @@ export async function syncEmailsFromCorsair(
           loggedMetadataSample = true;
         }
         const msg = normalizeGmailApiDetail({ ...(raw as Record<string, unknown>), id } as any);
-        if (msg.labelIds.includes("SPAM") || msg.labelIds.includes("TRASH")) continue;
+        if (!opts.includeSpamTrash && (msg.labelIds.includes("SPAM") || msg.labelIds.includes("TRASH"))) continue;
         await upsertEmail(msg, raw);
         synced++;
       }
@@ -293,7 +309,7 @@ export async function syncEmailsFromCorsair(
   }
 
   for (const { item, msg } of hydrated) {
-    if (msg.labelIds.includes("SPAM") || msg.labelIds.includes("TRASH")) continue;
+    if (!opts.includeSpamTrash && (msg.labelIds.includes("SPAM") || msg.labelIds.includes("TRASH"))) continue;
     await upsertEmail(msg, item as unknown as Record<string, unknown>);
     synced++;
   }

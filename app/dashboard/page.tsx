@@ -361,8 +361,28 @@ export default function DashboardPage() {
     try {
       const token = localStorage.getItem('token');
       const syncParam = forceSync ? '&sync=1' : '';
+      if (activeWorkspace === 'drafts') {
+        const draftsRes = await fetch(`/api/corsair/gmail/drafts?limit=20${syncParam}`, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+
+        if (!draftsRes.ok) {
+          throw new Error(`Failed to fetch drafts: ${draftsRes.statusText}`);
+        }
+        const draftsData = await draftsRes.json();
+        const normalizedDrafts = Array.isArray(draftsData.drafts) ? normalizeEmails(draftsData.drafts) : [];
+        setEmails(normalizedDrafts);
+        return;
+      }
+
       const catParam = activeWorkspace === 'inbox' ? `&category=${activeCategoryTab}` : '';
-      const res = await fetch(`/api/corsair/gmail?limit=20${syncParam}${catParam}`, {
+      const folderParam =
+        activeWorkspace === 'sent' || activeWorkspace === 'spam' || activeWorkspace === 'trash'
+          ? `&folder=${activeWorkspace}`
+          : '';
+      const res = await fetch(`/api/corsair/gmail?limit=20${syncParam}${catParam}${folderParam}`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -464,7 +484,7 @@ export default function DashboardPage() {
     if (activeNav === 'inbox' && activeChannel === 'email' && userEmail) {
       fetchEmails();
     }
-  }, [activeCategoryTab, activeNav, activeChannel, userEmail, userName]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [activeWorkspace, activeCategoryTab, activeNav, activeChannel, userEmail, userName]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     setActiveCategoryTab('primary');

@@ -7,6 +7,13 @@ interface ComposeEmailPanelProps {
   isDarkMode: boolean;
   userEmail?: string;
   tenantId: string;
+  initialDraft?: {
+    draftId?: string;
+    to?: string;
+    subject?: string;
+    body?: string;
+  };
+  onDraftMutation?: () => void;
   onClose: () => void;
 }
 
@@ -53,17 +60,29 @@ export default function ComposeEmailPanel({
   isDarkMode,
   userEmail = '',
   tenantId,
+  initialDraft,
+  onDraftMutation,
   onClose,
 }: ComposeEmailPanelProps) {
   const t = isDarkMode ? theme.dark : theme.light;
   const [to, setTo] = useState('');
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
+  const [draftId, setDraftId] = useState<string | null>(initialDraft?.draftId || null);
   const [agentPrompt, setAgentPrompt] = useState('');
   const [isAgentWriting, setIsAgentWriting] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [isDeletingDraft, setIsDeletingDraft] = useState(false);
   const [sendStatus, setSendStatus] = useState<string | null>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    setDraftId(initialDraft?.draftId || null);
+    setTo(initialDraft?.to || '');
+    setSubject(initialDraft?.subject || '');
+    setBody(initialDraft?.body || '');
+  }, [initialDraft]);
 
   useEffect(() => {
     if (bodyRef.current) {
@@ -222,17 +241,57 @@ export default function ComposeEmailPanel({
     const token = localStorage.getItem('token');
 
     try {
-      const res = await fetch('/api/email/send', {
+      let targetDraftId = draftId;
+      if (!targetDraftId) {
+        const createRes = await fetch('/api/corsair/gmail/drafts', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({
+            action: 'create',
+            to: to.trim(),
+            subject: subject.trim(),
+            body: body.trim(),
+          }),
+        });
+        const created = await createRes.json();
+        targetDraftId = String(created?.draft?.id ?? created?.draft?.draftId ?? '');
+        if (!createRes.ok || !targetDraftId) {
+          throw new Error(created?.error || 'Failed to create draft before send');
+        }
+        setDraftId(targetDraftId);
+      } else {
+        const updateRes = await fetch('/api/corsair/gmail/drafts', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({
+            action: 'update',
+            draftId: targetDraftId,
+            to: to.trim(),
+            subject: subject.trim(),
+            body: body.trim(),
+          }),
+        });
+        const updateData = await updateRes.json();
+        if (!updateRes.ok) {
+          throw new Error(updateData?.error || 'Failed to update draft before send');
+        }
+      }
+
+      const res = await fetch('/api/corsair/gmail/drafts', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({
-          to: to.trim(),
-          subject: subject.trim(),
-          body: body.trim(),
-          tenant_id: tenantId,
+          action: 'send',
+          draftId: targetDraftId,
         }),
       });
 
@@ -242,11 +301,77 @@ export default function ComposeEmailPanel({
       }
 
       setSendStatus('Email sent successfully.');
+      onDraftMutation?.();
       setTimeout(() => onClose(), 1200);
     } catch (err) {
       setSendStatus(err instanceof Error ? err.message : 'Failed to send email');
     } finally {
       setIsSending(false);
+    }
+  };
+
+  const handleSaveDraft = async () => {
+    if (!to.trim() && !subject.trim() && !body.trim()) return;
+    if (isSavingDraft) return;
+    setIsSavingDraft(true);
+    setSendStatus(null);
+    const token = localStorage.getItem('token');
+    try {
+      const res = await fetch('/api/corsair/gmail/drafts', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          action: draftId ? 'update' : 'create',
+          draftId: draftId || undefined,
+          to: to.trim(),
+          subject: subject.trim(),
+          body: body.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || 'Failed to save draft');
+      const newDraftId = String(data?.draft?.id ?? data?.draft?.draftId ?? draftId ?? '');
+      if (newDraftId) setDraftId(newDraftId);
+      setSendStatus('Draft saved.');
+      onDraftMutation?.();
+    } catch (err) {
+      setSendStatus(err instanceof Error ? err.message : 'Failed to save draft');
+    } finally {
+      setIsSavingDraft(false);
+    }
+  };
+
+  const handleDiscardDraft = async () => {
+    if (!draftId || isDeletingDraft) {
+      onClose();
+      return;
+    }
+    setIsDeletingDraft(true);
+    setSendStatus(null);
+    const token = localStorage.getItem('token');
+    try {
+      const res = await fetch('/api/corsair/gmail/drafts', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          action: 'delete',
+          draftId,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || 'Failed to discard draft');
+      onDraftMutation?.();
+      onClose();
+    } catch (err) {
+      setSendStatus(err instanceof Error ? err.message : 'Failed to discard draft');
+    } finally {
+      setIsDeletingDraft(false);
     }
   };
 
@@ -261,33 +386,69 @@ export default function ComposeEmailPanel({
     >
       <div style={{ padding: '32px 32px 0', flexShrink: 0 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-          <button
-            onClick={onClose}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: t.label,
-              cursor: 'pointer',
-              fontSize: '14px',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '6px 12px',
-              borderRadius: '6px',
-              transition: 'background 0.2s, color 0.2s',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = t.innerBg;
-              e.currentTarget.style.color = t.text;
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = 'transparent';
-              e.currentTarget.style.color = t.label;
-            }}
-          >
-            <ChevronLeft size={16} />
-            Back to inbox
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <button
+              onClick={onClose}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: t.label,
+                cursor: 'pointer',
+                fontSize: '14px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 12px',
+                borderRadius: '6px',
+                transition: 'background 0.2s, color 0.2s',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = t.innerBg;
+                e.currentTarget.style.color = t.text;
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = 'transparent';
+                e.currentTarget.style.color = t.label;
+              }}
+            >
+              <ChevronLeft size={16} />
+              Back to inbox
+            </button>
+            <button
+              onClick={handleSaveDraft}
+              disabled={isSavingDraft || isAgentWriting}
+              style={{
+                padding: '8px 12px',
+                borderRadius: '8px',
+                border: `1px solid ${t.border}`,
+                background: t.innerBg,
+                color: t.text,
+                fontSize: '12px',
+                fontWeight: 600,
+                cursor: isSavingDraft || isAgentWriting ? 'not-allowed' : 'pointer',
+                opacity: isSavingDraft || isAgentWriting ? 0.6 : 1,
+              }}
+            >
+              {isSavingDraft ? 'Saving…' : 'Save Draft'}
+            </button>
+            <button
+              onClick={handleDiscardDraft}
+              disabled={isDeletingDraft}
+              style={{
+                padding: '8px 12px',
+                borderRadius: '8px',
+                border: `1px solid ${t.border}`,
+                background: 'transparent',
+                color: t.label,
+                fontSize: '12px',
+                fontWeight: 600,
+                cursor: isDeletingDraft ? 'not-allowed' : 'pointer',
+                opacity: isDeletingDraft ? 0.6 : 1,
+              }}
+            >
+              {isDeletingDraft ? 'Discarding…' : 'Discard'}
+            </button>
+          </div>
 
           <button
             onClick={handleSendEmail}

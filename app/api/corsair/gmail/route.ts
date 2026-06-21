@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requirePremiumAccess } from "@/lib/auth";
-import { getTenantIdFromPayload } from "@/lib/corsair";
+import { corsairInstance, getTenantIdFromPayload } from "@/lib/corsair";
 import {
   getCachedEmails,
   syncEmailsFromCorsair,
@@ -19,7 +19,91 @@ function mapGmailCategory(labelIds: string[]): string {
   if (labelIds.includes("CATEGORY_PROMOTIONS")) return "promotions";
   if (labelIds.includes("CATEGORY_UPDATES")) return "updates";
   if (labelIds.includes("CATEGORY_FORUMS")) return "forums";
+  if (labelIds.includes("SENT")) return "sent";
+  if (labelIds.includes("SPAM")) return "spam";
+  if (labelIds.includes("TRASH")) return "trash";
   return "unknown";
+}
+
+function parseHeader(headers: Array<{ name?: string; value?: string }> | undefined, key: string): string {
+  if (!Array.isArray(headers)) return "";
+  const hit = headers.find((h) => h?.name?.toLowerCase() === key.toLowerCase());
+  return hit?.value || "";
+}
+
+async function fetchLiveSystemLabelEmails(
+  tenantId: string,
+  label: "SPAM" | "TRASH",
+  limit: number
+): Promise<
+  Array<{
+    id: string;
+    subject: string;
+    from: string;
+    to: string;
+    snippet: string;
+    body: string;
+    date: string;
+    labelIds: string[];
+    threadId: string;
+    triagePriority: null;
+  }>
+> {
+  const t = corsairInstance.tenant(tenantId);
+  const listResult = await t.run("gmail.api.messages.list", {
+    userId: "me",
+    maxResults: Math.max(limit, 20),
+    labelIds: [label],
+  });
+  const listData = listResult.success ? listResult.data : null;
+  const listMessages = Array.isArray(listData)
+    ? listData
+    : listData && typeof listData === "object" && Array.isArray((listData as { messages?: unknown[] }).messages)
+      ? (listData as { messages: unknown[] }).messages
+      : [];
+  const ids = listMessages
+    .map((m) =>
+      m && typeof m === "object" && "id" in m && typeof (m as { id?: unknown }).id === "string"
+        ? (m as { id: string }).id
+        : null
+    )
+    .filter((id): id is string => Boolean(id))
+    .slice(0, limit);
+
+  if (ids.length === 0) return [];
+
+  const details = await Promise.all(
+    ids.map(async (id) => {
+      const detail = await t.run("gmail.api.messages.get", {
+        userId: "me",
+        id,
+        format: "metadata",
+      });
+      return { id, detail };
+    })
+  );
+
+  return details
+    .filter(({ detail }) => detail.success && detail.data && typeof detail.data === "object")
+    .map(({ id, detail }) => {
+      const data = detail.data as Record<string, unknown>;
+      const headers = (data.payload as { headers?: Array<{ name?: string; value?: string }> } | undefined)?.headers;
+      const labelIds = Array.isArray(data.labelIds)
+        ? data.labelIds.filter((x): x is string => typeof x === "string")
+        : [label];
+      return {
+        id,
+        subject: parseHeader(headers, "Subject") || "(No Subject)",
+        from: parseHeader(headers, "From") || "Unknown Sender",
+        to: parseHeader(headers, "To") || "",
+        snippet: typeof data.snippet === "string" ? data.snippet : "",
+        body: typeof data.snippet === "string" ? data.snippet : "",
+        date: typeof data.internalDate === "string" ? new Date(Number(data.internalDate)).toISOString() : new Date().toISOString(),
+        labelIds,
+        threadId: typeof data.threadId === "string" ? data.threadId : id,
+        triagePriority: null,
+      };
+    });
 }
 
 // How long (ms) between foreground pre-syncs for a given user+category.
@@ -46,9 +130,30 @@ export async function GET(req: NextRequest) {
     const query = searchParams.get("query") || "";
     const limit = parseInt(searchParams.get("limit") || "50", 10);
     const forceSync = searchParams.get("sync") === "1";
+    const folder = (searchParams.get("folder") || "inbox").toLowerCase();
     const category = searchParams.get("category") || "primary";
 
-    let emails = await getCachedEmails(payload.id, { query, limit, category });
+    if (folder === "spam" || folder === "trash") {
+      const live = await fetchLiveSystemLabelEmails(
+        tenantId,
+        folder === "spam" ? "SPAM" : "TRASH",
+        limit
+      );
+      return NextResponse.json({
+        success: true,
+        emails: live.map((e) => ({ ...e, category: mapGmailCategory(e.labelIds) })),
+        count: live.length,
+        source: "gmail_live",
+      });
+    }
+
+    const folderMode = folder === "sent" ? "sent" : "inbox";
+
+    let emails = await getCachedEmails(payload.id, {
+      query,
+      limit,
+      ...(folderMode === "inbox" ? { category } : { folder: "sent" }),
+    });
 
     // Diagnostic: helps verify whether Postgres cache already has full headers
     console.log('[Gmail] Sample raw email from cache:', JSON.stringify(
@@ -63,7 +168,8 @@ export async function GET(req: NextRequest) {
 
     // Postgres-backed cooldown: survives cold starts across all serverless instances
     const now = Date.now();
-    const lastSync = await getLastSyncTime(payload.id, category);
+    const syncStateKey = folderMode === "inbox" ? category : "sent";
+    const lastSync = await getLastSyncTime(payload.id, syncStateKey);
     const cooldownExpired = !lastSync || (now - lastSync > SYNC_COOLDOWN_MS);
 
     // Sync if: cache is empty, forced, incomplete headers, OR cooldown has expired
@@ -75,28 +181,34 @@ export async function GET(req: NextRequest) {
         // setLastSyncTime is NOT called here; it will be set when the job completes (see job-queue.ts).
         enqueueJob(
           "sync_emails",
-          { limit, category },
+          { limit, category: syncStateKey },
           { userId: payload.id, tenantId }
         ).catch(console.error);
         const secondsAgo = lastSync ? Math.round((now - lastSync) / 1000) : null;
-        console.log(`[Gmail] Background-only sync queued for ${payload.id}:${category} (last Postgres sync ${secondsAgo}s ago)`);
+        console.log(`[Gmail] Background-only sync queued for ${payload.id}:${syncStateKey} (last Postgres sync ${secondsAgo}s ago)`);
       } else {
         // No cache, forced, or stale headers — must await sync now
         if (!forceSync && !cacheLooksIncomplete) {
           enqueueJob(
             "sync_emails",
-            { limit, category },
+            { limit, category: syncStateKey },
             { userId: payload.id, tenantId }
           ).catch(console.error);
         }
 
         try {
-          await syncEmailsFromCorsair(payload.id, tenantId, limit, category, {
+          await syncEmailsFromCorsair(payload.id, tenantId, limit, syncStateKey, {
             backfillMissingLabels: forceSync,
+            syncLabelIds: folderMode === "sent" ? ["SENT"] : ["INBOX"],
+            includeSpamTrash: false,
           });
-          await setLastSyncTime(payload.id, category, now);
-          console.log(`[Gmail] Foreground sync complete for ${payload.id}:${category}`);
-          emails = await getCachedEmails(payload.id, { query, limit, category });
+          await setLastSyncTime(payload.id, syncStateKey, now);
+          console.log(`[Gmail] Foreground sync complete for ${payload.id}:${syncStateKey}`);
+          emails = await getCachedEmails(payload.id, {
+            query,
+            limit,
+            ...(folderMode === "inbox" ? { category } : { folder: "sent" }),
+          });
         } catch (syncErr) {
           if (emails.length === 0) {
             console.warn("[Gmail] Initial sync warning:", getErrorMessage(syncErr));
@@ -110,7 +222,7 @@ export async function GET(req: NextRequest) {
       }
     } else {
       const secondsAgo = Math.round((now - lastSync!) / 1000);
-      console.log(`[Gmail] Skipping sync — Postgres shows last sync ${secondsAgo}s ago for ${payload.id}:${category}`);
+      console.log(`[Gmail] Skipping sync — Postgres shows last sync ${secondsAgo}s ago for ${payload.id}:${syncStateKey}`);
     }
 
     const formattedEmails = emails.map((e) => ({

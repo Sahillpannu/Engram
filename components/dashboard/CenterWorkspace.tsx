@@ -61,6 +61,7 @@ export interface CalendarEvent {
 
 interface DashboardEmail {
   id?: string;
+  draftId?: string;
   subject?: string;
   from: string;
   to?: string;
@@ -177,10 +178,17 @@ export default function CenterWorkspace({
 
   const [selectedEmailState, setSelectedEmailState] = React.useState<SelectedEmailState | null>(null);
   const [showComposeDraft, setShowComposeDraft] = React.useState(false);
+  const [composeDraft, setComposeDraft] = React.useState<{
+    draftId?: string;
+    to?: string;
+    subject?: string;
+    body?: string;
+  } | null>(null);
   const composeToRef = React.useRef<HTMLInputElement>(null);
 
   const setComposeOpen = (open: boolean) => {
     setShowComposeDraft(open);
+    if (!open) setComposeDraft(null);
     onComposeOpenChange?.(open);
   };
 
@@ -287,18 +295,9 @@ export default function CenterWorkspace({
       });
     }
     if (activeWorkspace === 'sent') {
-      if (userEmail) {
-        const userEmailLower = userEmail.toLowerCase();
-        return emails.filter(email => {
-          const fromLower = (email.from || '').toLowerCase();
-          return fromLower.includes(userEmailLower);
-        });
-      }
-      return emails.filter(email => {
-        const fromLower = (email.from || '').toLowerCase();
-        return fromLower.includes('sarah') || fromLower.includes('mitchell') || fromLower.includes('me') || fromLower.includes('hitesh');
-      });
+      return emails;
     }
+    if (activeWorkspace === 'drafts' || activeWorkspace === 'spam' || activeWorkspace === 'trash') return emails;
     return [];
   }, [emails, activeWorkspace, userEmail]);
 
@@ -358,6 +357,8 @@ export default function CenterWorkspace({
           isDarkMode={isDarkMode}
           userEmail={userEmail}
           tenantId={tenantId ?? 'default'}
+          initialDraft={composeDraft || undefined}
+          onDraftMutation={() => onRefetchEmails?.()}
           onClose={() => setComposeOpen(false)}
         />
       );
@@ -616,7 +617,10 @@ export default function CenterWorkspace({
               </button>
             )}
             <button
-              onClick={() => setComposeOpen(true)}
+              onClick={() => {
+                setComposeDraft(null);
+                setComposeOpen(true);
+              }}
               title="New draft"
               style={{
                 background: isDarkMode ? '#F59E0B' : '#D97706',
@@ -875,6 +879,16 @@ export default function CenterWorkspace({
                 }}
                 onClick={(e) => {
                   if ((e.target as HTMLElement).closest('input[type=checkbox]')) return;
+                  if (activeWorkspace === 'drafts') {
+                    setComposeDraft({
+                      draftId: email.draftId,
+                      to: email.to,
+                      subject: decodeHtmlEntities(email.subject),
+                      body: decodeHtmlEntities(email.body || email.snippet),
+                    });
+                    setComposeOpen(true);
+                    return;
+                  }
                   setSelectedEmailState({
                     email,
                     activeWorkspace,
