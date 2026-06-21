@@ -99,10 +99,6 @@ export async function getCachedEmails(
       conditions.push(
         sql`${cachedEmails.labelIds} @> '["CATEGORY_UPDATES"]'::jsonb`
       );
-    } else if (opts.category === "primary") {
-      conditions.push(
-        sql`${cachedEmails.labelIds} @> '["CATEGORY_PERSONAL"]'::jsonb`
-      );
     }
   }
 
@@ -132,7 +128,7 @@ export async function syncEmailsFromCorsair(
   userId: string,
   tenantId: string,
   limit = 50,
-  category = "primary",
+  category = "all",
   opts: {
     backfillMissingLabels?: boolean;
     syncLabelIds?: string[];

@@ -655,7 +655,7 @@ export default function CenterWorkspace({
 
         {activeWorkspace === 'inbox' && (
           <CategoryTabs
-            activeTab={(activeCategoryTab as Category) || 'primary'}
+            activeTab={(activeCategoryTab as Category) || 'all'}
             onChange={(cat) => setActiveCategoryTab?.(cat)}
             isDarkMode={isDarkMode}
             disabled={isLoadingEmails}

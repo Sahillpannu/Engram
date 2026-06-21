@@ -3,7 +3,7 @@
 import React from 'react';
 import { Mail, Megaphone, Users, Bell } from 'lucide-react';
 
-export type Category = 'primary' | 'promotions' | 'social' | 'updates';
+export type Category = 'all' | 'updates' | 'social' | 'promotions';
 
 interface CategoryTabsProps {
   activeTab: Category;
@@ -35,10 +35,10 @@ export default function CategoryTabs({
       };
 
   const categories = [
-    { id: 'primary', label: 'Primary', icon: Mail },
-    { id: 'promotions', label: 'Promotions', icon: Megaphone },
-    { id: 'social', label: 'Social', icon: Users },
+    { id: 'all', label: 'All', icon: Mail },
     { id: 'updates', label: 'Updates', icon: Bell },
+    { id: 'social', label: 'Social', icon: Users },
+    { id: 'promotions', label: 'Promotions', icon: Megaphone },
   ] as const;
 
   return (

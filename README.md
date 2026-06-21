@@ -107,7 +107,7 @@ sequenceDiagram
     participant DB as Postgres Cache
     participant Corsair as Corsair Gmail Service
 
-    User->>API: GET /api/corsair/gmail?category=primary
+    User->>API: GET /api/corsair/gmail?category=all
     API->>DB: query cached emails (limit 20)
     DB-->>API: returns 20 emails
     API->>DB: query last sync timestamp
@@ -116,7 +116,7 @@ sequenceDiagram
     API-->>User: returns cached emails instantly (~50ms)
     
     Note over User, Corsair: When cooldown has expired (e.g. last sync = 5 mins ago):
-    User->>API: GET /api/corsair/gmail?category=primary
+    User->>API: GET /api/corsair/gmail?category=all
     API->>DB: query last sync timestamp
     DB-->>API: returns last sync = 300s ago
     Note over API: cooldown has expired

@@ -362,7 +362,7 @@ export default function DashboardPage() {
   const [isLoadingEmails, setIsLoadingEmails] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [gmailConnectUrl, setGmailConnectUrl] = useState<string | null>(null);
-  const [activeCategoryTab, setActiveCategoryTab] = useState<'primary' | 'promotions' | 'social' | 'updates'>('primary');
+  const [activeCategoryTab, setActiveCategoryTab] = useState<'all' | 'promotions' | 'social' | 'updates'>('all');
 
   const fetchEmails = async (forceSync = false) => {
     if (!userEmail) return;
@@ -498,7 +498,7 @@ export default function DashboardPage() {
   }, [activeWorkspace, activeCategoryTab, activeNav, activeChannel, userEmail, userName]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    setActiveCategoryTab('primary');
+    setActiveCategoryTab('all');
   }, [activeWorkspace, activeNav, activeChannel]);
 
   // Webhook-driven SSE — replaces setInterval polling

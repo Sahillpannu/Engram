@@ -16,7 +16,6 @@ function getErrorMessage(error: unknown): string {
 }
 
 function mapGmailCategory(labelIds: string[]): string {
-  if (labelIds.includes("CATEGORY_PERSONAL")) return "primary";
   if (labelIds.includes("CATEGORY_SOCIAL")) return "social";
   if (labelIds.includes("CATEGORY_PROMOTIONS")) return "promotions";
   if (labelIds.includes("CATEGORY_UPDATES")) return "updates";
@@ -134,7 +133,7 @@ export async function GET(req: NextRequest) {
     const limit = parseInt(searchParams.get("limit") || "50", 10);
     const forceSync = searchParams.get("sync") === "1";
     const folder = (searchParams.get("folder") || "inbox").toLowerCase();
-    const category = searchParams.get("category") || "primary";
+    const category = searchParams.get("category") || "all";
 
     if (folder === "spam" || folder === "trash") {
       const live = await fetchLiveSystemLabelEmails(

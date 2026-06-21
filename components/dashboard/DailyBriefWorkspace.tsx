@@ -198,7 +198,7 @@ export default function DailyBriefWorkspace({ isDarkMode, tenantId }: DailyBrief
                 <span style={{ fontSize: '12px', fontWeight: 600, color: colors.subText, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Emails to Reply</span>
               </div>
               <div style={{ fontSize: '36px', fontWeight: 700, color: colors.text }}>{summary.emailsToReply}</div>
-              <div style={{ fontSize: '12px', color: colors.subText, marginTop: '4px' }}>unread in primary</div>
+              <div style={{ fontSize: '12px', color: colors.subText, marginTop: '4px' }}>unread in inbox</div>
             </div>
 
             <div style={{
