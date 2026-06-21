@@ -18,6 +18,11 @@ import { createReminder } from "./tools/proposals.js";
 import { getWebhookTime } from "./webhook-state.js";
 import { dailySummaries, generateDailySummary, scheduleDailySummary } from "./jobs/dailySummary.js";
 import { scheduleDreamCycle } from "./jobs/dream.js";
+import {
+  getGmailWatchStatus,
+  renewGmailWatchForTenant,
+  scheduleGmailWatchRenewal,
+} from "./jobs/gmailWatch.js";
 import { memoryRouter } from "./routes/memory.js";
 import { extractRouter } from "./routes/extract.js";
 
@@ -36,6 +41,21 @@ app.use("*", cors({ origin: "*" }));
 app.get("/webhook-time/:tenantId", (c) => {
   const tenantId = c.req.param("tenantId");
   return c.json({ lastUpdate: getWebhookTime(tenantId) });
+});
+
+app.get("/gmail-watch/:tenantId", (c) => {
+  const tenantId = c.req.param("tenantId");
+  return c.json(getGmailWatchStatus(tenantId));
+});
+
+app.post("/gmail-watch/:tenantId/renew", async (c) => {
+  const tenantId = c.req.param("tenantId");
+  const topicName = process.env.GMAIL_PUBSUB_TOPIC;
+  if (!topicName) {
+    return c.json({ error: "GMAIL_PUBSUB_TOPIC is not configured" }, 500);
+  }
+  const status = await renewGmailWatchForTenant(tenantId, topicName, "manual");
+  return c.json(status);
 });
 
 // ── POST /chat ────────────────────────────────────────────────────────────────
@@ -670,6 +690,7 @@ const KNOWN_TENANTS = (process.env.KNOWN_TENANTS || "")
   .filter(Boolean);
 scheduleDailySummary(KNOWN_TENANTS);
 scheduleDreamCycle();
+scheduleGmailWatchRenewal(KNOWN_TENANTS);
 
 for (const tenantId of KNOWN_TENANTS) {
   generateDailySummary(tenantId).catch(console.error);

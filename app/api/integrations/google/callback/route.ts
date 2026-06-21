@@ -78,6 +78,10 @@ export async function GET(req: NextRequest) {
 
   const agentUrl = process.env.AGENT_URL
   if (agentUrl) {
+    fetch(`${agentUrl}/gmail-watch/${tenantId}/renew`, {
+      method: "POST",
+    }).catch((e) => console.error("[google/callback] Gmail watch renew trigger failed:", e))
+
     fetch(`${agentUrl}/rag/sync`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

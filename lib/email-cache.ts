@@ -7,6 +7,7 @@ import {
   decodeHtmlEntities,
   extractEmailAddress,
   hydrateGmailMessage,
+  normalizeGmailApiDetail,
   normalizeGmailDbItem,
   parseGmailHeaders,
   parseReceivedAt,
@@ -166,58 +167,23 @@ export async function syncEmailsFromCorsair(
   category = "primary"
 ): Promise<number> {
   const t = corsairInstance.tenant(tenantId);
-
-  try {
-    await t.run("gmail.api.messages.list", {
-      userId: "me",
-      maxResults: limit,
-      labelIds: ["INBOX"],
-      q: `category:${category}`,
-    });
-  } catch {
-    /* continue to DB read */
-  }
-
-  const result = await t.run("gmail.db.messages.search", {
-    data: { internalDate: { gt: "0" } },
-    limit: Math.max(limit, 100),
-    offset: 0,
-    orderBy: { createdAt: "desc" },
-  });
-
-  if (!result.success) return 0;
-
-  const rawEmails = Array.isArray(result.data) ? result.data : [];
   let synced = 0;
 
-  const parsed = rawEmails
-    .map((item) => ({ item, msg: normalizeGmailDbItem(item) }))
-    .filter(
-      (entry): entry is { item: (typeof rawEmails)[number]; msg: NonNullable<ReturnType<typeof normalizeGmailDbItem>> } =>
-        entry.msg !== null
-    );
-
-  // Batched hydration: 5 concurrent gmail.api.messages.get calls at a time
-  // to avoid Corsair rate-limiting while still being faster than sequential.
-  const BATCH_SIZE = 5;
-  const hydrated: { item: (typeof rawEmails)[number]; msg: NonNullable<ReturnType<typeof normalizeGmailDbItem>> }[] = [];
-
-  for (let i = 0; i < parsed.length; i += BATCH_SIZE) {
-    const batch = parsed.slice(i, i + BATCH_SIZE);
-    const batchResults = await Promise.all(
-      batch.map(async ({ item, msg }) => ({
-        item,
-        msg: await hydrateGmailMessage(t, msg),
-      }))
-    );
-    hydrated.push(...batchResults);
-  }
-
-  for (const { item, msg } of hydrated) {
-    if (msg.labelIds.includes("SPAM") || msg.labelIds.includes("TRASH")) continue;
-
+  const upsertEmail = async (
+    msg: {
+      id: string;
+      threadId?: string;
+      subject: string;
+      from: string;
+      to: string;
+      snippet: string;
+      body: string;
+      labelIds: string[];
+      receivedAt: Date;
+    },
+    rawPayload: Record<string, unknown>
+  ) => {
     const heuristic = heuristicTriage(msg.from, msg.subject, msg.snippet || msg.body);
-
     await db
       .insert(cachedEmails)
       .values({
@@ -232,7 +198,7 @@ export async function syncEmailsFromCorsair(
         labelIds: msg.labelIds,
         triagePriority: heuristic || "primary",
         receivedAt: msg.receivedAt,
-        rawPayload: item as unknown as Record<string, unknown>,
+        rawPayload,
         updatedAt: new Date(),
       })
       .onConflictDoUpdate({
@@ -246,12 +212,10 @@ export async function syncEmailsFromCorsair(
           labelIds: msg.labelIds,
           threadId: msg.threadId || msg.id,
           receivedAt: msg.receivedAt,
-          rawPayload: item as unknown as Record<string, unknown>,
+          rawPayload,
           updatedAt: new Date(),
         },
       });
-
-    synced++;
 
     const { enqueueJob } = await import("./job-queue");
     if (!heuristic) {
@@ -266,6 +230,103 @@ export async function syncEmailsFromCorsair(
         { userId, tenantId }
       ).catch(() => {});
     }
+  };
+
+  // Primary sync path: fetch latest IDs directly from Gmail API then hydrate each
+  // message. This keeps manual refresh accurate even if gmail.db lagged behind.
+  const listResult = await t.run("gmail.api.messages.list", {
+    userId: "me",
+    maxResults: Math.max(limit, 25),
+    labelIds: ["INBOX"],
+    q: `category:${category}`,
+  });
+
+  const listData = listResult.success ? listResult.data : null;
+  const listMessages = Array.isArray(listData)
+    ? listData
+    : listData && typeof listData === "object" && Array.isArray((listData as { messages?: unknown[] }).messages)
+      ? (listData as { messages: unknown[] }).messages
+      : [];
+
+  const messageIds = Array.from(
+    new Set(
+      listMessages
+        .map((m) => {
+          if (m && typeof m === "object" && "id" in m) {
+            const id = (m as { id?: unknown }).id;
+            return typeof id === "string" ? id : null;
+          }
+          return null;
+        })
+        .filter((id): id is string => Boolean(id))
+    )
+  );
+
+  if (messageIds.length > 0) {
+    const BATCH_SIZE = 5;
+    for (let i = 0; i < messageIds.length; i += BATCH_SIZE) {
+      const batch = messageIds.slice(i, i + BATCH_SIZE);
+      const details = await Promise.all(
+        batch.map(async (id) => {
+          const detailResult = await t.run("gmail.api.messages.get", {
+            userId: "me",
+            id,
+            format: "metadata",
+          });
+          return { id, detailResult };
+        })
+      );
+
+      for (const { id, detailResult } of details) {
+        if (!detailResult.success || !detailResult.data || typeof detailResult.data !== "object") {
+          continue;
+        }
+        const raw = detailResult.data as Record<string, unknown>;
+        const msg = normalizeGmailApiDetail({ ...(raw as Record<string, unknown>), id } as any);
+        if (msg.labelIds.includes("SPAM") || msg.labelIds.includes("TRASH")) continue;
+        await upsertEmail(msg, raw);
+        synced++;
+      }
+    }
+  }
+
+  if (synced > 0) {
+    return synced;
+  }
+
+  // Fallback path: if Gmail API list/get produced no rows, read from Corsair DB.
+  const result = await t.run("gmail.db.messages.search", {
+    data: { internalDate: { gt: "0" } },
+    limit: Math.max(limit, 100),
+    offset: 0,
+    orderBy: { createdAt: "desc" },
+  });
+
+  if (!result.success) return 0;
+  const rawEmails = Array.isArray(result.data) ? result.data : [];
+  const parsed = rawEmails
+    .map((item) => ({ item, msg: normalizeGmailDbItem(item) }))
+    .filter(
+      (entry): entry is { item: (typeof rawEmails)[number]; msg: NonNullable<ReturnType<typeof normalizeGmailDbItem>> } =>
+        entry.msg !== null
+    );
+  const BATCH_SIZE = 5;
+  const hydrated: { item: (typeof rawEmails)[number]; msg: NonNullable<ReturnType<typeof normalizeGmailDbItem>> }[] = [];
+  for (let i = 0; i < parsed.length; i += BATCH_SIZE) {
+    const batch = parsed.slice(i, i + BATCH_SIZE);
+    const batchResults = await Promise.all(
+      batch.map(async ({ item, msg }) => ({
+        item,
+        msg: await hydrateGmailMessage(t, msg),
+      }))
+    );
+    hydrated.push(...batchResults);
+  }
+
+  for (const { item, msg } of hydrated) {
+    if (msg.labelIds.includes("SPAM") || msg.labelIds.includes("TRASH")) continue;
+    await upsertEmail(msg, item as unknown as Record<string, unknown>);
+    synced++;
   }
 
   return synced;
