@@ -9,6 +9,8 @@ import {
 } from "@/lib/email-cache";
 import { enqueueJob } from "@/lib/job-queue";
 
+const ENABLE_GMAIL_DEBUG_LOGS = process.env.DEBUG_GMAIL_CACHE_LOGS === "1";
+
 function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -156,10 +158,12 @@ export async function GET(req: NextRequest) {
       ...(folderMode === "inbox" ? { category } : { folder: "sent" }),
     });
 
-    // Diagnostic: helps verify whether Postgres cache already has full headers
-    console.log('[Gmail] Sample raw email from cache:', JSON.stringify(
-      emails[0] ? { subject: emails[0].subject, from: emails[0].from, snippet: (emails[0].snippet || '').slice(0, 80) } : null
-    ));
+    if (ENABLE_GMAIL_DEBUG_LOGS) {
+      // Optional cache diagnostics during email-debug sessions.
+      console.log('[Gmail] Sample raw email from cache:', JSON.stringify(
+        emails[0] ? { subject: emails[0].subject, from: emails[0].from, snippet: (emails[0].snippet || '').slice(0, 80) } : null
+      ));
+    }
 
     const cacheLooksIncomplete =
       emails.length > 0 &&

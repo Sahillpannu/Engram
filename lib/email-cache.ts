@@ -15,6 +15,8 @@ import {
 import { decodeEmailBody } from "./email";
 import { heuristicTriage } from "./triage";
 
+const ENABLE_GMAIL_DEBUG_LOGS = process.env.DEBUG_GMAIL_CACHE_LOGS === "1";
+
 export type CachedEmailRow = {
   id: string;
   corsairMessageId: string;
@@ -253,7 +255,7 @@ export async function syncEmailsFromCorsair(
           continue;
         }
         const raw = detailResult.data as Record<string, unknown>;
-        if (!loggedMetadataSample) {
+        if (!loggedMetadataSample && ENABLE_GMAIL_DEBUG_LOGS) {
           console.log(
             "[Gmail] metadata sample keys/labels:",
             JSON.stringify({
@@ -392,17 +394,53 @@ async function backfillMissingCategoryLabels(
   return updated;
 }
 
+const DEFAULT_CALENDAR_SYNC_WINDOW_DAYS = 90;
+const DEFAULT_CALENDAR_SYNC_MAX_RESULTS = 100;
+
 export async function syncCalendarFromCorsair(
   userId: string,
-  tenantId: string
+  tenantId: string,
+  opts: {
+    calendarId?: string;
+    windowDays?: number;
+    maxResults?: number;
+  } = {}
 ): Promise<number> {
   const t = corsairInstance.tenant(tenantId);
+  const calendarId = opts.calendarId || "primary";
+  const windowDays =
+    typeof opts.windowDays === "number" && opts.windowDays > 0
+      ? opts.windowDays
+      : DEFAULT_CALENDAR_SYNC_WINDOW_DAYS;
+  const maxResults =
+    typeof opts.maxResults === "number" && opts.maxResults > 0
+      ? opts.maxResults
+      : DEFAULT_CALENDAR_SYNC_MAX_RESULTS;
+  const now = new Date();
+  const timeMax = new Date(now.getTime() + windowDays * 24 * 60 * 60 * 1000);
+
   const result = await t.run("googlecalendar.api.events.getMany", {
-    maxResults: 50,
+    calendarId,
+    timeMin: now.toISOString(),
+    timeMax: timeMax.toISOString(),
+    maxResults,
     singleEvents: true,
+    orderBy: "startTime",
   });
 
-  if (!result.success) return 0;
+  const rawData = result.success ? result.data : null;
+  const rawItems = Array.isArray(rawData)
+    ? rawData
+    : rawData && typeof rawData === "object" && Array.isArray((rawData as { items?: unknown[] }).items)
+      ? (rawData as { items: unknown[] }).items
+      : [];
+
+  const syncStateKey = `calendar:${calendarId}`;
+  if (!result.success) {
+    // Record failed attempts to avoid hammering the API every request.
+    await setLastSyncTime(userId, syncStateKey, Date.now());
+    return 0;
+  }
 
   type CalEvent = {
     id?: string;
@@ -415,7 +453,7 @@ export async function syncCalendarFromCorsair(
     location?: string;
   };
 
-  const events: CalEvent[] = Array.isArray(result.data) ? result.data : [];
+  const events: CalEvent[] = rawItems as CalEvent[];
   let synced = 0;
 
   for (const ev of events) {
@@ -452,6 +490,9 @@ export async function syncCalendarFromCorsair(
       });
     synced++;
   }
+
+  // Record successful sync (including 0 events) to enforce cooldowns.
+  await setLastSyncTime(userId, syncStateKey, Date.now());
 
   return synced;
 }

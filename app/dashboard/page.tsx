@@ -276,6 +276,10 @@ export default function DashboardPage() {
   const [composeOpen, setComposeOpen] = useState(false);
   const [toolTrail, setToolTrail] = useState<Array<{ tool: string; summary?: string }>>([]);
   const { threadFromUrl, dateFromUrl, workspaceFromUrl, setUrlState } = useDashboardUrlState();
+  const workspaceParam = searchParams.get('workspace');
+  const forceCalendarSync = searchParams.get('sync') === '1';
+  const isCalendarWorkspaceRequested = workspaceParam === 'calendar' || workspaceFromUrl === 'calendar';
+  const isInboxWorkspaceRequested = workspaceParam === 'inbox' || workspaceFromUrl === 'inbox';
 
   useCommandPaletteToggle(() => setCommandPaletteOpen((o) => !o));
 
@@ -293,7 +297,6 @@ export default function DashboardPage() {
 
   useEffect(() => {
     const navParam = searchParams.get('nav');
-    const workspaceParam = searchParams.get('workspace');
     const allowedNavs: ActiveNav[] = [
       'inbox',
       'calendar',
@@ -316,21 +319,29 @@ export default function DashboardPage() {
         setActiveChannel(null);
       }
     }
-
-    if (workspaceParam === 'calendar' && activeNav !== 'calendar') {
-      setActiveNav('calendar');
-      if (activeChannel !== null) {
-        setActiveChannel(null);
-      }
-    }
-
-    if (workspaceParam === 'inbox' && activeNav !== 'inbox') {
-      setActiveNav('inbox');
-      if (activeChannel !== 'email') {
-        setActiveChannel('email');
-      }
-    }
   }, [searchParams, activeNav, activeChannel]);
+
+  // Keep workspace URL intent and active navigation in sync on both
+  // direct page loads (?workspace=calendar) and client-side transitions.
+  useEffect(() => {
+    if (isCalendarWorkspaceRequested) {
+      if (activeNav !== 'calendar') setActiveNav('calendar');
+      if (activeChannel !== null) setActiveChannel(null);
+      if (activeWorkspace !== 'calendar') setActiveWorkspace('calendar');
+      return;
+    }
+    if (isInboxWorkspaceRequested) {
+      if (activeNav !== 'inbox') setActiveNav('inbox');
+      if (activeChannel !== 'email') setActiveChannel('email');
+      if (activeWorkspace === 'calendar') setActiveWorkspace('inbox');
+    }
+  }, [
+    isCalendarWorkspaceRequested,
+    isInboxWorkspaceRequested,
+    activeNav,
+    activeChannel,
+    activeWorkspace,
+  ]);
 
   useEffect(() => {
     if (workspaceFromUrl) setActiveWorkspace(workspaceFromUrl);
@@ -543,7 +554,8 @@ export default function DashboardPage() {
     setCalendarConnectUrl(null);
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('/api/corsair/calendar', {
+      const syncParam = forceCalendarSync ? '?sync=1' : '';
+      const res = await fetch(`/api/corsair/calendar${syncParam}`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -614,10 +626,10 @@ export default function DashboardPage() {
   };
 
   useEffect(() => {
-    if (activeNav === 'calendar' && userEmail) {
+    if (userEmail && (activeNav === 'calendar' || isCalendarWorkspaceRequested)) {
       fetchCalendar();
     }
-  }, [activeNav, userEmail]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [activeNav, userEmail, isCalendarWorkspaceRequested]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (typeof window === 'undefined') return;

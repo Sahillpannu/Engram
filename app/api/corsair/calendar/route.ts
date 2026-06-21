@@ -3,11 +3,14 @@ import { requirePremiumAccess } from "@/lib/auth";
 import { getTenantIdFromPayload } from "@/lib/corsair";
 import { db } from "@/lib/db";
 import { cachedCalendarEvents } from "@/lib/schema";
-import { eq, desc } from "drizzle-orm";
-import { syncCalendarFromCorsair } from "@/lib/email-cache";
-import { enqueueJob } from "@/lib/job-queue";
+import { eq, asc } from "drizzle-orm";
+import { getLastSyncTime, syncCalendarFromCorsair } from "@/lib/email-cache";
 import { corsairRunWithRetry } from "@/lib/retry-fetch";
 import { corsairInstance } from "@/lib/corsair";
+
+const CALENDAR_SYNC_COOLDOWN_MS = 60_000;
+const CALENDAR_SYNC_WINDOW_DAYS = 90;
+const CALENDAR_SYNC_CATEGORY = "calendar:primary";
 
 export async function GET(req: NextRequest) {
   let payload;
@@ -35,34 +38,56 @@ export async function GET(req: NextRequest) {
       .where(
         eq(cachedCalendarEvents.userId, payload.id)
       )
-      .orderBy(desc(cachedCalendarEvents.startTime))
+      .orderBy(asc(cachedCalendarEvents.startTime))
       .limit(50);
 
-    if (rows.length === 0 || forceSync) {
-      enqueueJob("sync_calendar", {}, { userId: payload.id, tenantId }).catch(console.error);
+    const hasUpcoming = rows.some((r) => !r.startTime || r.startTime >= now);
+    const lastSync = await getLastSyncTime(payload.id, CALENDAR_SYNC_CATEGORY);
+    const cooldownExpired = !lastSync || Date.now() - lastSync > CALENDAR_SYNC_COOLDOWN_MS;
+    const shouldSync = forceSync || rows.length === 0 || !hasUpcoming;
+    const canSyncNow = forceSync || cooldownExpired;
 
-      if (rows.length === 0) {
-        const synced = await syncCalendarFromCorsair(payload.id, tenantId);
-        if (synced === 0) {
-          const t = corsairInstance.tenant(tenantId);
-          const probe = await t.run("googlecalendar.api.events.getMany", { maxResults: 1, singleEvents: true });
-          if (!probe.success) {
-            return NextResponse.json({
-              success: true,
-              events: [],
-              count: 0,
-              notConnected: true,
-              connectUrl: (probe as { signInLink?: string }).signInLink || null,
-            });
-          }
+    if (shouldSync && canSyncNow) {
+      console.log(
+        `[Calendar] Foreground sync triggered for ${payload.id} (force=${forceSync}, rows=${rows.length}, hasUpcoming=${hasUpcoming})`
+      );
+      const synced = await syncCalendarFromCorsair(payload.id, tenantId, {
+        calendarId: "primary",
+        windowDays: CALENDAR_SYNC_WINDOW_DAYS,
+      });
+
+      if (synced === 0) {
+        const t = corsairInstance.tenant(tenantId);
+        const probe = await t.run("googlecalendar.api.events.getMany", {
+          calendarId: "primary",
+          timeMin: now.toISOString(),
+          timeMax: new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString(),
+          maxResults: 1,
+          singleEvents: true,
+          orderBy: "startTime",
+        });
+        if (!probe.success) {
+          return NextResponse.json({
+            success: true,
+            events: [],
+            count: 0,
+            notConnected: true,
+            connectUrl: (probe as { signInLink?: string }).signInLink || null,
+          });
         }
-        rows = await db
-          .select()
-          .from(cachedCalendarEvents)
-          .where(eq(cachedCalendarEvents.userId, payload.id))
-          .orderBy(desc(cachedCalendarEvents.startTime))
-          .limit(50);
       }
+
+      rows = await db
+        .select()
+        .from(cachedCalendarEvents)
+        .where(eq(cachedCalendarEvents.userId, payload.id))
+        .orderBy(asc(cachedCalendarEvents.startTime))
+        .limit(50);
+    } else if (shouldSync) {
+      const secondsAgo = lastSync ? Math.round((Date.now() - lastSync) / 1000) : null;
+      console.log(
+        `[Calendar] Sync skipped by cooldown for ${payload.id} (last sync ${secondsAgo}s ago)`
+      );
     }
 
     const events = rows
