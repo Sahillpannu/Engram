@@ -75,8 +75,8 @@ export async function GET(req: NextRequest) {
     );
 
     const formatted = detailResults
-      .filter(({ detail }) => detail.success && detail.data && typeof detail.data === "object")
       .map(({ draftId, detail }) => {
+        if (!detail.success || !detail.data || typeof detail.data !== "object") return null;
         const data = detail.data as Record<string, unknown>;
         const message = (data.message as Record<string, unknown> | undefined) || {};
         const payloadNode = message.payload as { headers?: Array<{ name?: string; value?: string }> } | undefined;
@@ -102,7 +102,8 @@ export async function GET(req: NextRequest) {
           triagePriority: "draft",
           category: "drafts",
         };
-      });
+      })
+      .filter((row): row is NonNullable<typeof row> => row !== null);
 
     return NextResponse.json({ success: true, drafts: formatted, count: formatted.length });
   } catch (error) {
@@ -146,6 +147,12 @@ export async function POST(req: NextRequest) {
         userId: "me",
         draft: { message: { raw } },
       });
+      if (!created.success) {
+        return NextResponse.json(
+          { error: "Gmail not connected", connectUrl: created.signInLink, success: false },
+          { status: 401 }
+        );
+      }
       return NextResponse.json({ success: true, draft: created.data });
     }
 
@@ -160,6 +167,12 @@ export async function POST(req: NextRequest) {
         id: body.draftId,
         draft: { id: body.draftId, message: { raw } },
       });
+      if (!updated.success) {
+        return NextResponse.json(
+          { error: "Gmail not connected", connectUrl: updated.signInLink, success: false },
+          { status: 401 }
+        );
+      }
       return NextResponse.json({ success: true, draft: updated.data });
     }
 
@@ -168,6 +181,12 @@ export async function POST(req: NextRequest) {
         userId: "me",
         resource: { id: body.draftId },
       });
+      if (!sent.success) {
+        return NextResponse.json(
+          { error: "Gmail not connected", connectUrl: sent.signInLink, success: false },
+          { status: 401 }
+        );
+      }
       return NextResponse.json({ success: true, result: sent.data });
     }
 

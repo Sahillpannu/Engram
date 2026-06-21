@@ -84,8 +84,8 @@ async function fetchLiveSystemLabelEmails(
   );
 
   return details
-    .filter(({ detail }) => detail.success && detail.data && typeof detail.data === "object")
     .map(({ id, detail }) => {
+      if (!detail.success || !detail.data || typeof detail.data !== "object") return null;
       const data = detail.data as Record<string, unknown>;
       const headers = (data.payload as { headers?: Array<{ name?: string; value?: string }> } | undefined)?.headers;
       const labelIds = Array.isArray(data.labelIds)
@@ -103,7 +103,8 @@ async function fetchLiveSystemLabelEmails(
         threadId: typeof data.threadId === "string" ? data.threadId : id,
         triagePriority: null,
       };
-    });
+    })
+    .filter((row): row is NonNullable<typeof row> => row !== null);
 }
 
 // How long (ms) between foreground pre-syncs for a given user+category.
