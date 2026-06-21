@@ -75,64 +75,28 @@ export async function getCachedEmails(
   if (opts.category) {
     if (opts.category === "promotions") {
       conditions.push(
-        or(
-          sql`${cachedEmails.labelIds} @> '["CATEGORY_PROMOTIONS"]'::jsonb`,
-          ilike(cachedEmails.fromAddress, "%noreply%"),
-          ilike(cachedEmails.fromAddress, "%no-reply%"),
-          ilike(cachedEmails.fromAddress, "%newsletter%"),
-          ilike(cachedEmails.fromAddress, "%digest%"),
-          ilike(cachedEmails.fromAddress, "%subscribe%"),
-          ilike(cachedEmails.fromAddress, "%marketing%")
-        )!
+        sql`${cachedEmails.labelIds} @> '["CATEGORY_PROMOTIONS"]'::jsonb`
       );
     } else if (opts.category === "social") {
       conditions.push(
-        or(
-          sql`${cachedEmails.labelIds} @> '["CATEGORY_SOCIAL"]'::jsonb`,
-          ilike(cachedEmails.fromAddress, "%linkedin%"),
-          ilike(cachedEmails.fromAddress, "%facebook%"),
-          ilike(cachedEmails.fromAddress, "%twitter%"),
-          ilike(cachedEmails.fromAddress, "%x.com%"),
-          ilike(cachedEmails.fromAddress, "%bluesky%"),
-          ilike(cachedEmails.fromAddress, "%github%"),
-          ilike(cachedEmails.fromAddress, "%gitlab%")
-        )!
+        sql`${cachedEmails.labelIds} @> '["CATEGORY_SOCIAL"]'::jsonb`
       );
     } else if (opts.category === "updates") {
       conditions.push(
-        or(
-          sql`${cachedEmails.labelIds} @> '["CATEGORY_UPDATES"]'::jsonb`,
-          ilike(cachedEmails.fromAddress, "%notification%"),
-          ilike(cachedEmails.fromAddress, "%alert%"),
-          ilike(cachedEmails.fromAddress, "%billing%"),
-          ilike(cachedEmails.fromAddress, "%invoice%"),
-          ilike(cachedEmails.fromAddress, "%receipt%")
-        )!
+        sql`${cachedEmails.labelIds} @> '["CATEGORY_UPDATES"]'::jsonb`
       );
     } else if (opts.category === "primary") {
+      // Primary should be label-driven so newly synced Gmail rows appear immediately.
+      // CATEGORY_PERSONAL is preferred; fallback accepts messages that are not in the
+      // other explicit category buckets.
       conditions.push(
-        and(
-          sql`not (${cachedEmails.labelIds} @> '["CATEGORY_PROMOTIONS"]'::jsonb)`,
-          sql`not (${cachedEmails.labelIds} @> '["CATEGORY_SOCIAL"]'::jsonb)`,
-          sql`not (${cachedEmails.labelIds} @> '["CATEGORY_UPDATES"]'::jsonb)`,
-          not(ilike(cachedEmails.fromAddress, "%noreply%")),
-          not(ilike(cachedEmails.fromAddress, "%no-reply%")),
-          not(ilike(cachedEmails.fromAddress, "%newsletter%")),
-          not(ilike(cachedEmails.fromAddress, "%digest%")),
-          not(ilike(cachedEmails.fromAddress, "%subscribe%")),
-          not(ilike(cachedEmails.fromAddress, "%marketing%")),
-          not(ilike(cachedEmails.fromAddress, "%linkedin%")),
-          not(ilike(cachedEmails.fromAddress, "%facebook%")),
-          not(ilike(cachedEmails.fromAddress, "%twitter%")),
-          not(ilike(cachedEmails.fromAddress, "%x.com%")),
-          not(ilike(cachedEmails.fromAddress, "%bluesky%")),
-          not(ilike(cachedEmails.fromAddress, "%github%")),
-          not(ilike(cachedEmails.fromAddress, "%gitlab%")),
-          not(ilike(cachedEmails.fromAddress, "%notification%")),
-          not(ilike(cachedEmails.fromAddress, "%alert%")),
-          not(ilike(cachedEmails.fromAddress, "%billing%")),
-          not(ilike(cachedEmails.fromAddress, "%invoice%")),
-          not(ilike(cachedEmails.fromAddress, "%receipt%"))
+        or(
+          sql`${cachedEmails.labelIds} @> '["CATEGORY_PERSONAL"]'::jsonb`,
+          and(
+            sql`not (${cachedEmails.labelIds} @> '["CATEGORY_PROMOTIONS"]'::jsonb)`,
+            sql`not (${cachedEmails.labelIds} @> '["CATEGORY_SOCIAL"]'::jsonb)`,
+            sql`not (${cachedEmails.labelIds} @> '["CATEGORY_UPDATES"]'::jsonb)`
+          )
         )!
       );
     }
@@ -236,9 +200,8 @@ export async function syncEmailsFromCorsair(
   // message. This keeps manual refresh accurate even if gmail.db lagged behind.
   const listResult = await t.run("gmail.api.messages.list", {
     userId: "me",
-    maxResults: Math.max(limit, 25),
+    maxResults: Math.max(limit * 2, 50),
     labelIds: ["INBOX"],
-    q: `category:${category}`,
   });
 
   const listData = listResult.success ? listResult.data : null;
