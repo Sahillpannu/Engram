@@ -9,6 +9,12 @@ import {
 } from "@/lib/email-cache";
 import { enqueueJob } from "@/lib/job-queue";
 import { decodeEmailBody } from "@/lib/email";
+import {
+  cacheGet,
+  cacheSet,
+  emailListKey,
+  CACHE_TTL_LIST,
+} from "@/lib/redis";
 
 const ENABLE_GMAIL_DEBUG_LOGS = process.env.DEBUG_GMAIL_CACHE_LOGS === "1";
 
@@ -168,6 +174,52 @@ export async function GET(req: NextRequest) {
 
     const folderMode = folder === "sent" ? "sent" : "inbox";
 
+    // ── Redis cache check ─────────────────────────────────────────────────────
+    const cacheCategory = folderMode === "inbox" ? category : "sent";
+    const redisCacheKey = emailListKey(tenantId, cacheCategory, 1);
+    const shouldUseRedis = !query && !forceSync;
+
+    // Always log the key and all bypass conditions so misses are diagnosable.
+    console.log(
+      `[Cache DEBUG] key="${redisCacheKey}"`,
+      JSON.stringify({ category, folder, query: query || null, limit, forceSync, shouldUseRedis })
+    );
+
+    if (shouldUseRedis) {
+      let cachedJson: string | null = null;
+      try {
+        cachedJson = await cacheGet(redisCacheKey);
+        console.log(
+          `[Cache DEBUG] cacheGet result: ${
+            cachedJson ? `HIT (${cachedJson.length} bytes)` : "MISS"
+          }`
+        );
+      } catch (err) {
+        console.log("[Cache ERROR] cacheGet threw:", err);
+      }
+
+      if (cachedJson) {
+        try {
+          const cachedEmails = JSON.parse(cachedJson);
+          return NextResponse.json({
+            success: true,
+            emails: cachedEmails,
+            count: cachedEmails.length,
+            source: "redis_cache",
+          });
+        } catch {
+          console.log("[Cache DEBUG] JSON.parse failed on cached value — falling through to DB");
+        }
+      }
+    } else {
+      console.log(
+        `[Cache DEBUG] Bypassed — reason: ${
+          forceSync ? "forceSync=true (sync=1 param)" : `query="${query}"`
+        }`
+      );
+    }
+    // ─────────────────────────────────────────────────────────────────────────
+
     let emails = await getCachedEmails(payload.id, {
       query,
       limit,
@@ -263,6 +315,12 @@ export async function GET(req: NextRequest) {
       triagePriority: e.triagePriority,
       category: mapGmailCategory(e.labelIds),
     }));
+
+    // ── Populate Redis cache for next request ─────────────────────────────────
+    if (shouldUseRedis && formattedEmails.length > 0) {
+      await cacheSet(redisCacheKey, JSON.stringify(formattedEmails), CACHE_TTL_LIST);
+    }
+    // ─────────────────────────────────────────────────────────────────────────
 
     return NextResponse.json({
       success: true,

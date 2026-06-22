@@ -17,6 +17,7 @@
 
 import { corsairRun } from "./lib/corsair.js";
 import { updateWebhookTime } from "./webhook-state.js";
+import { cacheDelete, emailListPattern } from "../lib/redis.js";
 
 export interface PubSubMessage {
   data: string;       // base64-encoded JSON
@@ -129,6 +130,12 @@ export async function handleWebhook(
 
     console.log(`[WEBHOOK] Hydrated ${messagesSynced} messages with full details`);
     updateWebhookTime(tenantId);
+
+    // ── Invalidate Redis inbox cache for this tenant ────────────────────────────
+    // Fire-and-forget: cache invalidation must never block the Pub/Sub response.
+    cacheDelete(emailListPattern(tenantId)).catch(() => {});
+    console.log(`[Cache] Inbox invalidated for tenant=${tenantId}`);
+    // ────────────────────────────────────────────────────────────────────────
 
     // Notify Next.js SSE subscribers (replaces client polling)
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
