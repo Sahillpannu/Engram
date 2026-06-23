@@ -22,33 +22,40 @@ export function CTA() {
   return (
     <section
       style={{
-        background: '#0a0a0a',
+        background: 'var(--landing-bg, #faf6f0)',
         padding: '24px',
       }}
     >
-      {/* Full-width gold card */}
+      {/* Full-width warm card */}
       <div
         style={{
-          background: '#c9a84c',
-          borderRadius: 24,
+          background: 'linear-gradient(160deg, #fffdf9 0%, #f6ede2 100%)',
+          borderRadius: 32,
           padding: '80px 48px',
           maxWidth: 1200,
           margin: '0 auto',
           textAlign: 'center',
+          border: '1px solid var(--landing-border, #e8dccb)',
+          boxShadow: 'var(--landing-shadow, 0 30px 80px rgba(90,55,20,0.12))',
         }}
       >
         {/* Label */}
         <p
           style={{
-            fontSize: 11,
+            fontSize: 10,
             letterSpacing: '0.14em',
             textTransform: 'uppercase',
-            color: 'rgba(0,0,0,0.5)',
+            color: 'var(--landing-text-muted, #9b8a7a)',
             marginBottom: 24,
-            fontFamily: "'JetBrains Mono', monospace",
+            fontFamily: 'Inter, sans-serif',
             fontWeight: 600,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
           }}
         >
+          <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#d97706', boxShadow: '0 0 0 6px rgba(217,119,6,0.12)', display: 'inline-block' }} />
           Early Access
         </p>
 
@@ -57,7 +64,7 @@ export function CTA() {
           style={{
             fontSize: 52,
             fontWeight: 800,
-            color: '#000000',
+            color: 'var(--landing-text, #2b2118)',
             letterSpacing: '-0.03em',
             lineHeight: 1.1,
             marginBottom: 20,
@@ -72,7 +79,7 @@ export function CTA() {
         <p
           style={{
             fontSize: 17,
-            color: 'rgba(0,0,0,0.6)',
+            color: 'var(--landing-text-secondary, #6b5b4b)',
             marginBottom: 48,
             lineHeight: 1.6,
             maxWidth: 480,
@@ -110,24 +117,25 @@ export function CTA() {
                 flex: 1,
                 minWidth: 240,
                 background: '#ffffff',
-                border: status === 'error' ? '2px solid #dc2626' : 'none',
-                borderRadius: 12,
+                border: status === 'error' ? '2px solid #dc2626' : '1px solid var(--landing-border, #e8dccb)',
+                borderRadius: 9999,
                 padding: '16px 22px',
-                color: '#000000',
+                color: 'var(--landing-text, #2b2118)',
                 fontSize: 15,
                 outline: 'none',
                 fontFamily: 'Inter, sans-serif',
                 fontWeight: 500,
+                boxShadow: 'inset 0 2px 6px rgba(130, 90, 40, 0.08)',
               }}
             />
             <button
               type="submit"
               disabled={status === 'loading'}
               style={{
-                background: '#000000',
+                background: 'var(--landing-accent, #d97706)',
                 color: '#ffffff',
                 border: 'none',
-                borderRadius: 12,
+                borderRadius: 9999,
                 padding: '16px 32px',
                 fontSize: 15,
                 fontWeight: 600,
@@ -138,12 +146,14 @@ export function CTA() {
                 letterSpacing: '-0.01em',
               }}
               onMouseEnter={(e) => {
-                (e.currentTarget as HTMLButtonElement).style.background = '#1a1a1a';
-                (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1.02)';
+                (e.currentTarget as HTMLButtonElement).style.background = '#b45309';
+                (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(-2px)';
+                (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 16px 28px rgba(180, 83, 9, 0.28)';
               }}
               onMouseLeave={(e) => {
-                (e.currentTarget as HTMLButtonElement).style.background = '#000000';
-                (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)';
+                (e.currentTarget as HTMLButtonElement).style.background = 'var(--landing-accent, #d97706)';
+                (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(0)';
+                (e.currentTarget as HTMLButtonElement).style.boxShadow = 'none';
               }}
             >
               {status === 'loading' ? 'Joining...' : 'Join the waitlist'}
@@ -158,16 +168,17 @@ export function CTA() {
               gap: 10,
               marginBottom: 24,
               padding: '16px 28px',
-              background: 'rgba(0,0,0,0.1)',
-              borderRadius: 12,
+              background: 'rgba(217,119,6,0.08)',
+              border: '1px solid rgba(217,119,6,0.2)',
+              borderRadius: 9999,
               maxWidth: 'fit-content',
               margin: '0 auto 24px',
             }}
           >
-            <span style={{ color: '#000000', fontSize: 18 }}>✓</span>
+            <span style={{ color: '#d97706', fontSize: 18 }}>✓</span>
             <span
               style={{
-                color: '#000000',
+                color: 'var(--landing-text, #2b2118)',
                 fontSize: 15,
                 fontFamily: 'Inter, sans-serif',
                 fontWeight: 500,
@@ -210,7 +221,7 @@ export function CTA() {
               <span
                 style={{
                   fontSize: 13,
-                  color: 'rgba(0,0,0,0.5)',
+                  color: 'var(--landing-text-muted, #9b8a7a)',
                   fontFamily: 'Inter, sans-serif',
                   fontWeight: 500,
                   display: 'flex',
@@ -218,11 +229,11 @@ export function CTA() {
                   gap: 6,
                 }}
               >
-                <span style={{ color: '#000000' }}>✓</span>
+                <span style={{ color: '#d97706' }}>✓</span>
                 {item}
               </span>
               {i < arr.length - 1 && (
-                <span style={{ color: 'rgba(0,0,0,0.2)', fontSize: 13 }}>·</span>
+                <span style={{ color: 'var(--landing-border, #e8dccb)', fontSize: 13 }}>·</span>
               )}
             </React.Fragment>
           ))}

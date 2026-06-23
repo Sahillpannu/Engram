@@ -2,6 +2,7 @@
 
 import React from 'react';
 
+// Exact brand colors matching the ecosystem
 const INPUTS = [
   { name: 'Gmail', color: '#EA4335', action: 'Read & draft emails' },
   { name: 'Google Calendar', color: '#4285F4', action: 'Events & scheduling' },
@@ -12,7 +13,7 @@ const INPUTS = [
 const OUTPUTS = [
   { name: '→ Draft email', color: '#EA4335' },
   { name: '→ Create event', color: '#4285F4' },
-  { name: '→ Save to Notion', color: '#ffffff' },
+  { name: '→ Save to Notion', color: '#2b2118' },
   { name: '→ Post to Slack', color: '#E01E5A' },
 ];
 
@@ -21,9 +22,9 @@ export function Integrations() {
     <section
       id="integrations"
       style={{
-        background: '#0a0a0a',
+        background: 'var(--landing-bg-alt, #f3ece3)',
         padding: '120px 24px',
-        borderTop: '1px solid rgba(255,255,255,0.06)',
+        borderTop: '1px solid var(--landing-border, #e8dccb)',
       }}
     >
       <div style={{ maxWidth: 1100, margin: '0 auto' }}>
@@ -34,7 +35,7 @@ export function Integrations() {
               fontSize: 11,
               letterSpacing: '0.14em',
               textTransform: 'uppercase',
-              color: '#c9a84c',
+              color: 'var(--landing-accent, #d97706)',
               marginBottom: 16,
               display: 'flex',
               alignItems: 'center',
@@ -48,7 +49,7 @@ export function Integrations() {
                 display: 'inline-block',
                 width: 16,
                 height: 1,
-                background: '#c9a84c',
+                background: 'var(--landing-accent, #d97706)',
               }}
             />
             Ecosystem
@@ -57,7 +58,7 @@ export function Integrations() {
             style={{
               fontSize: 52,
               fontWeight: 800,
-              color: '#fff',
+              color: 'var(--landing-text, #2b2118)',
               letterSpacing: '-0.04em',
               lineHeight: 1.0,
               marginBottom: 20,
@@ -70,7 +71,7 @@ export function Integrations() {
           <p
             style={{
               fontSize: 17,
-              color: 'rgba(255,255,255,0.45)',
+              color: 'var(--landing-text-secondary, #6b5b4b)',
               lineHeight: 1.65,
               fontFamily: 'Inter, sans-serif',
             }}
@@ -94,7 +95,7 @@ export function Integrations() {
               fontSize: 10,
               letterSpacing: '0.15em',
               textTransform: 'uppercase',
-              color: 'rgba(255,255,255,0.35)',
+              color: 'var(--landing-text-muted, #9b8a7a)',
               fontFamily: "'JetBrains Mono', monospace",
               fontWeight: 500,
             }}
@@ -106,7 +107,7 @@ export function Integrations() {
               fontSize: 10,
               letterSpacing: '0.15em',
               textTransform: 'uppercase',
-              color: '#c9a84c',
+              color: 'var(--landing-accent, #d97706)',
               fontFamily: "'JetBrains Mono', monospace",
               fontWeight: 600,
               textAlign: 'center',
@@ -119,7 +120,7 @@ export function Integrations() {
               fontSize: 10,
               letterSpacing: '0.15em',
               textTransform: 'uppercase',
-              color: 'rgba(255,255,255,0.35)',
+              color: 'var(--landing-text-muted, #9b8a7a)',
               fontFamily: "'JetBrains Mono', monospace",
               fontWeight: 500,
               textAlign: 'right',
@@ -142,7 +143,10 @@ export function Integrations() {
         >
           {/* Left — Input integrations */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            {INPUTS.map((item, i) => (
+            {INPUTS.map((item, i) => {
+              // Alternate tilt for orbital feel: even indices tilt up, odd tilt down
+              const tilt = i % 2 === 0 ? 'rotate(-1deg)' : 'rotate(1deg)';
+              return (
               <div
                 key={i}
                 style={{
@@ -151,24 +155,25 @@ export function Integrations() {
                   justifyContent: 'flex-end',
                   gap: 16,
                   padding: '16px 24px',
-                  background: '#121212',
-                  border: '1px solid rgba(255,255,255,0.08)',
+                  background: 'var(--landing-card, #fffdf9)',
+                  border: '1px solid var(--landing-border, #e8dccb)',
                   borderRight: 'none',
-                  borderRadius: '12px 0 0 12px',
-                  transition: 'border-color 0.2s ease, background 0.2s ease',
+                  borderRadius: '14px 0 0 14px',
+                  transform: tilt,
+                  transition: 'border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, transform 0.3s ease',
                   cursor: 'default',
                   position: 'relative',
+                  boxShadow: 'var(--landing-shadow, 0 30px 80px rgba(90,55,20,0.06))',
                 }}
                 onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLDivElement).style.borderColor =
-                    'rgba(255,255,255,0.15)';
-                  (e.currentTarget as HTMLDivElement).style.background =
-                    'rgba(255,255,255,0.02)';
+                  (e.currentTarget as HTMLDivElement).style.borderColor = 'rgba(217,119,6,0.3)';
+                  (e.currentTarget as HTMLDivElement).style.background = 'rgba(217,119,6,0.04)';
+                  (e.currentTarget as HTMLDivElement).style.boxShadow = '0 40px 90px rgba(90,55,20,0.15)';
                 }}
                 onMouseLeave={(e) => {
-                  (e.currentTarget as HTMLDivElement).style.borderColor =
-                    'rgba(255,255,255,0.08)';
-                  (e.currentTarget as HTMLDivElement).style.background = '#121212';
+                  (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--landing-border, #e8dccb)';
+                  (e.currentTarget as HTMLDivElement).style.background = 'var(--landing-card, #fffdf9)';
+                  (e.currentTarget as HTMLDivElement).style.boxShadow = 'var(--landing-shadow, 0 30px 80px rgba(90,55,20,0.06))';
                 }}
               >
                 <div style={{ textAlign: 'right' }}>
@@ -176,7 +181,7 @@ export function Integrations() {
                     style={{
                       fontSize: 14,
                       fontWeight: 600,
-                      color: '#fff',
+                      color: 'var(--landing-text, #2b2118)',
                       fontFamily: 'Inter, sans-serif',
                       marginBottom: 2,
                     }}
@@ -186,7 +191,7 @@ export function Integrations() {
                   <div
                     style={{
                       fontSize: 11,
-                      color: 'rgba(255,255,255,0.35)',
+                      color: 'var(--landing-text-muted, #9b8a7a)',
                       fontFamily: "'JetBrains Mono', monospace",
                       letterSpacing: '0.02em',
                     }}
@@ -196,11 +201,12 @@ export function Integrations() {
                 </div>
                 <div
                   style={{
-                    width: 10,
-                    height: 10,
+                    width: 12,
+                    height: 12,
                     borderRadius: '50%',
                     background: item.color,
                     flexShrink: 0,
+                    boxShadow: `0 0 0 4px ${item.color}22`,
                   }}
                 />
 
@@ -211,19 +217,21 @@ export function Integrations() {
                     right: -6,
                     top: '50%',
                     transform: 'translateY(-50%)',
-                    width: 6,
-                    height: 6,
+                    width: 8,
+                    height: 8,
                     borderRadius: '50%',
                     background: item.color,
-                    opacity: 0.6,
+                    opacity: 0.7,
+                    boxShadow: `0 0 0 3px ${item.color}33`,
                     animation: `dataFlowLeft 2s ease-in-out ${i * 0.3}s infinite`,
                   }}
                 />
               </div>
-            ))}
+            );
+          })}
           </div>
 
-          {/* Center — Brain node with animated connectors */}
+          {/* Center — Brain node with orbital rings */}
           <div
             style={{
               display: 'flex',
@@ -231,10 +239,56 @@ export function Integrations() {
               alignItems: 'center',
               justifyContent: 'center',
               position: 'relative',
-              padding: '40px 0',
+              padding: '60px 0',
             }}
           >
-            {/* Horizontal connector lines */}
+            {/* Orbital ring 1 — inner */}
+            <div
+              style={{
+                position: 'absolute',
+                left: '50%',
+                top: '50%',
+                transform: 'translate(-50%, -50%)',
+                width: 160,
+                height: 160,
+                borderRadius: '50%',
+                border: '1px solid rgba(217,119,6,0.08)',
+                pointerEvents: 'none',
+                animation: 'orbitSpin 12s linear infinite',
+              }}
+            />
+            {/* Orbital ring 2 — outer */}
+            <div
+              style={{
+                position: 'absolute',
+                left: '50%',
+                top: '50%',
+                transform: 'translate(-50%, -50%)',
+                width: 220,
+                height: 220,
+                borderRadius: '50%',
+                border: '1px solid rgba(217,119,6,0.05)',
+                pointerEvents: 'none',
+                animation: 'orbitSpin 20s linear infinite reverse',
+              }}
+            />
+            {/* Orbital ring 3 — dashed accent */}
+            <div
+              style={{
+                position: 'absolute',
+                left: '50%',
+                top: '50%',
+                transform: 'translate(-50%, -50%)',
+                width: 280,
+                height: 280,
+                borderRadius: '50%',
+                border: '1px dashed rgba(217,119,6,0.06)',
+                pointerEvents: 'none',
+                animation: 'orbitSpin 30s linear infinite',
+              }}
+            />
+
+            {/* Horizontal connector beam */}
             <div
               style={{
                 position: 'absolute',
@@ -242,8 +296,8 @@ export function Integrations() {
                 right: 0,
                 top: '50%',
                 transform: 'translateY(-50%)',
-                height: 1,
-                background: 'rgba(201,168,76,0.15)',
+                height: 2,
+                background: 'linear-gradient(90deg, rgba(217,119,6,0.08), rgba(217,119,6,0.25), rgba(217,119,6,0.08))',
                 pointerEvents: 'none',
               }}
             />
@@ -256,7 +310,7 @@ export function Integrations() {
                 right: 0,
                 top: '50%',
                 transform: 'translateY(-50%)',
-                height: 1,
+                height: 2,
                 overflow: 'hidden',
               }}
             >
@@ -264,8 +318,8 @@ export function Integrations() {
                 style={{
                   width: '100%',
                   height: '100%',
-                  background: 'linear-gradient(90deg, transparent 0%, rgba(201,168,76,0.4) 50%, transparent 100%)',
-                  animation: 'dataStream 3s linear infinite',
+                  background: 'linear-gradient(90deg, transparent 0%, rgba(217,119,6,0.5) 50%, transparent 100%)',
+                  animation: 'dataStream 2.5s linear infinite',
                 }}
               />
             </div>
@@ -276,7 +330,7 @@ export function Integrations() {
                 width: 95,
                 height: 95,
                 borderRadius: '50%',
-                background: '#c9a84c',
+                background: 'linear-gradient(135deg, #d97706, #b45309)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -284,13 +338,14 @@ export function Integrations() {
                 zIndex: 2,
                 animation: 'brainPulse 3s ease-in-out infinite',
                 cursor: 'default',
+                boxShadow: '0 8px 32px rgba(217,119,6,0.3)',
               }}
             >
               <span
                 style={{
                   fontSize: 32,
                   fontWeight: 800,
-                  color: '#0a0a0a',
+                  color: '#ffffff',
                   fontFamily: 'Inter, sans-serif',
                   lineHeight: 1,
                   letterSpacing: '-0.02em',
@@ -304,7 +359,7 @@ export function Integrations() {
               style={{
                 fontSize: 9,
                 letterSpacing: '0.2em',
-                color: 'rgba(255,255,255,0.3)',
+                color: 'var(--landing-text-muted, #9b8a7a)',
                 textTransform: 'uppercase',
                 position: 'relative',
                 zIndex: 2,
@@ -319,7 +374,10 @@ export function Integrations() {
 
           {/* Right — Output actions */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            {OUTPUTS.map((item, i) => (
+            {OUTPUTS.map((item, i) => {
+              // Alternate tilt mirrored from inputs
+              const tilt = i % 2 === 0 ? 'rotate(1deg)' : 'rotate(-1deg)';
+              return (
               <div
                 key={i}
                 style={{
@@ -327,40 +385,42 @@ export function Integrations() {
                   alignItems: 'center',
                   gap: 16,
                   padding: '16px 24px',
-                  background: '#121212',
-                  border: '1px solid rgba(255,255,255,0.08)',
+                  background: 'var(--landing-card, #fffdf9)',
+                  border: '1px solid var(--landing-border, #e8dccb)',
                   borderLeft: 'none',
-                  borderRadius: '0 12px 12px 0',
-                  transition: 'border-color 0.2s ease, background 0.2s ease',
+                  borderRadius: '0 14px 14px 0',
+                  transform: tilt,
+                  transition: 'border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, transform 0.3s ease',
                   cursor: 'default',
                   position: 'relative',
+                  boxShadow: 'var(--landing-shadow, 0 30px 80px rgba(90,55,20,0.06))',
                 }}
                 onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLDivElement).style.borderColor =
-                    'rgba(255,255,255,0.15)';
-                  (e.currentTarget as HTMLDivElement).style.background =
-                    'rgba(255,255,255,0.02)';
+                  (e.currentTarget as HTMLDivElement).style.borderColor = 'rgba(217,119,6,0.3)';
+                  (e.currentTarget as HTMLDivElement).style.background = 'rgba(217,119,6,0.04)';
+                  (e.currentTarget as HTMLDivElement).style.boxShadow = '0 40px 90px rgba(90,55,20,0.15)';
                 }}
                 onMouseLeave={(e) => {
-                  (e.currentTarget as HTMLDivElement).style.borderColor =
-                    'rgba(255,255,255,0.08)';
-                  (e.currentTarget as HTMLDivElement).style.background = '#121212';
+                  (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--landing-border, #e8dccb)';
+                  (e.currentTarget as HTMLDivElement).style.background = 'var(--landing-card, #fffdf9)';
+                  (e.currentTarget as HTMLDivElement).style.boxShadow = 'var(--landing-shadow, 0 30px 80px rgba(90,55,20,0.06))';
                 }}
               >
                 <div
                   style={{
-                    width: 10,
-                    height: 10,
+                    width: 12,
+                    height: 12,
                     borderRadius: '50%',
                     background: item.color,
                     flexShrink: 0,
+                    boxShadow: `0 0 0 4px ${item.color}22`,
                   }}
                 />
                 <div
                   style={{
                     fontSize: 14,
                     fontWeight: 600,
-                    color: 'rgba(255,255,255,0.85)',
+                    color: 'var(--landing-text, #2b2118)',
                     fontFamily: 'Inter, sans-serif',
                   }}
                 >
@@ -374,16 +434,18 @@ export function Integrations() {
                     left: -6,
                     top: '50%',
                     transform: 'translateY(-50%)',
-                    width: 6,
-                    height: 6,
+                    width: 8,
+                    height: 8,
                     borderRadius: '50%',
-                    background: '#c9a84c',
-                    opacity: 0.6,
+                    background: 'var(--landing-accent, #d97706)',
+                    opacity: 0.7,
+                    boxShadow: '0 0 0 3px rgba(217,119,6,0.2)',
                     animation: `dataFlowRight 2s ease-in-out ${i * 0.3}s infinite`,
                   }}
                 />
               </div>
-            ))}
+            );
+          })}
           </div>
         </div>
 
@@ -398,36 +460,35 @@ export function Integrations() {
               alignItems: 'center',
               gap: 10,
               padding: '12px 24px',
-              border: '1px solid rgba(201,168,76,0.2)',
+              border: '1px solid rgba(217,119,6,0.2)',
               borderRadius: 100,
-              background: 'rgba(201,168,76,0.03)',
+              background: 'rgba(217,119,6,0.04)',
               fontSize: 11,
-              color: 'rgba(201,168,76,0.7)',
+              color: 'rgba(217,119,6,0.7)',
               letterSpacing: '0.08em',
               textDecoration: 'none',
-              transition: 'border-color 0.15s ease, background 0.15s ease',
+              transition: 'border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease',
               fontFamily: "'JetBrains Mono', monospace",
               fontWeight: 500,
             }}
             onMouseEnter={(e) => {
-              (e.currentTarget as HTMLAnchorElement).style.borderColor =
-                'rgba(201,168,76,0.4)';
-              (e.currentTarget as HTMLAnchorElement).style.background =
-                'rgba(201,168,76,0.06)';
+              (e.currentTarget as HTMLAnchorElement).style.borderColor = 'rgba(217,119,6,0.4)';
+              (e.currentTarget as HTMLAnchorElement).style.background = 'rgba(217,119,6,0.06)';
+              (e.currentTarget as HTMLAnchorElement).style.boxShadow = '0 8px 24px rgba(217,119,6,0.12)';
             }}
             onMouseLeave={(e) => {
-              (e.currentTarget as HTMLAnchorElement).style.borderColor =
-                'rgba(201,168,76,0.2)';
-              (e.currentTarget as HTMLAnchorElement).style.background =
-                'rgba(201,168,76,0.03)';
+              (e.currentTarget as HTMLAnchorElement).style.borderColor = 'rgba(217,119,6,0.2)';
+              (e.currentTarget as HTMLAnchorElement).style.background = 'rgba(217,119,6,0.04)';
+              (e.currentTarget as HTMLAnchorElement).style.boxShadow = 'none';
             }}
           >
             <div
               style={{
-                width: 6,
-                height: 6,
+                width: 7,
+                height: 7,
                 borderRadius: '50%',
-                background: '#c9a84c',
+                background: '#d97706',
+                boxShadow: '0 0 0 6px rgba(217,119,6,0.12)',
                 animation: 'pulse2 2s ease-in-out infinite',
               }}
             />
@@ -437,9 +498,13 @@ export function Integrations() {
       </div>
 
       <style>{`
+        @keyframes orbitSpin {
+          0% { transform: translate(-50%, -50%) rotate(0deg); }
+          100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
         @keyframes brainPulse {
-          0%, 100% { box-shadow: 0 0 0 10px rgba(201,168,76,0.08), 0 0 0 20px rgba(201,168,76,0.04); }
-          50% { box-shadow: 0 0 0 18px rgba(201,168,76,0.12), 0 0 0 36px rgba(201,168,76,0.04); }
+          0%, 100% { box-shadow: 0 0 0 10px rgba(217,119,6,0.08), 0 0 0 20px rgba(217,119,6,0.04), 0 8px 32px rgba(217,119,6,0.3); }
+          50% { box-shadow: 0 0 0 18px rgba(217,119,6,0.12), 0 0 0 36px rgba(217,119,6,0.04), 0 12px 48px rgba(217,119,6,0.35); }
         }
         @keyframes dataStream {
           0% { transform: translateX(-100%); }
@@ -447,11 +512,11 @@ export function Integrations() {
         }
         @keyframes dataFlowLeft {
           0%, 100% { transform: translateY(-50%) translateX(0); opacity: 0.6; }
-          50% { transform: translateY(-50%) translateX(20px); opacity: 1; }
+          50% { transform: translateY(-50%) translateX(24px); opacity: 1; }
         }
         @keyframes dataFlowRight {
           0%, 100% { transform: translateY(-50%) translateX(0); opacity: 0.6; }
-          50% { transform: translateY(-50%) translateX(-20px); opacity: 1; }
+          50% { transform: translateY(-50%) translateX(-24px); opacity: 1; }
         }
         @keyframes pulse2 {
           0%, 100% { opacity: 0.5; }

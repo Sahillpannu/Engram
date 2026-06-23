@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Search, Mail, Calendar, FileText, Check } from 'lucide-react';
 
 const QUERIES = [
@@ -38,50 +38,26 @@ const ANSWERS: Record<number, { sources: { icon: typeof Mail; label: string }[];
 };
 
 const BULLETS = [
-  'Semantic search',
-  'Source citations',
-  'Cross-application understanding',
-  'Personalized memory',
+  {
+    label: 'Semantic search',
+    detail: 'Find anything across emails, docs, and meetings using natural language — no keywords needed.',
+  },
+  {
+    label: 'Source citations',
+    detail: 'Every answer links back to the exact email, calendar event, or document it came from.',
+  },
+  {
+    label: 'Cross-application understanding',
+    detail: 'Engram connects context across Gmail, Calendar, Slack, and Zoom in a single query.',
+  },
+  {
+    label: 'Personalized memory',
+    detail: 'Your searches are informed by your past conversations, preferences, and decisions.',
+  },
 ];
 
 export function MemorySearchDemo() {
-  const [qIdx, setQIdx] = useState(0);
-  const [typed, setTyped] = useState('');
-  const [phase, setPhase] = useState<'typing' | 'sources' | 'answer'>('typing');
-  const [sourceCount, setSourceCount] = useState(0);
-
-  const query = QUERIES[qIdx];
-  const data = ANSWERS[qIdx];
-
-  useEffect(() => {
-    let t: ReturnType<typeof setTimeout>;
-
-    if (phase === 'typing') {
-      if (typed.length < query.length) {
-        t = setTimeout(() => setTyped(query.slice(0, typed.length + 1)), 42);
-      } else {
-        t = setTimeout(() => {
-          setPhase('sources');
-          setSourceCount(0);
-        }, 500);
-      }
-    } else if (phase === 'sources') {
-      if (sourceCount < data.sources.length) {
-        t = setTimeout(() => setSourceCount((c) => c + 1), 280);
-      } else {
-        t = setTimeout(() => setPhase('answer'), 400);
-      }
-    } else {
-      t = setTimeout(() => {
-        setTyped('');
-        setPhase('typing');
-        setSourceCount(0);
-        setQIdx((i) => (i + 1) % QUERIES.length);
-      }, 3200);
-    }
-
-    return () => clearTimeout(t);
-  }, [typed, phase, sourceCount, query, data.sources.length, qIdx]);
+  const [selected, setSelected] = useState<number | null>(null);
 
   return (
     <section id="features" className="landing-section">
@@ -93,14 +69,73 @@ export function MemorySearchDemo() {
             Ask questions the way you naturally think. Engram searches years of emails, meetings, and
             documents in seconds.
           </p>
-          <ul className="landing-bullet-list">
-            {BULLETS.map((item) => (
-              <li key={item} className="landing-bullet-item">
-                <Check size={16} strokeWidth={2} />
-                {item}
-              </li>
+
+          {/* Interactive tag chips */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 24 }}>
+            {BULLETS.map((item, i) => (
+              <button
+                key={item.label}
+                onClick={() => setSelected(selected === i ? null : i)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '8px 14px',
+                  borderRadius: 9999,
+                  border: selected === i
+                    ? '1px solid var(--landing-accent, #d97706)'
+                    : '1px solid var(--landing-border, #e8dccb)',
+                  background: selected === i
+                    ? 'rgba(217,119,6,0.08)'
+                    : 'var(--landing-card, #fffdf9)',
+                  color: selected === i
+                    ? 'var(--landing-accent, #d97706)'
+                    : 'var(--landing-text-secondary, #6b5b4b)',
+                  fontSize: 13,
+                  fontWeight: selected === i ? 600 : 400,
+                  fontFamily: 'Inter, sans-serif',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s ease',
+                  outline: 'none',
+                }}
+                onMouseEnter={(e) => {
+                  if (selected !== i) {
+                    e.currentTarget.style.borderColor = 'rgba(217,119,6,0.25)';
+                    e.currentTarget.style.background = 'rgba(217,119,6,0.03)';
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (selected !== i) {
+                    e.currentTarget.style.borderColor = 'var(--landing-border, #e8dccb)';
+                    e.currentTarget.style.background = 'var(--landing-card, #fffdf9)';
+                  }
+                }}
+              >
+                <Check size={12} strokeWidth={2.5} color={selected === i ? '#d97706' : '#c4b4a2'} />
+                {item.label}
+              </button>
             ))}
-          </ul>
+          </div>
+
+          {/* Expanded detail card */}
+          {selected !== null && (
+            <div
+              style={{
+                marginTop: 16,
+                padding: '14px 18px',
+                background: 'var(--landing-card, #fffdf9)',
+                border: '1px solid var(--landing-border, #e8dccb)',
+                borderRadius: 14,
+                fontSize: 13,
+                lineHeight: 1.6,
+                color: 'var(--landing-text-secondary, #6b5b4b)',
+                fontFamily: 'Inter, sans-serif',
+                boxShadow: 'var(--landing-shadow, 0 30px 80px rgba(90,55,20,0.08))',
+              }}
+            >
+              {BULLETS[selected].detail}
+            </div>
+          )}
         </div>
 
         <div className="landing-split-visual landing-fade">
@@ -108,38 +143,40 @@ export function MemorySearchDemo() {
             <div className="landing-search-bar">
               <Search size={16} color="#6B7280" strokeWidth={1.75} />
               <span className="landing-search-input">
-                {typed}
-                {phase === 'typing' && <span className="landing-caret" />}
+                {selected !== null ? QUERIES[selected] : 'Try selecting a search type...'}
               </span>
               <kbd className="landing-kbd">⌘K</kbd>
             </div>
 
-            <div className="landing-card-body--lg">
-              {phase !== 'typing' && (
+            <div className="landing-card-body--lg" style={{ minHeight: 200 }}>
+              {selected !== null && (
                 <div>
-                  <p className="landing-answer-label">Found in</p>
-                  <div className="landing-source-tags">
-                    {data.sources.slice(0, sourceCount).map(({ icon: Icon, label }) => (
-                      <span key={label} className="landing-source-tag">
-                        <Icon size={12} color="#6B7280" strokeWidth={1.75} />
-                        {label}
-                      </span>
-                    ))}
+                  <div>
+                    <p className="landing-answer-label">Found in</p>
+                    <div className="landing-source-tags">
+                      {ANSWERS[selected].sources.map(({ icon: Icon, label }) => (
+                        <span key={label} className="landing-source-tag">
+                          <Icon size={12} color="#6B7280" strokeWidth={1.75} />
+                          {label}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="landing-answer-box" style={{ marginTop: 16 }}>
+                    <p className="landing-answer-label">Answer</p>
+                    <p className="landing-answer-text">{ANSWERS[selected].answer}</p>
                   </div>
                 </div>
               )}
 
-              {phase === 'answer' && (
-                <div className="landing-answer-box">
-                  <p className="landing-answer-label">Answer</p>
-                  <p className="landing-answer-text">{data.answer}</p>
+              {selected === null && (
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2.5rem 0', gap: 12 }}>
+                  <Search size={28} color="#C4B4A2" strokeWidth={1.5} />
+                  <p style={{ color: '#9B8A7A', fontSize: 14, margin: 0, fontFamily: 'Inter, sans-serif' }}>
+                    Select a search type to see results
+                  </p>
                 </div>
-              )}
-
-              {phase === 'typing' && typed.length === 0 && (
-                <p style={{ textAlign: 'center', color: '#9B8A7A', fontSize: 14, padding: '3rem 0' }}>
-                  Search your memory...
-                </p>
               )}
             </div>
           </div>

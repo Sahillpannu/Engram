@@ -5,14 +5,18 @@ import { useScrollReveal } from '@/hooks/useScrollReveal';
 import { useLandingReveal } from '@/hooks/useLandingReveal';
 import HeroSection from '@/components/HeroSection';
 import { TrustStrip } from '@/components/landing/TrustStrip';
-import { HowItWorks } from '@/components/landing/HowItWorks';
+import { StatsBar } from '@/components/landing/stats-bar';
+import { Ticker } from '@/components/landing/ticker';
+import { FeaturesBento } from '@/components/landing/features-bento';
+import { HowItWorks } from '@/components/landing/how-it-works';
 import { MemorySearchDemo } from '@/components/landing/MemorySearchDemo';
 import { DailyBriefingDemo } from '@/components/landing/DailyBriefingDemo';
 import { AIAssistantDemo } from '@/components/landing/AIAssistantDemo';
-import { IntegrationsGrid } from '@/components/landing/IntegrationsGrid';
+import { Integrations } from '@/components/landing/integrations';
 import { PrivacySection } from '@/components/landing/PrivacySection';
-import { CTASection } from '@/components/landing/CTASection';
+import { CTA } from '@/components/landing/cta';
 import { Footer } from '@/components/landing/footer';
+import SakuraPetals from '@/components/landing/SakuraPetals';
 
 export default function Home() {
   useScrollReveal();
@@ -21,15 +25,19 @@ export default function Home() {
   return (
     <main style={{ minHeight: '100vh' }}>
       <HeroSection />
+      <SakuraPetals />
       <div className="landing-below-hero">
         <TrustStrip />
+        <StatsBar />
+        <Ticker />
         <HowItWorks />
+        <FeaturesBento />
         <MemorySearchDemo />
         <DailyBriefingDemo />
         <AIAssistantDemo />
-        <IntegrationsGrid />
+        <Integrations />
         <PrivacySection />
-        <CTASection />
+        <CTA />
         <Footer />
       </div>
     </main>

@@ -26,6 +26,24 @@ const CARDS = [
 ];
 
 export function PrivacySection() {
+  const hoverIn = (e: React.MouseEvent<HTMLDivElement>) => {
+    const icon = e.currentTarget.querySelector('.landing-privacy-icon') as HTMLDivElement;
+    if (icon) {
+      icon.style.background = 'rgba(217,119,6,0.15)';
+      icon.style.borderColor = 'rgba(217,119,6,0.4)';
+      icon.style.boxShadow = '0 0 20px rgba(217,119,6,0.1)';
+    }
+  };
+
+  const hoverOut = (e: React.MouseEvent<HTMLDivElement>) => {
+    const icon = e.currentTarget.querySelector('.landing-privacy-icon') as HTMLDivElement;
+    if (icon) {
+      icon.style.background = '';
+      icon.style.borderColor = '';
+      icon.style.boxShadow = '';
+    }
+  };
+
   return (
     <section className="landing-section landing-section--dark">
       <div className="landing-container">
@@ -40,9 +58,14 @@ export function PrivacySection() {
 
         <div className="landing-privacy-grid">
           {CARDS.map(({ icon: Icon, title, desc }) => (
-            <div key={title} className="landing-privacy-card landing-fade">
-              <div className="landing-privacy-icon">
-                <Icon size={16} color="rgba(255,255,255,0.7)" strokeWidth={1.75} />
+            <div
+              key={title}
+              className="landing-privacy-card landing-fade"
+              onMouseEnter={hoverIn}
+              onMouseLeave={hoverOut}
+            >
+              <div className="landing-privacy-icon" style={{ background: 'linear-gradient(135deg, rgba(217,119,6,0.12), rgba(217,119,6,0.06))' }}>
+                <Icon size={16} color="rgba(245,158,11,0.8)" strokeWidth={1.75} />
               </div>
               <p className="landing-privacy-title">{title}</p>
               <p className="landing-privacy-desc">{desc}</p>

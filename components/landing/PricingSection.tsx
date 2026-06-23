@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { Check } from 'lucide-react';
 
 const PLANS = [
   {
@@ -36,6 +37,33 @@ export function PricingSection() {
     <section id="pricing" className="landing-section">
       <div className="landing-container">
         <div className="landing-pricing-header landing-fade">
+          <p
+            style={{
+              fontSize: 10,
+              fontWeight: 600,
+              letterSpacing: '0.15em',
+              textTransform: 'uppercase',
+              color: 'var(--landing-accent, #d97706)',
+              marginBottom: 12,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              fontFamily: 'Inter, sans-serif',
+            }}
+          >
+            <span
+              style={{
+                width: 7,
+                height: 7,
+                borderRadius: '50%',
+                background: '#d97706',
+                boxShadow: '0 0 0 6px rgba(217,119,6,0.12)',
+                display: 'inline-block',
+              }}
+            />
+            2,400+ engineers already using Engram
+          </p>
           <h2 className="landing-h2">Simple, honest pricing.</h2>
           <p className="landing-body">Start free. Upgrade when you need more. No hidden fees.</p>
         </div>
@@ -60,7 +88,7 @@ export function PricingSection() {
               <ul className="landing-price-features">
                 {plan.features.map((f) => (
                   <li key={f} className="landing-price-feature">
-                    <span className="landing-price-feature-dot" />
+                    <Check size={14} strokeWidth={2.5} color={plan.highlight ? 'rgba(255,255,255,0.5)' : '#d97706'} style={{ flexShrink: 0, marginTop: 2 }} />
                     {f}
                   </li>
                 ))}

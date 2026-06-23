@@ -1,0 +1,14 @@
+
+> engram-ai@1.0.0 dev
+> next dev
+
+▲ Next.js 16.2.9 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://172.20.10.4:3000
+✓ Ready in 880ms
+
+Google Client ID: undefined
+ GET / 200 in 908ms (next.js: 498ms, application-code: 410ms)
+Google Client ID: undefined
+ GET / 200 in 107ms (next.js: 10ms, application-code: 97ms)
+[?25h

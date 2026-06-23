@@ -24,14 +24,14 @@ export function SectionHeader({ label, title, subtitle, align = 'left' }: Sectio
           fontSize: 11,
           letterSpacing: '0.14em',
           textTransform: 'uppercase',
-          color: '#c9a84c',
+          color: 'var(--landing-accent, #d97706)',
           marginBottom: 16,
           display: 'flex',
           alignItems: 'center',
           gap: 8,
           justifyContent: align === 'center' ? 'center' : 'flex-start',
           fontFamily: 'Inter, sans-serif',
-          fontWeight: 500,
+          fontWeight: 600,
         }}
       >
         <span
@@ -39,7 +39,7 @@ export function SectionHeader({ label, title, subtitle, align = 'left' }: Sectio
             display: 'inline-block',
             width: 16,
             height: 1,
-            background: '#c9a84c',
+            background: 'var(--landing-accent, #d97706)',
             flexShrink: 0,
           }}
         />
@@ -49,7 +49,7 @@ export function SectionHeader({ label, title, subtitle, align = 'left' }: Sectio
         style={{
           fontSize: 52,
           fontWeight: 800,
-          color: '#fff',
+          color: 'var(--landing-text, #2b2118)',
           letterSpacing: '-0.04em',
           lineHeight: 1.0,
           marginBottom: subtitle ? 20 : 0,
@@ -62,7 +62,7 @@ export function SectionHeader({ label, title, subtitle, align = 'left' }: Sectio
         <p
           style={{
             fontSize: 17,
-            color: 'rgba(255,255,255,0.4)',
+            color: 'var(--landing-text-secondary, #6b5b4b)',
             lineHeight: 1.65,
             marginTop: 0,
             fontFamily: 'Inter, sans-serif',

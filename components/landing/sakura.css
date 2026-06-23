@@ -1,0 +1,82 @@
+/* ======================================================================
+   Sakura falling-petal layer
+   Scoped below Hero via IntersectionObserver gating; position: fixed for
+   seamless continuous animation as the user scrolls.
+   ====================================================================== */
+
+/* ── Container (fixed, full-viewport) ── */
+.sakura-container {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+.sakura-container.is-visible {
+  opacity: 1;
+}
+
+/* ── Paused when tab is hidden ── */
+.sakura-container[data-paused='true'] .sakura-petal {
+  animation-play-state: paused !important;
+}
+
+/* ── Single petal element ── */
+.sakura-petal {
+  position: absolute;
+  pointer-events: none;
+  transform-origin: center center;
+  animation-composition: accumulate;
+
+  animation:
+    sakuraFall var(--fall-duration) var(--delay) infinite linear,
+    sakuraSway var(--sway-duration) var(--delay) infinite ease-in-out,
+    sakuraSpin var(--spin-duration) var(--delay) infinite linear;
+}
+
+/* ── Fall — top to bottom ── */
+@keyframes sakuraFall {
+  from {
+    transform: translateY(-10vh);
+  }
+  to {
+    transform: translateY(110vh);
+  }
+}
+
+/* ── Sway — gentle horizontal drift ── */
+@keyframes sakuraSway {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(var(--sway-amount));
+  }
+  50% {
+    transform: translateX(calc(var(--sway-amount) * -0.35));
+  }
+  75% {
+    transform: translateX(calc(var(--sway-amount) * 0.55));
+  }
+}
+
+/* ── Spin — slow rotation ── */
+@keyframes sakuraSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Reduced motion — remove entirely ── */
+@media (prefers-reduced-motion: reduce) {
+  .sakura-container {
+    display: none;
+  }
+}
